@@ -209,6 +209,8 @@ export function createLocalizedStrings(t: Translate): LocalizedStrings {
     dialogPushTagConfirm: t("Are you sure you want to push the tag {0} to {1}?"),
     dialogPushBranchConfirm: t("Are you sure you want to push {0} to {1}?"),
     dialogPushToTitle: t("Choose a remote to push {0} to"),
+    dialogPushRemote: t("Remote"),
+    dialogPushForceWithLease: t("Force push (--force-with-lease)"),
     dialogPullBranchConfirm: t("Are you sure you want to pull {0} into {1}?"),
     dialogAddRemoteTitle: t("Add a new remote"),
     dialogAddRemoteName: t("Name"),

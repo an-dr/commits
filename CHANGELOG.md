@@ -4,6 +4,10 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- The branch Push to... dialog has a "Force push (--force-with-lease)" checkbox, which pushes rewritten history without overwriting remote commits you have not fetched.
+
 ## [1.11.0] - 2026-10-30
 
 ### Changed

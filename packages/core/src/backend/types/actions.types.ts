@@ -32,7 +32,8 @@ type ActionPayloads = {
   mergeBranch: { branchName: string; createNewCommit: boolean };
   mergeCommit: { commitHash: string; createNewCommit: boolean };
   pushTag: { tagName: string; remote: string };
-  pushBranch: { branchName: string; remote: string };
+  /** `force` pushes with `--force-with-lease`, which refuses to overwrite remote commits not yet fetched. */
+  pushBranch: { branchName: string; remote: string; force: boolean };
   addRemote: { name: string; url: string };
   renameRemote: { oldName: string; newName: string };
   removeRemote: { name: string };

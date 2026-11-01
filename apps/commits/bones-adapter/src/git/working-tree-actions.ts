@@ -387,12 +387,13 @@ export class WorkingTreeActions {
   }
 
   /** Pushes one local branch to a remote, current-checkout or not. */
-  pushBranch(repo: string, remote: string, branchName: string, deliver: (status: string | null) => void): void {
+  pushBranch(repo: string, remote: string, branchName: string, force: boolean, deliver: (status: string | null) => void): void {
     if (repo === "") {
       deliver("No repository is open.");
       return;
     }
-    this.send(repo, ["push", remote, branchName], deliver, NETWORK_TIMEOUT_MS);
+    const args = force ? ["push", "--force-with-lease", remote, branchName] : ["push", remote, branchName];
+    this.send(repo, args, deliver, NETWORK_TIMEOUT_MS);
   }
 
   addRemote(repo: string, name: string, url: string, deliver: (status: string | null) => void): void {

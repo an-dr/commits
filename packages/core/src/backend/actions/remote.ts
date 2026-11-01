@@ -5,7 +5,7 @@ export async function pushBranch(
   git: SimpleGit,
   input: ActionPayload<"pushBranch">
 ): Promise<void> {
-  await git.push(input.remote, input.branchName);
+  await git.push(input.remote, input.branchName, input.force ? ["--force-with-lease"] : []);
 }
 
 export async function addRemote(

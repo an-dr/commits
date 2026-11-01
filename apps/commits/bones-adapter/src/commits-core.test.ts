@@ -1500,11 +1500,23 @@ describe("CommitsCore shared webview host", () => {
     core.receivePageJson(JSON.stringify({ command: "selectRepo", repo: "C:/repo" }));
 
     core.receivePageJson(JSON.stringify({
-      command: "pushBranch", repo: "C:/repo", branchName: "feature", remote: "origin",
+      command: "pushBranch", repo: "C:/repo", branchName: "feature", remote: "origin", force: false,
     }));
     expect(host.gitRequests[0].args).toEqual(["push", "origin", "feature"]);
     completeGitAt(host, core, 0, "");
     expect(host.sent).toContainEqual(["main", { command: "pushBranch", status: null }]);
+  });
+
+  it("force pushes a branch with a lease only when the request forces it", () => {
+    const host = new StubHost();
+    const core = new CommitsCore(host);
+    core.receivePageJson(JSON.stringify({ command: "standaloneReady" }));
+    core.receivePageJson(JSON.stringify({ command: "selectRepo", repo: "C:/repo" }));
+
+    core.receivePageJson(JSON.stringify({
+      command: "pushBranch", repo: "C:/repo", branchName: "feature", remote: "origin", force: true,
+    }));
+    expect(host.gitRequests[0].args).toEqual(["push", "--force-with-lease", "origin", "feature"]);
   });
 
   it("adds a remote", () => {

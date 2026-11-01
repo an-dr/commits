@@ -650,9 +650,9 @@ class GitGraphView {
     const remotes = Object.keys(this.remoteInfo.remotes);
     const runningLabel = kind === "branch" ? l10n.pushingBranch : l10n.pushingTag;
     const confirmText = kind === "branch" ? l10n.dialogPushBranchConfirm : l10n.dialogPushTagConfirm;
-    const send = (remote: string) => {
+    const send = (remote: string, force = false) => {
       if (kind === "branch") {
-        sendMessage({ command: "pushBranch", repo: this.currentRepo!, remote, branchName: refName });
+        sendMessage({ command: "pushBranch", repo: this.currentRepo!, remote, branchName: refName, force });
       } else {
         sendMessage({ command: "pushTag", repo: this.currentRepo!, remote, tagName: refName });
       }
@@ -663,12 +663,23 @@ class GitGraphView {
         showErrorDialog(l10n.noRemotesConfigured, null, source);
         return;
       }
-      showSelectDialog(
-        l10n.dialogPushToTitle.replace("{0}", `<b><i>${escapeHtml(refName)}</i></b>`),
-        this.resolveRemote() ?? remotes[0],
-        remotes.map((name) => ({ name, value: name })),
+      const title = l10n.dialogPushToTitle.replace("{0}", `<b><i>${escapeHtml(refName)}</i></b>`);
+      const remoteOptions = remotes.map((name) => ({ name, value: name }));
+      const defaultRemote = this.resolveRemote() ?? remotes[0];
+      if (kind === "tag") {
+        showSelectDialog(title, defaultRemote, remoteOptions, l10n.push, (remote) => send(remote), source);
+        return;
+      }
+      // Only branches get rewritten history worth force pushing; the lease
+      // keeps it from discarding remote commits that were never fetched.
+      showFormDialog(
+        title,
+        [
+          { type: "select" as const, name: l10n.dialogPushRemote, options: remoteOptions, default: defaultRemote },
+          { type: "checkbox" as const, name: l10n.dialogPushForceWithLease, value: false }
+        ],
         l10n.push,
-        send,
+        (values) => send(values[0], values[1] === "checked"),
         source
       );
     };

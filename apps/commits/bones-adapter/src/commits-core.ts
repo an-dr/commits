@@ -590,6 +590,7 @@ export class CommitsCore {
           this.currentRepository ?? "",
           asString(value.remote),
           asString(value.branchName),
+          value.force === true,
           (status) => this.send({ command: "pushBranch", status }),
         );
         return;

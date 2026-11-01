@@ -189,6 +189,8 @@ export interface LocalizedStrings {
   readonly dialogPushTagConfirm: string;
   readonly dialogPushBranchConfirm: string;
   readonly dialogPushToTitle: string;
+  readonly dialogPushRemote: string;
+  readonly dialogPushForceWithLease: string;
   readonly dialogPullBranchConfirm: string;
   readonly dialogAddRemoteTitle: string;
   readonly dialogAddRemoteName: string;
