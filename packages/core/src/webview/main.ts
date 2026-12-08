@@ -811,7 +811,11 @@ class GitGraphView {
     }
     const remote = value.startsWith("remotes/");
     const tag = value.startsWith(TAG_PREFIX);
-    const current = source.classList.contains("currentBranch");
+    // The HEAD row names the checked-out branch too, so it takes the same
+    // menu as that branch's own row: nothing that would delete or merge it.
+    const current =
+      source.classList.contains("currentBranch") ||
+      source.classList.contains("branchPanelHeadRow");
     const name = remote ? value.slice("remotes/".length) : tag ? value.slice(TAG_PREFIX.length) : value;
     const checkout = () => {
       if (remote) {

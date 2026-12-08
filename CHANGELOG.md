@@ -4,6 +4,10 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Fixed
+
+- Right-clicking the HEAD row in the branch panel no longer offers to delete or merge the checked-out branch.
+
 ## [1.12.0] - 2026-11-01
 
 ### Added
