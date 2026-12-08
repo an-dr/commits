@@ -43,3 +43,17 @@ export async function setDefaultRemote(
 ): Promise<void> {
   await git.raw(["config", "remote.pushDefault", input.name]);
 }
+
+/** Pulls one remote branch into the checked-out one (`git pull <remote> <branch>`). */
+export async function pullBranch(git: SimpleGit, remote: string, branchName: string): Promise<void> {
+  await git.raw(["pull", remote, branchName]);
+}
+
+/** Deletes a branch on its remote (`git push <remote> --delete <branch>`). */
+export async function deleteRemoteBranch(
+  git: SimpleGit,
+  remote: string,
+  branchName: string
+): Promise<void> {
+  await git.raw(["push", remote, "--delete", branchName]);
+}

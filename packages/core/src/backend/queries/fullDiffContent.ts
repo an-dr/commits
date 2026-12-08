@@ -20,6 +20,11 @@ type FullDiffContentInput = {
   oldFilePath: string;
   newFilePath: string;
   type: GitFileChangeType;
+  /**
+   * For the uncommitted row: true compares HEAD with the index, false the index
+   * with the working tree. Absent compares HEAD with the working tree.
+   */
+  staged?: boolean;
 };
 
 type FileRead = { exists: boolean; content: string | null };
@@ -71,13 +76,22 @@ async function resolveParent(git: SimpleGit, hash: string): Promise<string> {
   }
 }
 
+/** Which side of the index an uncommitted request names, or null for any other. */
+function indexSide(input: FullDiffContentInput): "staged" | "unstaged" | null {
+  if (input.fromHash !== UNCOMMITTED || input.toHash !== UNCOMMITTED || input.staged === undefined) {
+    return null;
+  }
+  return input.staged ? "staged" : "unstaged";
+}
+
 /** Both endpoints of the change, chosen by which revisions the request names. */
 async function readEndpoints(
   git: SimpleGit,
   input: FullDiffContentInput,
   oldRevision: string
 ): Promise<{ oldFile: FileRead; newFile: FileRead }> {
-  const againstWorkingTree = input.toHash === UNCOMMITTED;
+  const side = indexSide(input);
+  const againstWorkingTree = input.toHash === UNCOMMITTED && side !== "staged";
 
   const [oldFile, newFile] = await Promise.all([
     input.type === "A" ? MISSING : readCommitFile(git, oldRevision, input.oldFilePath),
@@ -85,7 +99,8 @@ async function readEndpoints(
       ? MISSING
       : againstWorkingTree
         ? readWorkingTreeFile(input.repo, input.newFilePath)
-        : readCommitFile(git, input.toHash, input.newFilePath)
+        : // An empty revision reads the index: `git show :<path>`.
+          readCommitFile(git, side === "staged" ? "" : input.toHash, input.newFilePath)
   ]);
   return { oldFile, newFile };
 }
@@ -96,8 +111,13 @@ async function readFileDiff(
   input: FullDiffContentInput,
   oldRevision: string
 ): Promise<string | null> {
+  const side = indexSide(input);
   const range =
-    input.fromHash === input.toHash
+    side !== null
+      ? side === "staged"
+        ? ["--cached"]
+        : []
+      : input.fromHash === input.toHash
       ? input.toHash === UNCOMMITTED
         ? ["HEAD"]
         : [oldRevision, input.toHash]
@@ -129,8 +149,12 @@ export async function fullDiffContent(
 ): Promise<QueryResult<"fullDiffContent">> {
   // Both the diff and the old endpoint need the same old-side revision, and
   // resolving it costs a Git call, so it is resolved once here.
+  const side = indexSide(input);
+  // The unstaged side starts from the index, which an empty revision names.
   const oldRevision =
-    input.fromHash === input.toHash
+    side === "unstaged"
+      ? ""
+      : input.fromHash === input.toHash
       ? input.toHash === UNCOMMITTED
         ? "HEAD"
         : await resolveParent(git, input.fromHash)
