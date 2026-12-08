@@ -12,8 +12,9 @@
 #standaloneHealth:disabled { cursor: default; }
 #standaloneNotice { position: fixed; bottom: 12px; left: 16px; z-index: 10000; background: var(--vscode-editorWidget-background); color: var(--vscode-foreground); padding: 8px 12px; border: 1px solid var(--vscode-widget-border); max-width: 80vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #standaloneSources { max-height: 240px; overflow: auto; }
-.standaloneSourcesSelector .dropdownOptions, .standaloneSourcesSelector .dropdownNoResults, .standaloneSourcesSelector .dropdownFilter { display: none !important; }
-#standaloneSelector { width: 320px; max-width: 80vw; padding: 6px; }
+/* The open folder's repositories, submodules indented, come first; Recent and
+   the caller sources follow under a rule. */
+#standaloneSelector { width: 320px; max-width: 80vw; padding: 6px; border-top: 1px solid rgba(128, 128, 128, 0.3); }
 #repoSelect .dropdownCurrentValue { max-width: 200px; }
 #standaloneSelector h2, #standaloneSelector h3 { margin: 10px 0 6px; font-size: 13px; }
 #standaloneSources h2, #standaloneSources h3 { margin: 10px 0 6px; font-size: 13px; }

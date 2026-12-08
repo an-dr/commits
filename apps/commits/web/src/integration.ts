@@ -45,7 +45,6 @@ export function wireIntegration(appearance: { override(session: SessionAppearanc
     if (!menu || menu.querySelector("#standaloneSelector")) return;
     const selector = document.createElement("div"); selector.id = "standaloneSelector";
     menu.append(selector);
-    menu.classList.add("standaloneSourcesSelector");
     populateSources(selector, sources, recent, () => document.querySelector<HTMLElement>(WEBVIEW.repositoryMenuToggle)?.click());
   };
   const renderHealth = (): void => {
