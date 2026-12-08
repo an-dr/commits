@@ -6,13 +6,13 @@ const fontPath = new URL(
   root
 );
 
-/** Icon classes actually used by the app, mapped to their Tabler codepoint. */
-const ICONS = {
-  "ti-refresh": "\\eb13",
-  "ti-history": "\\ebea",
-  "ti-download": "\\ea96",
-  "ti-arrow-up": "\\ea25"
-};
+/**
+ * Icon classes the shared webview uses, mapped to their Tabler codepoint. The
+ * map lives with the shared shell, so every host ships the same glyphs.
+ */
+const ICONS = JSON.parse(
+  await readFile(new URL("packages/webview-shell/assets/tabler-icons.json", root), "utf8")
+);
 
 const font = await readFile(fontPath);
 const base64 = font.toString("base64");
