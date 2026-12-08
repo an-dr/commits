@@ -1,8 +1,4 @@
-import type {
-  RepoInProgressState,
-  RepoInProgressType,
-  WorkingTreeStatus
-} from "@an-dr/commits-core/backend/queries/repoInProgress";
+import type { RepoInProgressState, RepoInProgressType, WorkingTreeStatus } from "@an-dr/commits-core/backend/types";
 
 import { escapeHtml } from "./utils/html";
 

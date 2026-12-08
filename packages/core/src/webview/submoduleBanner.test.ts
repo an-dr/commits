@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import type { SubmoduleView } from "../types";
+import type { SubmoduleView } from "../data-source/models";
 import { formatPaths, pending, signature, stateLabel } from "./submoduleBanner";
 
 /** Answers every string lookup with its own key, so a test can assert on it. */

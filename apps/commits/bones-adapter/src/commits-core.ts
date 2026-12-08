@@ -1,5 +1,6 @@
 import type { GitFileChangeType } from "@an-dr/commits-core/backend/types";
-import type { GitRepoSet, RequestMessage, ResponseMessage, SubmoduleView } from "@an-dr/commits-core/types";
+import type { SubmoduleView } from "@an-dr/commits-core/data-source/models";
+import type { GitRepoSet, RequestMessage, ResponseMessage } from "@an-dr/commits-core/types";
 import { encodeFileRead, type DesktopResult, type GitResult, type NativeResult, type UpdaterResult, type WatchEvent } from "@commits/ipc/native";
 import { HealthReader, type RepositoryHealth } from "./health/facts";
 import { applyNavigation, type NavigationTarget } from "./navigation";
@@ -11,7 +12,7 @@ import { MAX_LOADED_COMMITS, GitGraphBackend } from "./git/graph-backend";
 import { buildToolRun, gitShowArgs } from "./git/external-tools";
 import { WorkingTreeActions } from "./git/working-tree-actions";
 import { RepositoryManager } from "./read/repository-manager";
-import { parseSubmoduleEntries } from "./read/submodule-status";
+import { parseSubmoduleEntries } from "@an-dr/commits-core/data-source/gitOutputParsers";
 import {
   DEFAULT_PERSISTENT_STATE,
   MAX_RECENT_REPOSITORIES,

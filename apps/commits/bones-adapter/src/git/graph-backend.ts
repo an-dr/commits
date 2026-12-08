@@ -6,7 +6,12 @@ import type {
   GitRef,
   QueryResponse,
 } from "@an-dr/commits-core/backend/types";
-import type { GitWorkingTreeChange } from "@an-dr/commits-core/data-source/models";
+import {
+  parseNumStatCounts,
+  parseRemotes,
+  parseUpstreams,
+  parseWorkingTreeChanges,
+} from "@an-dr/commits-core/data-source/gitOutputParsers";
 import type { GitResult, GitRun } from "@commits/ipc/native";
 import { RepositoryGraphCache } from "../cache/repository-graph-cache";
 import { RequestIds } from "../request-ids";
@@ -728,133 +733,8 @@ function parseCommits(output: string): GitCommitNode[] {
   return commits;
 }
 
-type ChangeCounts = { additions: number | null; deletions: number | null };
-
-const NO_COUNTS: ChangeCounts = { additions: null, deletions: null };
-
-/**
- * Line counts of a `--numstat -z` listing, keyed by path.
- *
- * A record is one NUL-terminated field, except for a rename, which leaves the
- * path empty and follows with the old and the new path as their own fields.
- */
-function parseNumStatCounts(output: string): Map<string, ChangeCounts> {
-  const fields = output.split("\0");
-  const counts = new Map<string, ChangeCounts>();
-  for (let index = 0; index < fields.length && fields[index] !== ""; ) {
-    const parts = fields[index].split("\t");
-    if (parts.length !== 3) break;
-    const renamed = parts[2] === "";
-    const path = renamed ? fields[index + 2] : parts[2];
-    if (path !== undefined) {
-      counts.set(path, {
-        additions: parts[0] === "-" ? null : Number.parseInt(parts[0], 10),
-        deletions: parts[1] === "-" ? null : Number.parseInt(parts[1], 10),
-      });
-    }
-    index += renamed ? 3 : 1;
-  }
-  return counts;
-}
-
-/**
- * Splits a `status --porcelain=v2 -z` listing into the panel's entries.
- *
- * Ordinary and renamed entries carry an index status and a working-tree status,
- * and each one that is not "." becomes its own row; an untracked file has no
- * index side at all.
- */
-function parseWorkingTreeChanges(
-  status: string,
-  staged: Map<string, ChangeCounts>,
-  unstaged: Map<string, ChangeCounts>,
-): GitWorkingTreeChange[] {
-  const entries = status.split("\0");
-  const changes: GitWorkingTreeChange[] = [];
-  for (let index = 0; index < entries.length && entries[index] !== ""; index++) {
-    const entry = entries[index];
-    if (entry.startsWith("? ")) {
-      changes.push({
-        path: entry.slice(2),
-        status: "U",
-        staged: false,
-        ...(unstaged.get(entry.slice(2)) ?? NO_COUNTS),
-        submodule: null,
-      });
-      continue;
-    }
-    if (entry.startsWith("u ")) {
-      // Unstaged, so the file list shows it where its markers can be edited.
-      const path = entry.split(" ").slice(10).join(" ");
-      if (path) changes.push({ path, status: "C", staged: false, ...(unstaged.get(path) ?? NO_COUNTS), submodule: null });
-      continue;
-    }
-    if (entry[0] !== "1" && entry[0] !== "2") continue;
-    const renamed = entry[0] === "2";
-    const fields = entry.split(" ");
-    const pathIndex = renamed ? 9 : 8;
-    if (fields.length <= pathIndex) continue;
-    // A path may hold spaces, so everything from its field onwards is the path.
-    const path = fields.slice(pathIndex).join(" ");
-    const oldPath = renamed ? entries[++index] : undefined;
-    const indexStatus = fields[1][0];
-    const workTreeStatus = fields[1][1];
-    if (indexStatus !== ".") {
-      changes.push({
-        path,
-        oldPath,
-        status: workingTreeStatus(indexStatus),
-        staged: true,
-        ...(staged.get(path) ?? NO_COUNTS),
-        submodule: null,
-      });
-    }
-    if (workTreeStatus !== ".") {
-      changes.push({
-        path,
-        status: workingTreeStatus(workTreeStatus),
-        staged: false,
-        ...(unstaged.get(path) ?? NO_COUNTS),
-        submodule: null,
-      });
-    }
-  }
-  return changes;
-}
-
-function workingTreeStatus(letter: string): GitWorkingTreeChange["status"] {
-  return letter === "A" || letter === "D" ? letter : letter === "R" || letter === "C" ? "R" : "M";
-}
-
 function workingTreeError(error: string): QueryResponse {
   return { command: "workingTreeChanges", changes: [], error } as QueryResponse;
-}
-
-/** Upstream of each local branch that has one, keyed by branch name. */
-function parseUpstreams(output: string): Record<string, string> {
-  const upstreams: Record<string, string> = {};
-  for (const line of nonEmptyLines(output)) {
-    const [branch, upstream] = line.split("\u001f");
-    if (branch !== undefined && upstream !== undefined && upstream !== "") {
-      upstreams[branch] = upstream;
-    }
-  }
-  return upstreams;
-}
-
-/**
- * Fetch URL of each remote, keyed by remote name. `remote --verbose` prints one
- * line per direction, and the fetch URL is the one the panel reports.
- */
-function parseRemotes(output: string): Record<string, string> {
-  const remotes: Record<string, string> = {};
-  for (const line of nonEmptyLines(output)) {
-    const match = /^(\S+)\s+(\S.*?)\s+\((fetch|push)\)$/.exec(line);
-    if (match !== null && (match[3] === "fetch" || remotes[match[1]] === undefined)) {
-      remotes[match[1]] = match[2];
-    }
-  }
-  return remotes;
 }
 
 function parseRefs(output: string): { head: string | null; refs: GitRef[] } {
