@@ -12,6 +12,8 @@ const gitLogSeparator = "XX7Nal-YARtTpjCikii9nJxER19D6diSyk-AWkPb";
 
 type LoadCommitsInput = {
   branchName: string;
+  /** Every selected branch; `branchName` alone is the single-branch form. */
+  branches?: readonly string[];
   maxCommits: number;
   showRemoteBranches: boolean;
   hard: boolean;
@@ -58,7 +60,7 @@ async function getRefs(git: SimpleGit, showRemoteBranches: boolean): Promise<Git
 
 async function getLog(
   git: SimpleGit,
-  branch: string,
+  branches: readonly string[],
   maxCommits: number,
   showRemoteBranches: boolean,
   dateType: DateType
@@ -66,8 +68,9 @@ async function getLog(
   const dateField = dateType === "Author Date" ? "%at" : "%ct";
   const format = ["%H", "%P", "%an", "%ae", dateField, "%s"].join(gitLogSeparator);
   const args = ["log", `--max-count=${maxCommits}`, `--format=${format}`, "--date-order"];
-  if (branch !== "") {
-    args.push(branch);
+  if (branches.length > 0) {
+    // An option-like name is dropped so a branch can never extend the arguments.
+    args.push(...branches.filter((branch) => !branch.startsWith("-")));
   } else {
     args.push("--branches", "--tags");
     if (showRemoteBranches) {
@@ -110,15 +113,22 @@ async function getUnsavedChanges(git: SimpleGit) {
   }
 }
 
+/** The branches to walk; none means every ref. */
+function selectedBranches(input: LoadCommitsInput): string[] {
+  return (input.branches ?? (input.branchName ? [input.branchName] : [])).filter(
+    (branch) => branch !== ""
+  );
+}
+
 export async function loadCommits(
   git: SimpleGit,
   input: LoadCommitsInput
 ): Promise<QueryResult<"loadCommits">> {
-  const { branchName, maxCommits, showRemoteBranches, hard, dateType, showUncommittedChanges } =
+  const { maxCommits, showRemoteBranches, hard, dateType, showUncommittedChanges } =
     input;
 
   const [rawCommits, refData] = await Promise.all([
-    getLog(git, branchName, maxCommits + 1, showRemoteBranches, dateType),
+    getLog(git, selectedBranches(input), maxCommits + 1, showRemoteBranches, dateType),
     getRefs(git, showRemoteBranches)
   ]);
 
