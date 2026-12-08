@@ -1,4 +1,5 @@
-import type { RepoInProgressState } from "@an-dr/commits-core/backend/queries/repoInProgress";
+import type { RepoInProgressState } from "@an-dr/commits-core/backend/types";
+import type { SubmoduleState, SubmoduleView } from "@an-dr/commits-core/data-source/models";
 import type {
   GitCommandStatus,
   GitCommitDetails,
@@ -1149,7 +1150,7 @@ class GitGraphView {
     this.findWidget.refresh();
   }
 
-  public renderSubmodules(repo: string, submodules: readonly GG.SubmoduleView[]) {
+  public renderSubmodules(repo: string, submodules: readonly SubmoduleView[]) {
     this.submoduleBanner.render(repo, submodules);
   }
 
@@ -3117,7 +3118,7 @@ window.addEventListener("message", (event) => {
  * An up-to-date submodule gets none: the selector's job is to make the ones
  * needing attention stand out, and marking every row marks nothing.
  */
-function submoduleBadge(state: GG.SubmoduleState | undefined) {
+function submoduleBadge(state: SubmoduleState | undefined) {
   switch (state) {
     case "uninitialized":
       return { text: l10n.submodulesUninitialized, kind: "warning" as const };

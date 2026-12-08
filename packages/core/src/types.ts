@@ -1,11 +1,15 @@
-import type { RepoInProgressState } from "@an-dr/commits-core/backend/queries/repoInProgress";
-import {
+import type {
+  RepoInProgressState,
   ActionRequest,
   ActionResponse,
   GitFileChangeType,
   QueryRequest,
   QueryResponse
 } from "@an-dr/commits-core/backend/types";
+import type {
+  SubmoduleState,
+  SubmoduleView
+} from "@an-dr/commits-core/data-source/models";
 
 export type GitRepoSet = { [repo: string]: GitRepoState };
 export type GitRepoState = {
@@ -17,22 +21,6 @@ export type GitRepoState = {
    *  stands against the commit its parent records. Absent for a repository
    *  that is nobody's submodule, which is what leaves the row unmarked. */
   submodule?: SubmoduleState;
-};
-
-/**
- * How one submodule's checkout stands against the commit its parent records,
- * as the leading character of `git submodule status` reports it.
- *
- * "uninitialized" is the one that costs the user real time: the folder is
- * empty, so a build fails for a reason that names a missing file rather than a
- * missing submodule.
- */
-export type SubmoduleState = "uninitialized" | "outOfDate" | "conflicted" | "upToDate";
-
-/** One submodule of the open repository, by root-relative path. */
-export type SubmoduleView = {
-  readonly path: string;
-  readonly state: SubmoduleState;
 };
 
 /**

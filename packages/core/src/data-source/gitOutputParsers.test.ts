@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { parseSubmoduleEntries } from "./submodule-status";
+import {
+  parseNumStatCounts,
+  parseRemotes,
+  parseSubmoduleEntries,
+  parseUpstreams,
+  parseWorkingTreeChanges,
+} from "./gitOutputParsers";
 
 describe("parseSubmoduleEntries", () => {
   it("tells the four states apart by their leading marker", () => {
@@ -61,4 +67,36 @@ it("accepts SHA-256 submodule status", () => {
   expect(parseSubmoduleEntries("-" + "a".repeat(64) + " vendor/lib")).toEqual([
     { path: "vendor/lib", state: "uninitialized" },
   ]);
+});
+
+describe("parseWorkingTreeChanges", () => {
+  it("splits a file changed on both sides into a staged and an unstaged row", () => {
+    const status = "1 MM N... 100644 100644 100644 aaa bbb src/a b.ts\0? new.txt\0";
+    const staged = parseNumStatCounts("3\t1\tsrc/a b.ts\0");
+    const unstaged = parseNumStatCounts("2\t0\tsrc/a b.ts\0");
+    expect(parseWorkingTreeChanges(status, staged, unstaged)).toEqual([
+      { path: "src/a b.ts", oldPath: undefined, status: "M", staged: true, additions: 3, deletions: 1, submodule: null },
+      { path: "src/a b.ts", status: "M", staged: false, additions: 2, deletions: 0, submodule: null },
+      { path: "new.txt", status: "U", staged: false, additions: null, deletions: null, submodule: null },
+    ]);
+  });
+
+  it("keeps a rename's old path and marks a conflict", () => {
+    const status = "2 R. N... 100644 100644 100644 aaa bbb R100 to.ts\0from.ts\0u UU N... 1 1 1 1 a b c both.ts\0";
+    const changes = parseWorkingTreeChanges(status, parseNumStatCounts("1\t1\t\0from.ts\0to.ts\0"), new Map());
+    expect(changes.map((c) => [c.path, c.oldPath, c.status, c.staged, c.additions])).toEqual([
+      ["to.ts", "from.ts", "R", true, 1],
+      ["both.ts", undefined, "C", false, null],
+    ]);
+  });
+});
+
+describe("parseUpstreams and parseRemotes", () => {
+  it("maps tracking branches and prefers each remote's fetch URL", () => {
+    expect(parseUpstreams("main\u001forigin/main\nlocal\u001f\n")).toEqual({ main: "origin/main" });
+    expect(parseRemotes("origin\thttps://f (fetch)\norigin\thttps://p (push)\nup\tgit@x:y (push)\n")).toEqual({
+      origin: "https://f",
+      up: "git@x:y",
+    });
+  });
 });

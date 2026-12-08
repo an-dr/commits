@@ -1,4 +1,4 @@
-import type { SubmoduleState, SubmoduleView } from "../types";
+import type { SubmoduleState, SubmoduleView } from "../data-source/models";
 import { escapeHtml } from "./utils/html";
 
 /** How many paths the banner names before it counts the rest. */
