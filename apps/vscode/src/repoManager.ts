@@ -23,7 +23,6 @@ export function createRepoManager(
 ) {
   let repos = extensionState.getRepos();
   const externalRepos = new Set(extensionState.getExternalRepos());
-  let viewCallback: ((repos: GitRepoSet, numRepos: number) => void) | null = null;
   const repoListeners = new Set<(repos: GitRepoSet) => void>();
 
   function setRepos(repoDirs: string[]) {
@@ -66,9 +65,6 @@ export function createRepoManager(
     for (const listener of repoListeners) {
       listener(sorted);
     }
-    if (viewCallback !== null) {
-      viewCallback(sorted, numRepos);
-    }
   }
 
   /** Subscribes to published repository-list changes. */
@@ -83,14 +79,6 @@ export function createRepoManager(
       extensionState.saveExternalRepos([...externalRepos]);
     }
     extensionState.saveRepos(repos);
-  }
-
-  function registerViewCallback(cb: (repos: GitRepoSet, numRepos: number) => void) {
-    viewCallback = cb;
-  }
-
-  function deregisterViewCallback() {
-    viewCallback = null;
   }
 
   function isDirectoryWithinRepos(path: string) {
@@ -156,8 +144,6 @@ export function createRepoManager(
   }
 
   return {
-    registerViewCallback,
-    deregisterViewCallback,
     onDidChangeRepos,
     isDirectoryWithinRepos,
     getRepos,
