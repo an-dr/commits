@@ -38,15 +38,6 @@ export function sourceGroups(source: RepositorySource): { name: string; reposito
  */
 export function wireIntegration(appearance: { override(session: SessionAppearance): void }): void {
   let health: RepositoryHealth | null = null;
-  let sources: readonly RepositorySource[] = [];
-  let recent: readonly string[] = [];
-  const renderSelector = (): void => {
-    const menu = document.querySelector<HTMLElement>(WEBVIEW.repositoryMenu);
-    if (!menu || menu.querySelector("#standaloneSelector")) return;
-    const selector = document.createElement("div"); selector.id = "standaloneSelector";
-    menu.append(selector);
-    populateSources(selector, sources, recent, () => document.querySelector<HTMLElement>(WEBVIEW.repositoryMenuToggle)?.click());
-  };
   const renderHealth = (): void => {
     const activity = document.getElementById(WEBVIEW.activityStatusId);
     if (!activity || !health) return;
@@ -64,7 +55,7 @@ export function wireIntegration(appearance: { override(session: SessionAppearanc
     button.disabled = verdict.id === "missing" || verdict.id === "not-a-repo" || verdict.id === "clean";
     button.title = verdict.id === "behind" || verdict.id === "diverged" ? "Behind counts only what the last fetch saw" : verdict.label;
   };
-  const observer = new MutationObserver(() => { renderHealth(); renderSelector(); });
+  const observer = new MutationObserver(() => { renderHealth(); });
   observer.observe(document.getElementById(WEBVIEW.controlsId) ?? document.body, { childList: true, subtree: true });
   window.addEventListener("focus", () => post("standaloneFocus"));
   document.addEventListener("click", (event) => {
@@ -75,9 +66,7 @@ export function wireIntegration(appearance: { override(session: SessionAppearanc
     try { data = JSON.parse((event as CustomEvent<string>).detail); } catch { return; }
     switch (data.command) {
       case "repoHealth": health = data as unknown as RepositoryHealth; renderHealth(); break;
-      case "standaloneRecentRepositories":
-      case "standaloneRepositoryRequired": recent = (data.recent ?? []) as string[]; document.getElementById("standaloneSelector")?.remove(); renderSelector(); break;
-      case "standaloneSources": sources = data.sources as RepositorySource[]; renderSources(sources); document.getElementById("standaloneSelector")?.remove(); renderSelector(); break;
+      case "standaloneSources": renderSources(data.sources as RepositorySource[]); break;
       case "standaloneNotice": showNotice(String(data.message)); break;
       case "standaloneSessionAppearance": {
         const session: SessionAppearance = {};
@@ -121,16 +110,8 @@ function renderSources(sources: readonly RepositorySource[]): void {
   populateSources(container, sources);
 }
 
-function populateSources(container: HTMLElement, sources: readonly RepositorySource[], recent: readonly string[] = [], close = (): void => {}): void {
+function populateSources(container: HTMLElement, sources: readonly RepositorySource[]): void {
   container.replaceChildren();
-  if (recent.length > 0) {
-    const heading = document.createElement("h2"); heading.textContent = "Recent"; container.append(heading);
-    for (const path of recent) {
-      const button = document.createElement("button"); button.type = "button"; button.className = "standaloneSourceRepo"; button.textContent = path;
-      button.addEventListener("click", () => { close(); window.ipc.postMessage(JSON.stringify({ command: "standaloneOpenRepository", path })); });
-      container.append(button);
-    }
-  }
   for (const source of sources) {
     const heading = document.createElement("h2"); heading.textContent = source.name; container.append(heading);
     for (const group of sourceGroups(source)) {
@@ -140,7 +121,7 @@ function populateSources(container: HTMLElement, sources: readonly RepositorySou
         const name = document.createElement("span"); name.textContent = repository.name;
         const path = document.createElement("small"); path.textContent = repository.path;
         button.append(name, path); button.disabled = !repository.available; button.title = repository.path;
-        button.addEventListener("click", () => { close(); window.ipc.postMessage(JSON.stringify({ command: "standaloneOpenRepository", path: repository.path })); });
+        button.addEventListener("click", () => { window.ipc.postMessage(JSON.stringify({ command: "standaloneOpenRepository", path: repository.path })); });
         container.append(button);
       }
     }

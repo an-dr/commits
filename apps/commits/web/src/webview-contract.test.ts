@@ -10,7 +10,6 @@ const source = (relative: string): string => readFileSync(fileURLToPath(new URL(
 describe("webview contract", () => {
   const shell = buildGraphShell((message) => message);
   const graph = source("../../../../packages/core/src/webview/main.ts");
-  const dropdown = source("../../../../packages/core/src/webview/dropdown.ts");
   const page = source("./main.ts");
 
   it("finds the shell's mount points", () => {
@@ -19,12 +18,6 @@ describe("webview contract", () => {
     }
   });
 
-  it("finds the repository dropdown's parts", () => {
-    expect(WEBVIEW.repositoryMenu).toBe("#repoSelect .dropdownMenu");
-    expect(WEBVIEW.repositoryMenuToggle).toBe("#repoSelect .dropdownCurrentValue");
-    expect(dropdown).toContain('className = "dropdownMenu"');
-    expect(dropdown).toContain('className = "dropdownCurrentValue"');
-  });
 
   it("finds the graph rows navigation selects", () => {
     expect(graph).toContain('class="unsavedChanges"');

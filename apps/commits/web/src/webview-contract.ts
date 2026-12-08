@@ -15,9 +15,6 @@ export const WEBVIEW = {
   activityStatusId: "activityStatus",
   /** Scrolling graph view, reset to the top for `--show graph`. */
   viewId: "view",
-  /** Repository dropdown menu, and the control that opens and closes it. */
-  repositoryMenu: "#repoSelect .dropdownMenu",
-  repositoryMenuToggle: "#repoSelect .dropdownCurrentValue",
   /** The uncommitted-changes row, and commit rows keyed by `data-hash`. */
   workingTreeRow: "tr.unsavedChanges",
   commitRow: "tr[data-hash]",
