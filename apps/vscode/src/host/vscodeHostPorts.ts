@@ -6,7 +6,7 @@ import type {
 } from "@an-dr/commits-core/host/port";
 import * as vscode from "vscode";
 
-import { getPathFromUri } from "@/extension/utils/hostPaths";
+import { getPathFromUri } from "@/host/hostPaths";
 
 /** Watches a repository through VS Code's workspace file watcher. */
 export const vscodeWatcherPort: WatcherPort = {
