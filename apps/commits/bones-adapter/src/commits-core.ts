@@ -1044,7 +1044,7 @@ export class CommitsCore {
       this.sendCurrentRepositories();
       return;
     }
-    this.addRepositories(paths);
+    this.addRepositories(paths, true);
     this.sendRepos();
   }
 
@@ -1056,11 +1056,18 @@ export class CommitsCore {
    * otherwise one repository occupies two rows that disagree about which is
    * current.
    */
-  private addRepositories(paths: readonly string[]): void {
+  private addRepositories(paths: readonly string[], replace = false): void {
     let first: string | null = null;
-    for (const path of paths) {
-      const repository = this.repositories.addExternal(path);
-      if (repository !== null && first === null) first = repository.path;
+    if (replace) {
+      // A chosen folder is what the selector shows from then on; folders
+      // opened before it would otherwise pile up into a list of every
+      // repository ever visited.
+      first = this.repositories.replaceExternal(paths)[0]?.path ?? null;
+    } else {
+      for (const path of paths) {
+        const repository = this.repositories.addExternal(path);
+        if (repository !== null && first === null) first = repository.path;
+      }
     }
     if (first !== null) this.selectRepository(first);
   }
@@ -1154,16 +1161,34 @@ export class CommitsCore {
    */
   private sendRepos(): void {
     const repos: GitRepoSet = {};
+    const all = this.repositories.all();
     if (this.currentRepository !== null) {
       this.discoverSubmodulesIfNeeded(this.rootFor(this.currentRepository));
     }
-    for (const repository of this.repositories.all()) {
+    // An outermost repository holding other listed ones is scanned too: those
+    // rows are usually its submodules, and only its scan can say so and indent
+    // them. A folder of side-by-side clones has no such root, so it still
+    // scans just the one it opens.
+    for (const root of outermost(all)) {
+      if (all.some((other) => other.path.startsWith(`${root.path}/`))) {
+        this.discoverSubmodulesIfNeeded(root.path);
+      }
+    }
+    for (const repository of all) {
       repos[repository.path] = { columnWidths: null, depth: 0 };
     }
-    for (const repository of this.repositories.all()) {
-      const submodules = this.submodules.get(repository.path) ?? [];
+    // Outer roots first, and a row an outer scan placed is not placed again:
+    // `--recursive` from the outermost root already knows every level, while
+    // a nested repository's own scan would restart its submodules at depth 1.
+    const placed = new Set<string>();
+    const scanned = [...this.submodules.keys()].sort((left, right) => left.length - right.length);
+    for (const rootPath of scanned) {
+      if (placed.has(rootPath)) continue;
+      const submodules = this.submodules.get(rootPath) ?? [];
       for (const submodule of submodules) {
-        const submodulePath = `${repository.path}/${submodule.path}`;
+        const submodulePath = `${rootPath}/${submodule.path}`;
+        if (placed.has(submodulePath)) continue;
+        placed.add(submodulePath);
         // A submodule of a submodule is one level deeper again, which its own
         // path already says: `--recursive` reports both, and the nested one
         // is a path extension of the outer one.
@@ -1196,8 +1221,9 @@ export class CommitsCore {
    * no repository to run anything in, and may not exist at all.
    */
   private rootFor(path: string): string {
-    if (this.repositories.all().some((repository) => repository.path === path)) return path;
-    for (const repository of this.repositories.all()) {
+    // Outermost first, so a submodule that is also a listed repository runs
+    // its tree-wide work in the root that owns it.
+    for (const repository of outermost(this.repositories.all())) {
       if (!path.startsWith(`${repository.path}/`)) continue;
       const relative = path.slice(repository.path.length + 1);
       const submodules = this.submodules.get(repository.path) ?? [];
@@ -1414,6 +1440,13 @@ function describe(submodules: readonly SubmoduleView[]): string {
 }
 
 /** Puts a path at the head of the recent list, bounded and deduplicated. */
+/** The repositories no other listed repository contains. */
+function outermost<T extends { readonly path: string }>(repositories: readonly T[]): T[] {
+  return repositories.filter(
+    (repository) => !repositories.some((other) => repository.path.startsWith(`${other.path}/`)),
+  );
+}
+
 function withMostRecent(recent: readonly string[], path: string): readonly string[] {
   return [path, ...recent.filter((entry) => entry !== path)].slice(0, MAX_RECENT_REPOSITORIES);
 }

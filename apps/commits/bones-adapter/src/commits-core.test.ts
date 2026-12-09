@@ -472,6 +472,49 @@ describe("CommitsCore shared webview host", () => {
     }]);
   });
 
+  it("indents found repositories that are submodules of an outer one", () => {
+    // A folder walk finds the root and its checked-out submodules as separate
+    // repositories; only the root's recursive scan knows how they nest.
+    const host = new StubHost();
+    const core = new CommitsCore(host);
+    core.receivePageJson(JSON.stringify({ command: "standaloneReady" }));
+
+    core.receivePageJson(JSON.stringify({ command: "standaloneOpenRepository", path: "C:/suite" }));
+    completeFindRepositories(host, core, ["C:/suite", "C:/suite/app", "C:/suite/app/vendor/lib"]);
+    const scan = host.gitRequests.findIndex(
+      (request) => request.args[0] === "submodule" && request.cwd === "C:/suite",
+    );
+    completeGitAt(host, core, scan, [
+      " 7db87137f0bbec0c75a94ab93c7544764af84517 app (v1)",
+      " 0200cd23a33886a189787b2845fc9834a0530587 app/vendor/lib (v2)",
+    ].join("\n"));
+
+    const loadRepos = host.sent
+      .map(([, message]) => message as { command: string; repos?: Record<string, { depth?: number }> })
+      .filter((message) => message.command === "loadRepos")
+      .pop();
+    expect(loadRepos?.repos?.["C:/suite"]?.depth).toBe(0);
+    expect(loadRepos?.repos?.["C:/suite/app"]?.depth).toBe(1);
+    expect(loadRepos?.repos?.["C:/suite/app/vendor/lib"]?.depth).toBe(2);
+  });
+
+  it("shows only the last opened folder's repositories", () => {
+    const host = new StubHost();
+    const core = new CommitsCore(host);
+    core.receivePageJson(JSON.stringify({ command: "standaloneReady" }));
+
+    core.receivePageJson(JSON.stringify({ command: "standaloneOpenRepository", path: "C:/first" }));
+    completeFindRepositories(host, core, ["C:/first"]);
+    core.receivePageJson(JSON.stringify({ command: "standaloneOpenRepository", path: "C:/second" }));
+    completeFindRepositories(host, core, ["C:/second"]);
+
+    const loadRepos = host.sent
+      .map(([, message]) => message as { command: string; repos?: Record<string, unknown> })
+      .filter((message) => message.command === "loadRepos")
+      .pop();
+    expect(Object.keys(loadRepos?.repos ?? {})).toEqual(["C:/second"]);
+  });
+
   it("scans for submodules only in the repository it opens", () => {
     // `git submodule status --recursive` costs seconds per repository and the
     // git runner allows four at a time. Asking it of every row would leave a
