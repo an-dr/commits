@@ -73,6 +73,8 @@ export class Toolbar {
   private readonly left: HTMLElement;
   private readonly group: HTMLElement;
   private readonly moreBtn: HTMLElement;
+  /** The filter box, folded away last when even the buttons do not make room. */
+  private readonly filter: HTMLElement | null;
   private buttons: ToolbarButton[] = [];
   /** Timer for a single-click action waiting out the double-click window. */
   private pendingClick: number | null = null;
@@ -82,6 +84,7 @@ export class Toolbar {
     this.left = document.getElementById("controlsLeft")!;
     this.group = document.getElementById("controlsBtns")!;
     this.moreBtn = document.getElementById("moreBtn")!;
+    this.filter = document.getElementById("commitFilterControl");
     this.moreBtn.innerHTML = toolbarIcons.more;
     this.moreBtn.addEventListener("click", (event) => {
       // Same reason as the split button's chevron: the document-level closer
@@ -215,6 +218,7 @@ export class Toolbar {
       this.findElem(button.id)?.classList.toggle(OVERFLOW_HIDDEN, !button.visible);
     }
     this.moreBtn.classList.add(OVERFLOW_HIDDEN);
+    this.filter?.classList.remove(OVERFLOW_HIDDEN);
 
     for (const id of COLLAPSE_ORDER) {
       if (!this.isOverflowing()) {
@@ -227,6 +231,12 @@ export class Toolbar {
       }
       elem.classList.add(OVERFLOW_HIDDEN);
       this.moreBtn.classList.remove(OVERFLOW_HIDDEN);
+    }
+    // Last resort: the filter box goes too, but only while it is empty, or the
+    // graph would stay filtered by text the user can no longer see.
+    const input = this.filter?.querySelector("input");
+    if (this.isOverflowing() && input !== null && input !== undefined && input.value === "") {
+      this.filter?.classList.add(OVERFLOW_HIDDEN);
     }
   }
 
