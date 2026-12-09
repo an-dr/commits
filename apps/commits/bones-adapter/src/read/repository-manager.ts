@@ -36,6 +36,19 @@ export class RepositoryManager {
     return repository;
   }
 
+  /** Makes these paths the whole set of chosen repositories, dropping any
+   *  chosen before: opening a folder shows that folder, not every folder
+   *  opened so far. */
+  replaceExternal(paths: readonly string[]): ManagedRepository[] {
+    this.external.clear();
+    const added: ManagedRepository[] = [];
+    for (const path of paths) {
+      const repository = this.addExternal(path);
+      if (repository !== null) added.push(repository);
+    }
+    return added;
+  }
+
   removeExternal(id: string): void { this.external.delete(id); }
 
   all(): readonly ManagedRepository[] {

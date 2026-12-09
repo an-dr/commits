@@ -33,4 +33,11 @@ describe("RepositoryManager", () => {
     manager.removeExternal(repository!.id);
     expect(manager.all()).toEqual([]);
   });
+
+  it("replaces every chosen repository with a new folder's", () => {
+    const manager = new RepositoryManager({ getRootPaths: () => [] });
+    manager.addExternal("C:/first");
+    manager.replaceExternal(["C:/second", " "]);
+    expect(manager.all().map((repository) => repository.path)).toEqual(["C:/second"]);
+  });
 });
