@@ -1121,7 +1121,8 @@ svg.fileIcon {
   gap: 6px;
   padding: 6px 8px;
 }
-#changesMessage {
+#changesTitle,
+#changesBody {
   width: 100%;
   box-sizing: border-box;
   padding: 4px 6px;
@@ -1130,6 +1131,21 @@ svg.fileIcon {
   background: var(--vscode-input-background);
   color: var(--vscode-input-foreground);
   font: inherit;
+}
+#changesTitle {
+  font-weight: 600;
+}
+#changesBody {
+  resize: vertical;
+}
+#changesTitle:focus,
+#changesBody:focus {
+  outline: none;
+  border-color: var(--vscode-focusBorder);
+}
+#changesCommitBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .changesFooterRow {
   display: flex;
@@ -1470,10 +1486,18 @@ body.vscode-light .gitRef {
   flex: 1 1 auto;
   min-width: 0;
 }
-/* Fixed width like the icon buttons around it. */
+/* As wide as its longest repository name while there is room, then shrinks
+   with an ellipsis, so a long name never pushes the buttons over the filter. */
 #controlsLeft #repoSelect {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 110px;
   margin-top: 0;
+}
+#controlsLeft #repoSelect .dropdownCurrentValue {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 22px;
 }
 /* Ready/busy light, beside the repo it reports on. Sized like an icon button
    so the row keeps its rhythm, but it is not one: nothing here is clickable,
@@ -1554,7 +1578,8 @@ body.vscode-light .gitRef {
   opacity: 1;
 }
 /* Folded into the more menu; still in the DOM so it can come back. */
-.iconBtn.overflowHidden {
+.iconBtn.overflowHidden,
+#commitFilterControl.overflowHidden {
   display: none;
 }
 /* A split button: an action beside its own chevron, in one control. It is the
@@ -1602,8 +1627,10 @@ body.vscode-light .gitRef {
 }
 /* Fixed width rather than flexible, so it stays put and centered instead of
    stretching or shrinking as the space around it changes. */
+/* Shrinks before anything else on the row, so the buttons never land on it. */
 #commitFilterControl {
-  flex: 0 0 260px;
+  flex: 0 1 260px;
+  min-width: 90px;
   display: flex;
 }
 #commitFilter {

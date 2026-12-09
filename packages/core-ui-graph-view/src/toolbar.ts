@@ -59,7 +59,7 @@ const DOUBLE_CLICK_MS = 250;
  * first because it is the most redundant, and reset last because it is the
  * hardest to find elsewhere. Matches the 2.0 collapse order.
  */
-const COLLAPSE_ORDER = ["refreshBtn", "pushBtn", "pullBtn", "resetBtn"];
+const COLLAPSE_ORDER = ["refreshBtn", "pushBtn", "pullBtn", "fetchBtn", "resetBtn"];
 
 /**
  * The tab's top-right button group.
@@ -73,6 +73,8 @@ export class Toolbar {
   private readonly left: HTMLElement;
   private readonly group: HTMLElement;
   private readonly moreBtn: HTMLElement;
+  /** The filter box, folded away last when even the buttons do not make room. */
+  private readonly filter: HTMLElement | null;
   private buttons: ToolbarButton[] = [];
   /** Timer for a single-click action waiting out the double-click window. */
   private pendingClick: number | null = null;
@@ -82,6 +84,7 @@ export class Toolbar {
     this.left = document.getElementById("controlsLeft")!;
     this.group = document.getElementById("controlsBtns")!;
     this.moreBtn = document.getElementById("moreBtn")!;
+    this.filter = document.getElementById("commitFilterControl");
     this.moreBtn.innerHTML = toolbarIcons.more;
     this.moreBtn.addEventListener("click", (event) => {
       // Same reason as the split button's chevron: the document-level closer
@@ -199,7 +202,11 @@ export class Toolbar {
     }
     const leftEdge = this.left.getBoundingClientRect().right;
     const groupEdge = this.group.getBoundingClientRect().left;
-    return this.controls.scrollWidth > this.controls.clientWidth || leftEdge >= groupEdge - 1;
+    return (
+      this.controls.scrollWidth > this.controls.clientWidth ||
+      this.left.scrollWidth > this.left.clientWidth ||
+      leftEdge >= groupEdge - 1
+    );
   }
 
   /**
@@ -211,6 +218,7 @@ export class Toolbar {
       this.findElem(button.id)?.classList.toggle(OVERFLOW_HIDDEN, !button.visible);
     }
     this.moreBtn.classList.add(OVERFLOW_HIDDEN);
+    this.filter?.classList.remove(OVERFLOW_HIDDEN);
 
     for (const id of COLLAPSE_ORDER) {
       if (!this.isOverflowing()) {
@@ -223,6 +231,12 @@ export class Toolbar {
       }
       elem.classList.add(OVERFLOW_HIDDEN);
       this.moreBtn.classList.remove(OVERFLOW_HIDDEN);
+    }
+    // Last resort: the filter box goes too, but only while it is empty, or the
+    // graph would stay filtered by text the user can no longer see.
+    const input = this.filter?.querySelector("input");
+    if (this.isOverflowing() && input !== null && input !== undefined && input.value === "") {
+      this.filter?.classList.add(OVERFLOW_HIDDEN);
     }
   }
 

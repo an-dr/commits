@@ -4,7 +4,14 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Changed
+
+- The commit form has a title line and a description; Commit stays disabled until there is a title, and ticking Amend fills both from the last commit.
+- The toolbar has separate Fetch and Pull buttons in place of the click-to-fetch, double-click-to-pull button, ordered Fetch, Pull, Push, Refresh.
+
 ### Fixed
+
+- The commit filter shrinks as the toolbar narrows instead of sliding under its buttons.
 
 - Right-clicking the HEAD row in the branch panel no longer offers to delete or merge the checked-out branch.
 

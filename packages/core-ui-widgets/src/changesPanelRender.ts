@@ -98,22 +98,112 @@ function applyClosedFolders(folder: GitFolder, closed: ReadonlySet<string>): voi
   }
 }
 
+/** A commit message as the form edits it: a one-line title and a free body. */
+export interface CommitDraft {
+  title: string;
+  body: string;
+}
+
 /**
- * The commit surface under the file list: a message, an amend toggle, and the
- * button. Committing is offered whatever the tree holds, because Git refuses an
- * empty commit itself and says why.
+ * The message Git records for a draft: the title, then a blank line and the
+ * body when there is one. Surrounding blank lines are dropped, as Git would.
  */
-export function renderChangesFooter(message: string, amend: boolean): string {
+export function joinCommitMessage(draft: CommitDraft): string {
+  const title = draft.title.trim();
+  const body = draft.body.replace(/^\s*\n/, "").trimEnd();
+  return body === "" ? title : `${title}\n\n${body}`;
+}
+
+/** Splits a recorded message into the form's title and body, the inverse of joinCommitMessage. */
+export function splitCommitMessage(message: string): CommitDraft {
+  const lines = message.replace(/\r\n?/g, "\n").split("\n");
+  const title = (lines.shift() ?? "").trim();
+  return { title, body: lines.join("\n").replace(/^\n+/, "").trimEnd() };
+}
+
+/**
+ * The commit surface: a title line, a body, an amend toggle, and the button.
+ * The button waits for a title, because Git rejects an empty message; an empty
+ * tree is left for Git to refuse, since it says why.
+ */
+export function renderChangesFooter(draft: CommitDraft, amend: boolean): string {
   return (
     `<div class="changesFooter">` +
-    `<textarea id="changesMessage" rows="2" spellcheck="true"` +
-    ` placeholder="${escapeHtml(l10n.changesMessagePlaceholder)}">${escapeHtml(message)}</textarea>` +
+    `<input id="changesTitle" type="text" spellcheck="true" autocomplete="off"` +
+    ` placeholder="${escapeHtml(l10n.changesTitlePlaceholder)}" value="${escapeHtml(draft.title)}">` +
+    `<textarea id="changesBody" rows="3" spellcheck="true"` +
+    ` placeholder="${escapeHtml(l10n.changesBodyPlaceholder)}">${escapeHtml(draft.body)}</textarea>` +
     `<div class="changesFooterRow">` +
     `<label class="changesAmend"><input id="changesAmend" type="checkbox"` +
     `${amend ? " checked" : ""}> ${escapeHtml(l10n.changesAmend)}</label>` +
-    `<button id="changesCommitBtn" class="roundedBtn">${escapeHtml(l10n.changesCommit)}</button>` +
+    `<button id="changesCommitBtn" class="roundedBtn"${draft.title.trim() === "" ? " disabled" : ""}>` +
+    `${escapeHtml(l10n.changesCommit)}</button>` +
     `</div></div>`
   );
+}
+
+/**
+ * Wires a rendered footer to its owner's draft. Typing keeps the draft and the
+ * button in step; Ctrl+Enter commits; ticking amend asks for the last commit's
+ * message, which `fillDraft` later puts into the fields while they are empty.
+ */
+export function wireChangesFooter(handlers: {
+  draft: CommitDraft;
+  onChange: (draft: CommitDraft, amend: boolean) => void;
+  onCommit: () => void;
+  onAmendChecked: () => void;
+}): { fillDraft: (draft: CommitDraft) => void } {
+  const title = document.getElementById("changesTitle") as HTMLInputElement | null;
+  const body = document.getElementById("changesBody") as HTMLTextAreaElement | null;
+  const amend = document.getElementById("changesAmend") as HTMLInputElement | null;
+  const button = document.getElementById("changesCommitBtn") as HTMLButtonElement | null;
+  if (title === null || body === null || amend === null || button === null) {
+    return { fillDraft: () => {} };
+  }
+  const update = () => {
+    handlers.draft.title = title.value;
+    handlers.draft.body = body.value;
+    button.disabled = title.value.trim() === "";
+    handlers.onChange(handlers.draft, amend.checked);
+  };
+  const commitOnCtrlEnter = (e: KeyboardEvent) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      if (!button.disabled) {
+        handlers.onCommit();
+      }
+    } else if (e.key === "Enter" && e.target === title) {
+      // A title is one line; Enter moves on to the body instead.
+      e.preventDefault();
+      body.focus();
+    }
+  };
+  title.addEventListener("input", update);
+  body.addEventListener("input", update);
+  title.addEventListener("keydown", commitOnCtrlEnter);
+  body.addEventListener("keydown", commitOnCtrlEnter);
+  amend.addEventListener("change", () => {
+    update();
+    if (amend.checked) {
+      handlers.onAmendChecked();
+    }
+  });
+  button.addEventListener("click", () => {
+    if (!button.disabled) {
+      handlers.onCommit();
+    }
+  });
+  return {
+    fillDraft: (draft) => {
+      // Only into empty fields: what the user has typed is never replaced.
+      if (title.value.trim() !== "" || body.value.trim() !== "" || !amend.checked) {
+        return;
+      }
+      title.value = draft.title;
+      body.value = draft.body;
+      update();
+    }
+  };
 }
 
 /**

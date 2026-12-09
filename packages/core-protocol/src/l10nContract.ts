@@ -48,7 +48,8 @@ export interface LocalizedStrings {
   readonly changesDiscardFile: string;
   readonly changesDiscardConfirm: string;
   readonly changesDiscardUntrackedConfirm: string;
-  readonly changesMessagePlaceholder: string;
+  readonly changesTitlePlaceholder: string;
+  readonly changesBodyPlaceholder: string;
   readonly changesAmend: string;
   readonly changesCommit: string;
   readonly changesUnableToCommit: string;
@@ -72,7 +73,6 @@ export interface LocalizedStrings {
   readonly refresh: string;
   readonly resetToHead: string;
   readonly fetchFromRemotes: string;
-  readonly fetchPullTitle: string;
   readonly pullCurrentBranch: string;
   readonly pushCurrentBranch: string;
   readonly findNoMatches: string;

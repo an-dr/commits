@@ -19,10 +19,11 @@ export function buildGraphShell(t: (message: string) => string): string {
           <div class="controlsSpacer"></div>
         </div>
         <div id="controlsBtns">
-          <div id="refreshBtn" class="iconBtn" title="${text("Refresh")}"></div>
           <div id="resetBtn" class="iconBtn" title="${text("Reset to HEAD")}"></div>
-          <div id="pullBtn" class="iconBtn"></div>
+          <div id="fetchBtn" class="iconBtn" title="${text("Fetch from Remote(s)")}"></div>
+          <div id="pullBtn" class="iconBtn" title="${text("Pull Current Branch")}"></div>
           <div id="pushBtn" class="iconBtn" title="${text("Push Current Branch")}"></div>
+          <div id="refreshBtn" class="iconBtn" title="${text("Refresh")}"></div>
           <div id="appMenuSlot"></div>
           <div id="moreBtn" class="iconBtn" title="${text("More Actions")}"></div>
           <div id="filesPanelToggleBtn" class="iconBtn" title="${text("Toggle Changed Files Panel")}"></div>
