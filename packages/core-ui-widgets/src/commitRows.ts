@@ -1,0 +1,166 @@
+import type { GitCommitNode } from "@an-dr/commits-core-protocol/git";
+
+import { renderAuthorVisualHtml } from "./utils/avatarVisuals";
+import { formatIsoDate, formatShortDate, formatShortTime, isSameLocalDay, pad2 } from "./utils/date";
+import { abbrevCommit } from "./utils/git";
+import { UNCOMMITTED } from "./utils/graphConstants";
+import { escapeHtml } from "./utils/html";
+import { svgIcons } from "./utils/icons";
+import { renderTagPill } from "./utils/refPills";
+
+/** What the commit rows need from the view that shows them. */
+export interface CommitRowsModel {
+  commits: readonly GitCommitNode[];
+  /** Hash HEAD resolves to; that row is bold. */
+  commitHead: string | null;
+  /** Checked-out branch; its label carries the current-branch icon. */
+  branchHead: string | null;
+  /** Where every message starts, past the widest graph lane. */
+  messageIndent: number;
+  showCommitted: boolean;
+  showId: boolean;
+  config: Config;
+  avatars: AvatarImageCollection;
+  /** Palette index of a row's graph lane. */
+  vertexColour: (index: number) => number;
+  /** CSS colour of a row's graph lane. */
+  laneColour: (index: number) => string;
+}
+
+/**
+ * The commit table's HTML: a header row and one row per commit with its ref
+ * labels, message, author and date, and abbreviated hash. The graph lanes are
+ * drawn by the Graph widget beneath the first column, so rows only leave room.
+ */
+export function renderCommitRows(m: CommitRowsModel): string {
+    let html =
+        `<tr id="tableColHeaders"><th class="tableColHeader">${l10n.graph}</th>` +
+        (m.showCommitted ? `<th class="tableColHeader committedCol">${l10n.dev}</th>` : "") +
+        (m.showId ? `<th class="tableColHeader idCol">${l10n.id}</th>` : "") +
+        "</tr>",
+      i;
+    for (i = 0; i < m.commits.length; i++) {
+      let refs = "",
+        message = escapeHtml(m.commits[i].message),
+        dateTitle = getCommitTitleDate(m.commits[i].date),
+        dateCompact = getCompactCommitDate(m.commits[i].date),
+        j,
+        refName,
+        refActive,
+        refHtml;
+      for (j = 0; j < m.commits[i].refs.length; j++) {
+        refName = escapeHtml(m.commits[i].refs[j].name);
+        refActive =
+          m.commits[i].refs[j].type === "head" &&
+          m.commits[i].refs[j].name === m.branchHead;
+        refHtml =
+          m.commits[i].refs[j].type === "tag"
+            ? renderTagPill(m.commits[i].refs[j].name, { draggable: true })
+            : // Only the checked-out branch carries an icon; every other label
+              // is its name in a rectangle, so the one marked row stands out
+              // instead of competing with a glyph on each of its neighbours.
+              '<span class="gitRef ' +
+              m.commits[i].refs[j].type +
+              (refActive ? " active" : "") +
+              '" data-name="' +
+              refName +
+              '"' +
+              // Only a local branch can be dragged onto another commit; a
+              // remote-tracking ref moves when its remote does, not when we
+              // say so.
+              (m.commits[i].refs[j].type === "head"
+                ? ' data-drag-ref-type="branch" data-drag-ref-name="' +
+                  refName +
+                  '" draggable="true"'
+                : "") +
+              ">" +
+              (refActive ? svgIcons.currentBranch : "") +
+              '<span class="gitRefName" data-fullref="' +
+              refName +
+              '">' +
+              refName +
+              "</span></span>";
+        refs = refActive ? refHtml + refs : refs + refHtml;
+      }
+      html +=
+        "<tr " +
+        (m.commits[i].hash !== UNCOMMITTED
+          ? 'class="commit' +
+            (m.commits[i].hash === m.commitHead ? " head" : "") +
+            '" data-hash="' +
+            m.commits[i].hash +
+            '"'
+          : 'class="unsavedChanges"') +
+        ' data-find-text="' +
+        escapeHtml(
+          [
+            m.commits[i].message,
+            m.commits[i].author,
+            m.commits[i].email,
+            m.commits[i].hash,
+            ...m.commits[i].refs.map((ref) => ref.name)
+          ].join(" ")
+        ) +
+        '" data-id="' +
+        i +
+        '" data-color="' +
+        m.vertexColour(i) +
+        // Ref labels, the HEAD dot and the row marker are all drawn in the
+        // commit's own lane colour, so the row carries that colour itself.
+        '" style="--git-graph-color:' +
+        escapeHtml(m.laneColour(i)) +
+        '"><td><span class="description" style="padding-left:' +
+        m.messageIndent +
+        'px">' +
+        refs +
+        (m.commits[i].hash === m.commitHead ? "<b>" + message + "</b>" : message) +
+        "</span></td>" +
+        (m.showCommitted
+          ? '<td class="committedCol text" title="' +
+            escapeHtml(m.commits[i].author + " • " + dateTitle) +
+            '">' +
+            renderAuthorVisualHtml(
+              m.config,
+              m.commits[i].author,
+              m.commits[i].email,
+              typeof m.avatars[m.commits[i].email] === "string"
+                ? m.avatars[m.commits[i].email]
+                : null
+            ) +
+            '<span class="committedMeta"><span class="committedDate">' +
+            escapeHtml(dateCompact) +
+            "</span></span></td>"
+          : "") +
+        (m.showId
+          ? '<td class="idCol text" title="' +
+            escapeHtml(m.commits[i].hash) +
+            '">' +
+            abbrevCommit(m.commits[i].hash) +
+            "</td>"
+          : "") +
+        "</tr>";
+    }
+  return html;
+}
+
+/** Full date and time for the committedCol tooltip, independent of the compact display. */
+export function getCommitTitleDate(dateVal: number): string {
+  const date = new Date(dateVal * 1000);
+  const dateStr = formatShortDate(date, viewState.locale);
+  const timeStr = pad2(date.getHours()) + ":" + pad2(date.getMinutes());
+  return dateStr + " " + timeStr;
+}
+
+/**
+ * The Dev column's fixed-width display: a commit made today shows a locale-
+ * and setting-aware time, so same-day activity reads at a glance; anything
+ * older shows an unambiguous, always-10-character ISO date instead, so the
+ * column's width never depends on which row is showing.
+ */
+export function getCompactCommitDate(dateVal: number): string {
+  const date = new Date(dateVal * 1000);
+  return isSameLocalDay(date, new Date())
+    ? formatShortTime(date, viewState.locale, viewState.timeFormat)
+    : formatIsoDate(date);
+}
+

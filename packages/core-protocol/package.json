@@ -1,0 +1,11 @@
+{
+  "name": "@an-dr/commits-core-protocol",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Messages, models and host ports shared by every part of an-dr: Commits.",
+  "license": "MIT",
+  "type": "commonjs",
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

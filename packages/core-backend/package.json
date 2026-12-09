@@ -1,0 +1,14 @@
+{
+  "name": "@an-dr/commits-core-backend",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Git queries and actions of an-dr: Commits, independent of any host.",
+  "license": "MIT",
+  "type": "commonjs",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "simple-git": "^3.36.0"
+  }
+}

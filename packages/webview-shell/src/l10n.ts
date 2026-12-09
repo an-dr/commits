@@ -1,4 +1,4 @@
-import type { LocalizedStrings } from "@an-dr/commits-core/webview/l10nContract";
+import type { LocalizedStrings } from "@an-dr/commits-core-protocol/l10nContract";
 
 export type Translate = (message: string) => string;
 

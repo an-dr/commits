@@ -2,7 +2,7 @@ import type {
   Disposable,
   RootPathsChange,
   WorkspacePort,
-} from "@an-dr/commits-core/host/port";
+} from "@an-dr/commits-core-protocol/host/port";
 import type { HostPort } from "./host-port";
 
 const NOOP_DISPOSABLE: Disposable = { dispose() {} };

@@ -1,0 +1,14 @@
+{
+  "name": "@an-dr/commits-core-ui-widgets",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Reusable webview widgets of an-dr: Commits: dropdown, dialogs, branch panel, graph, file tree, changes and diff panels.",
+  "license": "MIT",
+  "type": "commonjs",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "highlight.js": "^11.12.0"
+  }
+}

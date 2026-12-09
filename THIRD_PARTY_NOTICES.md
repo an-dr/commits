@@ -13,8 +13,8 @@ now uses.
 ## Imported product code
 
 The repository includes a snapshot of `@an-dr/commits-core` under
-`packages/core` and reusable webview assets under `packages/webview-shell`.
-Files under `packages/core/src/webview` carry local modifications, which
+`packages/core-*` and reusable webview assets under `packages/webview-shell`.
+Files under `packages/core-ui-widgets` and `packages/core-ui-graph-view` carry local modifications, which
 `docs/shared-core.md` describes; everything else is unmodified.
 They were copied or adapted from `an-dr-com-mit-s` at commit
 `69271fe1462d5532f0a56b2872770121f6a4dbfd`. Its MIT license and upstream
