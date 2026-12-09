@@ -4,15 +4,18 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-09
+
 ### Changed
 
+- The repository dropdown lists only the opened folder's repositories, with submodules nested under their parent.
 - The commit form has a title line and a description; Commit stays disabled until there is a title, and ticking Amend fills both from the last commit.
 - The toolbar has separate Fetch and Pull buttons in place of the click-to-fetch, double-click-to-pull button, ordered Fetch, Pull, Push, Refresh.
 
 ### Fixed
 
-- The commit filter shrinks as the toolbar narrows instead of sliding under its buttons.
-
+- The commit filter shrinks as the toolbar narrows instead of sliding under its buttons; on a very narrow tab the repository selector shortens with an ellipsis and an empty filter folds away.
+- Commits from the terminal or another tool no longer fail on index.lock while Commits refreshes: background Git calls take no optional locks.
 - Right-clicking the HEAD row in the branch panel no longer offers to delete or merge the checked-out branch.
 
 ## [1.12.0] - 2026-11-01
@@ -217,7 +220,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - The first standalone build: the shared repository graph and commit table in a bones window, native Git, file-backed settings and state, repository discovery, and credential prompts.
 
-[Unreleased]: https://github.com/an-dr/commits/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/an-dr/commits/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/an-dr/commits/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/an-dr/commits/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/an-dr/commits/compare/v1.9.2...v1.10.0
