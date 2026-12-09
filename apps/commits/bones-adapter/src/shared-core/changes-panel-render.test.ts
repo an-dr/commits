@@ -2,7 +2,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createLocalizedStrings } from "@an-dr/commits-webview-shell/l10n";
 import type { GitWorkingTreeChange } from "@an-dr/commits-core-protocol/models";
 import {
+  joinCommitMessage,
   renderChangesFooter,
+  splitCommitMessage,
   renderChangesPanel,
 } from "@an-dr/commits-core-ui-widgets/changesPanelRender";
 
@@ -104,22 +106,44 @@ describe("renderChangesPanel", () => {
 });
 
 describe("renderChangesFooter", () => {
-  it("keeps the message the user typed and the amend choice", () => {
-    const html = renderChangesFooter("half-written message", true);
+  it("keeps the title and body the user typed and the amend choice", () => {
+    const html = renderChangesFooter({ title: "half-written title", body: "and a body" }, true);
 
-    expect(html).toContain("half-written message");
+    expect(html).toContain('id="changesTitle"');
+    expect(html).toContain('value="half-written title"');
+    expect(html).toContain(">and a body</textarea>");
     expect(html).toContain('id="changesAmend" type="checkbox" checked');
     expect(html).toContain("Commit");
   });
 
-  it("escapes a message that looks like markup", () => {
-    const html = renderChangesFooter("<script>alert(1)</script>", false);
+  it("disables the commit button until there is a title", () => {
+    expect(renderChangesFooter({ title: "  ", body: "body only" }, false)).toContain(
+      'id="changesCommitBtn" class="roundedBtn" disabled'
+    );
+    expect(renderChangesFooter({ title: "fix", body: "" }, false)).not.toContain("disabled");
+  });
+
+  it("escapes a title and body that look like markup", () => {
+    const html = renderChangesFooter({ title: '"><script>x</script>', body: "<script>y</script>" }, false);
 
     expect(html).not.toContain("<script>");
     expect(html).toContain("&lt;script&gt;");
   });
 });
 
+describe("commit message title and body", () => {
+  it("joins them with a blank line and drops an empty body", () => {
+    expect(joinCommitMessage({ title: " fix: x ", body: "\nwhy\n\n" })).toBe("fix: x\n\nwhy");
+    expect(joinCommitMessage({ title: "fix: x", body: "  \n" })).toBe("fix: x");
+  });
+
+  it("splits a recorded message back into the same parts", () => {
+    expect(splitCommitMessage("fix: x\r\n\r\nwhy\nmore\n")).toEqual({ title: "fix: x", body: "why\nmore" });
+    expect(splitCommitMessage("only a title")).toEqual({ title: "only a title", body: "" });
+    const draft = { title: "feat: y", body: "line one\n\nline two" };
+    expect(splitCommitMessage(joinCommitMessage(draft))).toEqual(draft);
+  });
+});
 function change(overrides: Partial<GitWorkingTreeChange> = {}): GitWorkingTreeChange {
   return {
     path: "src/a.ts",

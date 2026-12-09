@@ -18,7 +18,14 @@ import {
   TAG_PREFIX,
   type BranchPanelRemoteInfo
 } from "@an-dr/commits-core-ui-widgets/branchPanel";
-import { renderChangesFooter, renderChangesPanel } from "@an-dr/commits-core-ui-widgets/changesPanelRender";
+import {
+  type CommitDraft,
+  joinCommitMessage,
+  renderChangesFooter,
+  renderChangesPanel,
+  splitCommitMessage,
+  wireChangesFooter
+} from "@an-dr/commits-core-ui-widgets/changesPanelRender";
 import { CommitSelection, readSelectionGesture } from "./commitSelection";
 import { hideContextMenuIfOpen, isContextMenuOpen, showContextMenu } from "@an-dr/commits-core-ui-widgets/contextMenu";
 import {
@@ -122,7 +129,10 @@ class GitGraphView {
    */
   private workingTreeClosedFolders = new Set<string>();
   /** Kept across re-reads of the tree so typing is never lost to a refresh. */
-  private commitMessage = "";
+  private readonly commitDraft: CommitDraft = { title: "", body: "" };
+  /** The HEAD whose message amend asked for, until its details arrive. */
+  private amendFillHash: string | null = null;
+  private fillCommitDraft: (draft: CommitDraft) => void = () => {};
   private commitAmend = false;
   private scrollShadowElem: HTMLElement;
   private filesPanel: FilesPanel;
@@ -505,34 +515,27 @@ class GitGraphView {
     const tools = this.openInTools();
     this.toolbar.setButtons([
       {
-        id: "refreshBtn",
-        icon: '<i class="ti ti-refresh"></i>',
-        title: l10n.refresh,
-        visible: true,
-        onClick: () => this.refresh(true)
-      },
-      {
         id: "resetBtn",
         icon: '<i class="ti ti-history"></i>',
         title: l10n.resetToHead,
         visible: remoteAvailable,
         onClick: () => this.resetToHead()
       },
-      // One button for both directions inward, as in 2.0: a click fetches, a
-      // double click pulls, and the menu carries both plus the advanced form.
+      // Fetch, pull and push, then refresh: the remote round trip in the order
+      // it is usually run, with the local re-read after it.
+      {
+        id: "fetchBtn",
+        icon: '<i class="ti ti-download"></i>',
+        title: l10n.fetchFromRemotes,
+        visible: true,
+        onClick: () => requestRemoteOperation("fetch")
+      },
       {
         id: "pullBtn",
-        icon: '<i class="ti ti-download"></i>',
-        title: l10n.fetchPullTitle,
-        visible: true,
-        onClick: () => requestRemoteOperation("fetch"),
-        onDoubleClick: remoteAvailable ? () => requestRemoteOperation("pull") : undefined,
-        overflowActions: () => [
-          { title: l10n.fetchFromRemotes, onClick: () => requestRemoteOperation("fetch") },
-          ...(remoteAvailable
-            ? [{ title: l10n.pullCurrentBranch, onClick: () => requestRemoteOperation("pull") }]
-            : [])
-        ]
+        icon: '<i class="ti ti-arrow-down"></i>',
+        title: l10n.pullCurrentBranch,
+        visible: remoteAvailable,
+        onClick: () => requestRemoteOperation("pull")
       },
       {
         id: "pushBtn",
@@ -540,6 +543,13 @@ class GitGraphView {
         title: l10n.pushCurrentBranch,
         visible: remoteAvailable,
         onClick: () => requestRemoteOperation("push")
+      },
+      {
+        id: "refreshBtn",
+        icon: '<i class="ti ti-refresh"></i>',
+        title: l10n.refresh,
+        visible: true,
+        onClick: () => this.refresh(true)
       },
       // Last, so it sits against the app menu, and labelled, because "open in"
       // is a question of which tool -- an icon alone could not say.
@@ -2351,34 +2361,51 @@ class GitGraphView {
     }
     this.workingTree = changes;
     this.filesPanel.setContent(renderChangesPanel(changes, error, this.workingTreeClosedFolders));
-    this.filesPanel.setFooter(renderChangesFooter(this.commitMessage, this.commitAmend));
+    this.filesPanel.setFooter(renderChangesFooter(this.commitDraft, this.commitAmend));
     this.registerChangesPanelListeners();
     this.registerCommitListeners();
   }
 
   /**
-   * Wires the commit surface. The message lives on the view rather than in the
-   * textarea alone, so re-reading the tree after staging does not discard what
+   * Wires the commit surface. The draft lives on the view rather than in the
+   * fields alone, so re-reading the tree after staging does not discard what
    * the user has typed.
    */
   private registerCommitListeners() {
-    const message = document.getElementById("changesMessage");
-    const amend = document.getElementById("changesAmend");
-    const commit = document.getElementById("changesCommitBtn");
-    message?.addEventListener("input", () => {
-      this.commitMessage = (<HTMLTextAreaElement>message).value;
+    const footer = wireChangesFooter({
+      draft: this.commitDraft,
+      onChange: (_draft, amend) => {
+        this.commitAmend = amend;
+      },
+      onCommit: () =>
+        sendMessage({
+          command: "commitChanges",
+          repo: this.currentRepo!,
+          message: joinCommitMessage(this.commitDraft),
+          amend: this.commitAmend
+        }),
+      onAmendChecked: () => {
+        if (this.commitHead === null) {
+          return;
+        }
+        this.amendFillHash = this.commitHead;
+        sendMessage({ command: "commitDetails", repo: this.currentRepo!, commitHash: this.commitHead });
+      }
     });
-    amend?.addEventListener("change", () => {
-      this.commitAmend = (<HTMLInputElement>amend).checked;
-    });
-    commit?.addEventListener("click", () => {
-      sendMessage({
-        command: "commitChanges",
-        repo: this.currentRepo!,
-        message: this.commitMessage,
-        amend: this.commitAmend
-      });
-    });
+    this.fillCommitDraft = footer.fillDraft;
+  }
+
+  /**
+   * Takes a commit-details reply that amend asked for, so it fills the commit
+   * fields instead of opening the details view. False for any other reply.
+   */
+  public consumeAmendDetails(details: GitCommitDetails | null): boolean {
+    if (this.amendFillHash === null || details === null || details.hash !== this.amendFillHash) {
+      return false;
+    }
+    this.amendFillHash = null;
+    this.fillCommitDraft(splitCommitMessage(details.body));
+    return true;
   }
 
   /**
@@ -2390,7 +2417,8 @@ class GitGraphView {
       showErrorDialog(l10n.changesUnableToCommit, status, null);
       return;
     }
-    this.commitMessage = "";
+    this.commitDraft.title = "";
+    this.commitDraft.body = "";
     this.commitAmend = false;
     if (this.workingTreeOpen) {
       sendMessage({ command: "workingTreeChanges", repo: this.currentRepo! });
@@ -2822,6 +2850,9 @@ window.addEventListener("message", (event) => {
       refreshGraphOrDisplayError(msg.status, l10n.unableToCherryPick);
       break;
     case "commitDetails":
+      if (gitGraph.consumeAmendDetails(msg.commitDetails)) {
+        break;
+      }
       if (msg.commitDetails === null) {
         gitGraph.hideCommitDetails();
         showErrorDialog(l10n.unableToLoadCommitDetails, null, null);

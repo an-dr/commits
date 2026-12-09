@@ -1121,7 +1121,8 @@ svg.fileIcon {
   gap: 6px;
   padding: 6px 8px;
 }
-#changesMessage {
+#changesTitle,
+#changesBody {
   width: 100%;
   box-sizing: border-box;
   padding: 4px 6px;
@@ -1130,6 +1131,21 @@ svg.fileIcon {
   background: var(--vscode-input-background);
   color: var(--vscode-input-foreground);
   font: inherit;
+}
+#changesTitle {
+  font-weight: 600;
+}
+#changesBody {
+  resize: vertical;
+}
+#changesTitle:focus,
+#changesBody:focus {
+  outline: none;
+  border-color: var(--vscode-focusBorder);
+}
+#changesCommitBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .changesFooterRow {
   display: flex;
@@ -1602,8 +1618,10 @@ body.vscode-light .gitRef {
 }
 /* Fixed width rather than flexible, so it stays put and centered instead of
    stretching or shrinking as the space around it changes. */
+/* Shrinks before anything else on the row, so the buttons never land on it. */
 #commitFilterControl {
-  flex: 0 0 260px;
+  flex: 0 1 260px;
+  min-width: 90px;
   display: flex;
 }
 #commitFilter {

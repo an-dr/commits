@@ -6,7 +6,7 @@ describe("shared webview shell", () => {
     const html = buildGraphShell((message) => message);
     for (const id of [
       "view", "repoSelect", "sidebarToggleBtn", "findBtn", "commitFilter",
-      "refreshBtn", "resetBtn", "pullBtn", "pushBtn", "moreBtn", "findWidget",
+      "refreshBtn", "resetBtn", "fetchBtn", "pullBtn", "pushBtn", "moreBtn", "findWidget",
       "branchPanel", "repoInProgressBanner", "submoduleBanner", "commitGraph", "commitTable", "footer",
       "filesPanel", "fullDiffPanel", "contextMenu", "dialogBacking", "dialog",
       "scrollShadow", "openInBtn", "filesPanelToggleBtn", "activityStatus",

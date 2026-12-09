@@ -59,7 +59,7 @@ const DOUBLE_CLICK_MS = 250;
  * first because it is the most redundant, and reset last because it is the
  * hardest to find elsewhere. Matches the 2.0 collapse order.
  */
-const COLLAPSE_ORDER = ["refreshBtn", "pushBtn", "pullBtn", "resetBtn"];
+const COLLAPSE_ORDER = ["refreshBtn", "pushBtn", "pullBtn", "fetchBtn", "resetBtn"];
 
 /**
  * The tab's top-right button group.
@@ -199,7 +199,11 @@ export class Toolbar {
     }
     const leftEdge = this.left.getBoundingClientRect().right;
     const groupEdge = this.group.getBoundingClientRect().left;
-    return this.controls.scrollWidth > this.controls.clientWidth || leftEdge >= groupEdge - 1;
+    return (
+      this.controls.scrollWidth > this.controls.clientWidth ||
+      this.left.scrollWidth > this.left.clientWidth ||
+      leftEdge >= groupEdge - 1
+    );
   }
 
   /**
