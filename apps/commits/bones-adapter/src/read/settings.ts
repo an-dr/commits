@@ -34,9 +34,9 @@ export interface CoreSettingDefinition {
 
 // Keys meaningful only to VSCode Commits, and so named under VSCODE_PREFIX: its own status bar item,
 // inline editor blame, its SCM view's toolbar buttons, and its Node backend's
-// repo-search/date-type/uncommitted-changes handling (packages/core/src/backend,
+// repo-search/date-type/uncommitted-changes handling (packages/core-backend/src,
 // which the standalone app never invokes -- see docs/shared-core.md). Verified
-// by grepping apps/ and packages/core/src/webview for each key: zero hits
+// by grepping apps/ and packages/core-ui-* for each key: zero hits
 // outside this file for every one of these.
 const VSCODE_ONLY_KEYS: ReadonlySet<string> = new Set([
   "scmButtons.fetch",

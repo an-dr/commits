@@ -21,7 +21,10 @@ export default defineConfig({
         find: /^@an-dr\/commits-webview-shell\/(.*)$/,
         replacement: at("./packages/webview-shell/src/$1"),
       },
-      { find: /^@an-dr\/commits-core\/(.*)$/, replacement: at("./packages/core/src/$1") },
+      ...["protocol", "backend", "ui-widgets", "ui-graph-view"].map((pkg) => ({
+        find: new RegExp(`^@an-dr\\/commits-core-${pkg}\\/(.*)$`),
+        replacement: at(`./packages/core-${pkg}/src/$1`),
+      })),
       { find: /^@commits\/adapter\/(.*)$/, replacement: at("./apps/commits/bones-adapter/src/$1") },
       { find: /^@commits\/ipc\/(.*)$/, replacement: at("./ipc/ts/$1") },
     ],

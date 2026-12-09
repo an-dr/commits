@@ -5,13 +5,13 @@ import type {
   GitFileChangeType,
   GitRef,
   QueryResponse,
-} from "@an-dr/commits-core/backend/types";
+} from "@an-dr/commits-core-protocol/git";
 import {
   parseNumStatCounts,
   parseRemotes,
   parseUpstreams,
   parseWorkingTreeChanges,
-} from "@an-dr/commits-core/data-source/gitOutputParsers";
+} from "@an-dr/commits-core-backend/parsers/gitOutputParsers";
 import type { GitResult, GitRun } from "@commits/ipc/native";
 import { RepositoryGraphCache } from "../cache/repository-graph-cache";
 import { RequestIds } from "../request-ids";

@@ -1,0 +1,195 @@
+import type { GitWorkingTreeChange, SubmoduleState, SubmoduleView } from "@an-dr/commits-core-protocol/models";
+
+/**
+ * Parsers for the Git output every host reads the same way.
+ *
+ * They take Git's text and return the protocol's shapes, and run no Git
+ * themselves, so a host that spawns Git through simple-git and one that runs it
+ * through a native bridge share one reading of the output.
+ */
+
+function nonEmptyLines(value: string): string[] {
+  return value.split(/\r\n|\r|\n/).filter((line) => line.length > 0);
+}
+
+export type ChangeCounts = { additions: number | null; deletions: number | null };
+
+const NO_COUNTS: ChangeCounts = { additions: null, deletions: null };
+
+/**
+ * Line counts of a `--numstat -z` listing, keyed by path.
+ *
+ * A record is one NUL-terminated field, except for a rename, which leaves the
+ * path empty and follows with the old and the new path as their own fields.
+ */
+export function parseNumStatCounts(output: string): Map<string, ChangeCounts> {
+  const fields = output.split("\0");
+  const counts = new Map<string, ChangeCounts>();
+  for (let index = 0; index < fields.length && fields[index] !== ""; ) {
+    const parts = fields[index].split("\t");
+    if (parts.length !== 3) break;
+    const renamed = parts[2] === "";
+    const path = renamed ? fields[index + 2] : parts[2];
+    if (path !== undefined) {
+      counts.set(path, {
+        additions: parts[0] === "-" ? null : Number.parseInt(parts[0], 10),
+        deletions: parts[1] === "-" ? null : Number.parseInt(parts[1], 10),
+      });
+    }
+    index += renamed ? 3 : 1;
+  }
+  return counts;
+}
+
+/**
+ * Splits a `status --porcelain=v2 -z` listing into the panel's entries.
+ *
+ * Ordinary and renamed entries carry an index status and a working-tree status,
+ * and each one that is not "." becomes its own row; an untracked file has no
+ * index side at all.
+ */
+export function parseWorkingTreeChanges(
+  status: string,
+  staged: Map<string, ChangeCounts>,
+  unstaged: Map<string, ChangeCounts>,
+): GitWorkingTreeChange[] {
+  const entries = status.split("\0");
+  const changes: GitWorkingTreeChange[] = [];
+  for (let index = 0; index < entries.length && entries[index] !== ""; index++) {
+    const entry = entries[index];
+    if (entry.startsWith("? ")) {
+      changes.push({
+        path: entry.slice(2),
+        status: "U",
+        staged: false,
+        ...(unstaged.get(entry.slice(2)) ?? NO_COUNTS),
+        submodule: null,
+      });
+      continue;
+    }
+    if (entry.startsWith("u ")) {
+      // Unstaged, so the file list shows it where its markers can be edited.
+      const path = entry.split(" ").slice(10).join(" ");
+      if (path) changes.push({ path, status: "C", staged: false, ...(unstaged.get(path) ?? NO_COUNTS), submodule: null });
+      continue;
+    }
+    if (entry[0] !== "1" && entry[0] !== "2") continue;
+    const renamed = entry[0] === "2";
+    const fields = entry.split(" ");
+    const pathIndex = renamed ? 9 : 8;
+    if (fields.length <= pathIndex) continue;
+    // A path may hold spaces, so everything from its field onwards is the path.
+    const path = fields.slice(pathIndex).join(" ");
+    const oldPath = renamed ? entries[++index] : undefined;
+    const indexStatus = fields[1][0];
+    const workTreeStatus = fields[1][1];
+    if (indexStatus !== ".") {
+      changes.push({
+        path,
+        oldPath,
+        status: workingTreeStatus(indexStatus),
+        staged: true,
+        ...(staged.get(path) ?? NO_COUNTS),
+        submodule: null,
+      });
+    }
+    if (workTreeStatus !== ".") {
+      changes.push({
+        path,
+        status: workingTreeStatus(workTreeStatus),
+        staged: false,
+        ...(unstaged.get(path) ?? NO_COUNTS),
+        submodule: null,
+      });
+    }
+  }
+  return changes;
+}
+
+function workingTreeStatus(letter: string): GitWorkingTreeChange["status"] {
+  return letter === "A" || letter === "D" ? letter : letter === "R" || letter === "C" ? "R" : "M";
+}
+
+/** Upstream of each local branch that has one, keyed by branch name. */
+export function parseUpstreams(output: string): Record<string, string> {
+  const upstreams: Record<string, string> = {};
+  for (const line of nonEmptyLines(output)) {
+    const [branch, upstream] = line.split("\u001f");
+    if (branch !== undefined && upstream !== undefined && upstream !== "") {
+      upstreams[branch] = upstream;
+    }
+  }
+  return upstreams;
+}
+
+/**
+ * Fetch URL of each remote, keyed by remote name. `remote --verbose` prints one
+ * line per direction, and the fetch URL is the one the panel reports.
+ */
+export function parseRemotes(output: string): Record<string, string> {
+  const remotes: Record<string, string> = {};
+  for (const line of nonEmptyLines(output)) {
+    const match = /^(\S+)\s+(\S.*?)\s+\((fetch|push)\)$/.exec(line);
+    if (match !== null && (match[3] === "fetch" || remotes[match[1]] === undefined)) {
+      remotes[match[1]] = match[2];
+    }
+  }
+  return remotes;
+}
+
+/** Matches one `git submodule status [--recursive]` line: the status char, the
+ *  commit hash, and everything after it -- the path, plus an optional
+ *  `(describe)` suffix that is stripped separately, because a path may itself
+ *  contain spaces and only the parenthesised tail is unambiguous. */
+const SUBMODULE_STATUS_LINE = /^([ +U-])[0-9a-f]{4,64} (.+)$/;
+
+/** The `(heads/main)` or `(v1.2.0-3-gabc1234)` tail `git submodule status` adds. */
+const DESCRIBE_SUFFIX = /\s+\([^()]*\)$/;
+
+/**
+ * Reads the leading status character Git puts in front of the hash.
+ *
+ * Git documents four: a space for a submodule whose checkout matches the
+ * commit the parent records, `-` for one that has never been initialized,
+ * `+` for one checked out at a different commit than the parent records, and
+ * `U` for one with unmerged conflicts. Anything else is read as up to date --
+ * an unknown marker is not a reason to tell the user their tree is broken.
+ */
+function stateFor(marker: string): SubmoduleState {
+  switch (marker) {
+    case "-":
+      return "uninitialized";
+    case "+":
+      return "outOfDate";
+    case "U":
+      return "conflicted";
+    default:
+      return "upToDate";
+  }
+}
+
+/**
+ * Parses `git submodule status --recursive` output into one entry per
+ * submodule, with the path relative to the repository root.
+ *
+ * `--recursive` walks into each initialized submodule's own `.gitmodules`, so
+ * the result includes submodules of submodules with their full path from the
+ * root (e.g. `vendor/bones/vendor/pubsub-bus`). An uninitialized submodule has
+ * no checkout to walk into, so its own nested submodules stay unreported until
+ * it is initialized -- which is why the whole status is reread after an update
+ * rather than patched in place.
+ */
+export function parseSubmoduleEntries(stdout: string): SubmoduleView[] {
+  const entries: SubmoduleView[] = [];
+  for (const line of stdout.split("\n")) {
+    const match = SUBMODULE_STATUS_LINE.exec(line.replace(/\r$/, ""));
+    if (match === null) continue;
+    // Uninitialized and conflicted entries have no describe suffix.
+    const path = match[1] === "-" || match[1] === "U"
+      ? match[2]
+      : match[2].replace(DESCRIBE_SUFFIX, "");
+    if (path === "") continue;
+    entries.push({ path, state: stateFor(match[1]) });
+  }
+  return entries;
+}

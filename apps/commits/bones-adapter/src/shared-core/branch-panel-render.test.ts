@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { createLocalizedStrings } from "@an-dr/commits-webview-shell/l10n";
-import { NO_REMOTE_INFO, type BranchPanelRenderModel } from "@an-dr/commits-core/webview/branchPanel";
-import { renderBranchPanel } from "@an-dr/commits-core/webview/branchPanelRender";
-import { toolbarIcons } from "@an-dr/commits-core/webview/utils/icons";
+import { NO_REMOTE_INFO, type BranchPanelRenderModel } from "@an-dr/commits-core-ui-widgets/branchPanel";
+import { renderBranchPanel } from "@an-dr/commits-core-ui-widgets/branchPanelRender";
+import { toolbarIcons } from "@an-dr/commits-core-ui-widgets/utils/icons";
 
 /** The panel reads its strings from the page global the host installs. */
 beforeAll(() => {

@@ -1,11 +1,11 @@
-import type { RequestMessage, ResponseMessage } from "@an-dr/commits-core/types";
+import type { RequestMessage, ResponseMessage } from "@an-dr/commits-core-protocol/types";
 
 import "@an-dr/commits-webview-shell/assets/main.css";
 import "@an-dr/commits-webview-shell/assets/dropdown.css";
 import { createLocalizedStrings } from "@an-dr/commits-webview-shell/l10n";
 import { buildGraphShell } from "@an-dr/commits-webview-shell/shell";
 import { DEFAULT_SETTINGS, type SettingsDocument } from "@commits/adapter/read/settings";
-import { toolbarIcons } from "@an-dr/commits-core/webview/utils/icons";
+import { toolbarIcons } from "@an-dr/commits-core-ui-widgets/utils/icons";
 import "./standalone-theme.css";
 import "./integration.css";
 import { CredentialPrompts, credentialPromptHost } from "./credential-prompts";
@@ -170,8 +170,8 @@ async function boot(): Promise<void> {
   // The shared graph reads viewState while its module is evaluated, so these
   // imports must not begin until the settings-backed global exists.
   const [{ setWebviewHost }, { startCommitsView, applyLiveSettings: applyLive }] = await Promise.all([
-    import("@an-dr/commits-core/webview/utils/host"),
-    import("@an-dr/commits-core/webview/main"),
+    import("@an-dr/commits-core-ui-widgets/utils/host"),
+    import("@an-dr/commits-core-ui-graph-view/main"),
   ]);
   setWebviewHost({
     postMessage: (message: RequestMessage) => {
