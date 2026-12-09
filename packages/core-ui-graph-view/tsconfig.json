@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  // The view runs under the globals the widgets declare (viewState, l10n, Config).
+  "include": ["src/**/*.ts", "../core-ui-widgets/src/**/*.d.ts"]
+}

@@ -1,4 +1,4 @@
-import type { GitGraphViewState } from "@an-dr/commits-core/types";
+import type { GitGraphViewState } from "@an-dr/commits-core-protocol/types";
 import {
   DEFAULT_SETTINGS,
   TOOLS_KEY,

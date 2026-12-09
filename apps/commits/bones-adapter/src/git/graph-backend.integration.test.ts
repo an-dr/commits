@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { QueryResponse } from "@an-dr/commits-core/backend/types";
+import type { QueryResponse } from "@an-dr/commits-core-protocol/git";
 import type { GitResult, GitRun } from "@commits/ipc/native";
 import { GitGraphBackend } from "./graph-backend";
 

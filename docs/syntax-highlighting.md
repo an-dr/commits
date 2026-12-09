@@ -138,7 +138,7 @@ still shows plain text only for that file.
 
 The highlighter emits `hljs-*` classes. The shared stylesheet maps them to
 `--syntax-*` custom properties, listed in the
-[theme contract](../packages/core/src/webview/THEME.md), with a light and a
+[theme contract](../packages/core-ui-widgets/src/THEME.md), with a light and a
 dark fallback for a host that does not define them. The standalone app sets
 them from each theme preset in `apps/commits/web/src/themes.ts`, so every
 preset has its own palette.

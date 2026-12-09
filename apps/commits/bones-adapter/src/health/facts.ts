@@ -2,7 +2,7 @@ import type { GitResult } from "@commits/ipc/native";
 import type { HostPort } from "../host/host-port";
 import { verdictOf, type HealthFacts, type Verdict } from "./verdict";
 import { RequestIds } from "../request-ids";
-import type { WorkingTreeStatus } from "@an-dr/commits-core/backend/types";
+import type { WorkingTreeStatus } from "@an-dr/commits-core-protocol/git";
 
 export interface RepositoryHealth {
   repository: string;

@@ -9,7 +9,7 @@ const source = (relative: string): string => readFileSync(fileURLToPath(new URL(
 
 describe("webview contract", () => {
   const shell = buildGraphShell((message) => message);
-  const graph = source("../../../../packages/core/src/webview/main.ts");
+  const rows = source("../../../../packages/core-ui-widgets/src/commitRows.ts");
   const page = source("./main.ts");
 
   it("finds the shell's mount points", () => {
@@ -20,9 +20,9 @@ describe("webview contract", () => {
 
 
   it("finds the graph rows navigation selects", () => {
-    expect(graph).toContain('class="unsavedChanges"');
-    expect(graph).toContain('data-hash="');
-    expect(graph).toContain('<span class="description"');
+    expect(rows).toContain('class="unsavedChanges"');
+    expect(rows).toContain('data-hash="');
+    expect(rows).toContain('<span class="description"');
   });
 
   it("finds this app's own menu entries and recent list", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextBranchSelection } from "@an-dr/commits-core/webview/branchSelection";
+import { nextBranchSelection } from "@an-dr/commits-core-ui-graph-view/branchSelection";
 
 describe("nextBranchSelection", () => {
   it("replaces the selection on a plain click", () => {
