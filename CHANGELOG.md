@@ -4,6 +4,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-10
+
 ### Added
 
 - The bottom of the files panel shows the selection: one commit's author, date, hash, title, refs and Markdown-rendered body, with the body foldable; the commit form for uncommitted changes, with a title-length counter, a description preview, and Amend; how two selected commits relate; and a summary of more. See [commit details](docs/commit-details.md).
@@ -234,7 +236,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - The first standalone build: the shared repository graph and commit table in a bones window, native Git, file-backed settings and state, repository discovery, and credential prompts.
 
-[Unreleased]: https://github.com/an-dr/commits/compare/v1.13.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/an-dr/commits/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/an-dr/commits/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/an-dr/commits/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/an-dr/commits/compare/v1.10.0...v1.11.0
