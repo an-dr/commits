@@ -193,3 +193,40 @@ export function parseSubmoduleEntries(stdout: string): SubmoduleView[] {
   }
   return entries;
 }
+
+/** The effective commit identity and the config level each part came from. */
+export interface AuthorIdentity {
+  name: string;
+  email: string;
+  nameScope: string | null;
+  emailScope: string | null;
+}
+
+/**
+ * Reads `git config --show-scope --get-regexp ^user\.(name|email)$`. Git
+ * lists levels from system to local, so the last value of a key is the one a
+ * commit uses.
+ */
+export function parseAuthorIdentity(stdout: string): AuthorIdentity {
+  const identity: AuthorIdentity = { name: "", email: "", nameScope: null, emailScope: null };
+  for (const raw of stdout.split("\n")) {
+    const match = /^(\w+)\t(user\.(?:name|email)) ?(.*)$/i.exec(raw.replace(/\r$/, ""));
+    if (match === null) continue;
+    if (match[2].toLowerCase() === "user.name") {
+      identity.name = match[3];
+      identity.nameScope = match[1];
+    } else {
+      identity.email = match[3];
+      identity.emailScope = match[1];
+    }
+  }
+  return identity;
+}
+
+/** The `git config` calls that write an identity at one level. */
+export function authorIdentityArgs(name: string, email: string, scope: "local" | "global"): string[][] {
+  return [
+    ["config", `--${scope}`, "user.name", name],
+    ["config", `--${scope}`, "user.email", email]
+  ];
+}

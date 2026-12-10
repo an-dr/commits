@@ -39,7 +39,6 @@ export type ToolView = {
 };
 
 export type GitGraphViewState = {
-  autoCenterCommitDetailsView: boolean;
   committedVisual: "Avatar" | "Initials";
   avatarMode: "Auto (Fetched then Pattern)" | "Fetched Only" | "Procedural Pattern" | "Disabled";
   avatarSize: "Normal" | "Small";

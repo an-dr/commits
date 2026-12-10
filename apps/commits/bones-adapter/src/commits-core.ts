@@ -350,6 +350,7 @@ export class CommitsCore {
           {
             message: asString(value.message),
             amend: value.amend === true,
+            author: typeof value.author === "string" ? value.author : undefined,
           },
           (status) => this.send({ command: "commitChanges", status }),
         );
@@ -624,6 +625,20 @@ export class CommitsCore {
           asString(value.name),
           asString(value.url),
           (status) => this.send({ command: "setRemoteUrl", status }),
+        );
+        return;
+      case "authorIdentity":
+        this.graph.loadAuthorIdentity(this.currentRepository ?? "", (response) => this.send(response));
+        return;
+      case "setAuthorIdentity":
+        this.workingTreeActions.setAuthorIdentity(
+          this.currentRepository ?? "",
+          {
+            name: asString(value.name),
+            email: asString(value.email),
+            scope: value.scope === "global" ? "global" : "local",
+          },
+          (status) => this.send({ command: "setAuthorIdentity", status }),
         );
         return;
       case "setDefaultRemote":

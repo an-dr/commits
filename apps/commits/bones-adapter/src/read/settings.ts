@@ -83,7 +83,6 @@ const setting = (
 
 /** Complete configuration catalog from VSCode Commits' package.json. */
 export const CORE_SETTING_DEFINITIONS: readonly CoreSettingDefinition[] = [
-  setting("autoCenterCommitDetailsView", "boolean", "General", "Keeps the selected commit's details centered in view when the graph scrolls.", true),
   setting("scmButtons.fetch", "boolean", "Toolbar", "Shows the Fetch button in the source control toolbar.", true),
   setting("scmButtons.pull", "boolean", "Toolbar", "Shows the Pull button in the source control toolbar.", true),
   setting("scmButtons.push", "boolean", "Toolbar", "Shows the Push button in the source control toolbar.", true),

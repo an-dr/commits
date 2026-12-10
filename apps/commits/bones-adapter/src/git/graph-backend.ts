@@ -7,6 +7,7 @@ import type {
   QueryResponse,
 } from "@an-dr/commits-core-protocol/git";
 import {
+  parseAuthorIdentity,
   parseNumStatCounts,
   parseRemotes,
   parseUpstreams,
@@ -419,6 +420,23 @@ export class GitGraphBackend {
         } as QueryResponse);
       },
     );
+  }
+
+  /** The identity Git commits as in this repository, and where each part is set. */
+  loadAuthorIdentity(repo: string, deliver: (response: QueryResponse) => void): void {
+    if (repo === "") {
+      deliver({ command: "authorIdentity", name: "", email: "", nameScope: null, emailScope: null, error: "No repository is open." });
+      return;
+    }
+    this.run(repo, ["config", "--show-scope", "--get-regexp", "^user\\.(name|email)$"], (result) => {
+      // Exit code 1 with no output only means neither key is set.
+      const failed = result.status !== "completed" || (result.exitCode !== 0 && result.exitCode !== 1);
+      deliver({
+        command: "authorIdentity",
+        ...parseAuthorIdentity(decode(result.stdout)),
+        error: failed ? failureText(result) || "Unable to read the commit identity." : null,
+      });
+    });
   }
 
   /**

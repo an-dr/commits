@@ -41,7 +41,7 @@ class Branch {
   public setEnd(end: number) {
     this.end = end;
   }
-  public draw(svg: SVGElement, config: Config, expandAt: number) {
+  public draw(svg: SVGElement, config: Config) {
     let colour = config.graphColours[this.colour % config.graphColours.length],
       i,
       x1,
@@ -53,55 +53,12 @@ class Branch {
       curColour = "",
       d = config.grid.y * (config.graphStyle === "angular" ? 0.38 : 0.8);
 
-    // Convert branch lines into pixel coordinates, respecting expanded commit extensions
+    // Convert branch lines into pixel coordinates
     for (i = 0; i < this.lines.length; i++) {
       x1 = this.lines[i].p1.x * config.grid.x + config.grid.offsetX;
       y1 = this.lines[i].p1.y * config.grid.y + config.grid.offsetY;
       x2 = this.lines[i].p2.x * config.grid.x + config.grid.offsetX;
       y2 = this.lines[i].p2.y * config.grid.y + config.grid.offsetY;
-
-      // If a commit is expanded, we needd to stretch the graph for the height of the commit details view
-      if (expandAt > -1) {
-        if (this.lines[i].p1.y > expandAt) {
-          // If the line starts after the expansion, move the whole line lower
-          y1 += config.grid.expandY;
-          y2 += config.grid.expandY;
-        } else if (this.lines[i].p2.y > expandAt) {
-          // If the line crosses the expansion
-          if (x1 === x2) {
-            // The line is vertical, extend the endpoint past the expansion
-            y2 += config.grid.expandY;
-          } else if (this.lines[i].lockedFirst) {
-            // If the line is locked to the first point, the transition stays in its normal position
-            lines.push({
-              p1: { x: x1, y: y1 },
-              p2: { x: x2, y: y2 },
-              isCommitted: i >= this.numUncommitted,
-              lockedFirst: this.lines[i].lockedFirst,
-              dashed: this.lines[i].dashed
-            }); // Display the normal transition
-            lines.push({
-              p1: { x: x2, y: y1 + config.grid.y },
-              p2: { x: x2, y: y2 + config.grid.expandY },
-              isCommitted: i >= this.numUncommitted,
-              lockedFirst: this.lines[i].lockedFirst,
-              dashed: this.lines[i].dashed
-            }); // Extend the line over the expansion from the transition end point
-            continue;
-          } else {
-            // If the line is locked to the second point, the transition moves to after the expansion
-            lines.push({
-              p1: { x: x1, y: y1 },
-              p2: { x: x1, y: y2 - config.grid.y + config.grid.expandY },
-              isCommitted: i >= this.numUncommitted,
-              lockedFirst: this.lines[i].lockedFirst,
-              dashed: this.lines[i].dashed
-            }); // Extend the line over the expansion to the new transition start point
-            y1 += config.grid.expandY;
-            y2 += config.grid.expandY;
-          }
-        }
-      }
       lines.push({
         p1: { x: x1, y: y1 },
         p2: { x: x2, y: y2 },
@@ -313,7 +270,7 @@ class Vertex {
   public setCurrent() {
     this.isCurrent = true;
   }
-  public draw(svg: SVGElement, config: Config, expandOffset: boolean) {
+  public draw(svg: SVGElement, config: Config) {
     if (this.onBranch === null) {
       return;
     }
@@ -325,13 +282,14 @@ class Vertex {
     circle.setAttribute("cx", (this.x * config.grid.x + config.grid.offsetX).toString());
     circle.setAttribute(
       "cy",
-      (
-        this.y * config.grid.y +
-        config.grid.offsetY +
-        (expandOffset ? config.grid.expandY : 0)
-      ).toString()
+      (this.y * config.grid.y + config.grid.offsetY).toString()
     );
     circle.setAttribute("r", "4");
+    // A click on the circle opens the commit's details window.
+    circle.dataset.id = this.y.toString();
+    const hint = document.createElementNS("http://www.w3.org/2000/svg", "title");
+    hint.textContent = l10n.ncdNodeHint;
+    circle.appendChild(hint);
     if (this.isCurrent) {
       circle.setAttribute("class", "current");
       circle.setAttribute("stroke", colour);
@@ -431,17 +389,17 @@ export class Graph {
     }
   }
 
-  public render(expandedCommit: ExpandedCommit | null) {
+  public render() {
     let group = <SVGGElement>document.createElementNS("http://www.w3.org/2000/svg", "g"),
       i,
       width = this.getWidth();
     group.setAttribute("mask", "url(#GraphMask)");
 
     for (i = 0; i < this.branches.length; i++) {
-      this.branches[i].draw(group, this.config, expandedCommit !== null ? expandedCommit.id : -1);
+      this.branches[i].draw(group, this.config);
     }
     for (i = 0; i < this.vertices.length; i++) {
-      this.vertices[i].draw(group, this.config, expandedCommit !== null && i > expandedCommit.id);
+      this.vertices[i].draw(group, this.config);
     }
 
     if (this.svgGroup !== null) {
@@ -449,7 +407,7 @@ export class Graph {
     }
     this.svg.appendChild(group);
     this.svgGroup = group;
-    this.setDimensions(width, this.getHeight(expandedCommit));
+    this.setDimensions(width, this.getHeight());
     this.applyMaxWidth(width);
   }
 
@@ -478,13 +436,8 @@ export class Graph {
     return x * this.config.grid.x;
   }
 
-  public getHeight(expandedCommit: ExpandedCommit | null) {
-    return (
-      this.vertices.length * this.config.grid.y +
-      this.config.grid.offsetY -
-      this.config.grid.y / 2 +
-      (expandedCommit !== null ? this.config.grid.expandY : 0)
-    );
+  public getHeight() {
+    return this.vertices.length * this.config.grid.y + this.config.grid.offsetY - this.config.grid.y / 2;
   }
 
   public getVertexColour(v: number) {

@@ -3,10 +3,23 @@ import { createLocalizedStrings } from "@an-dr/commits-webview-shell/l10n";
 import type { GitWorkingTreeChange } from "@an-dr/commits-core-protocol/models";
 import {
   joinCommitMessage,
-  renderChangesFooter,
   splitCommitMessage,
   renderChangesPanel,
 } from "@an-dr/commits-core-ui-widgets/changesPanelRender";
+import { renderWorkingTreeDock } from "@an-dr/commits-core-ui-widgets/commitDetailsDock";
+
+/** The commit form for a draft, with the rest of the working tree held fixed. */
+const renderChangesFooter = (draft: { title: string; body: string }, amend: boolean) =>
+  renderWorkingTreeDock({
+    draft,
+    amend,
+    branch: "main",
+    head: "0123456789",
+    staged: 1,
+    unstaged: 0,
+    author: null,
+    preview: false
+  });
 
 /** The panel reads strings and file icons from the page globals. */
 beforeAll(() => {
@@ -105,7 +118,7 @@ describe("renderChangesPanel", () => {
   });
 });
 
-describe("renderChangesFooter", () => {
+describe("the commit form", () => {
   it("keeps the title and body the user typed and the amend choice", () => {
     const html = renderChangesFooter({ title: "half-written title", body: "and a body" }, true);
 
@@ -118,9 +131,9 @@ describe("renderChangesFooter", () => {
 
   it("disables the commit button until there is a title", () => {
     expect(renderChangesFooter({ title: "  ", body: "body only" }, false)).toContain(
-      'id="changesCommitBtn" class="roundedBtn" disabled'
+      'id="changesCommitBtn" class="roundedBtn" title="Ctrl+Enter" disabled'
     );
-    expect(renderChangesFooter({ title: "fix", body: "" }, false)).not.toContain("disabled");
+    expect(renderChangesFooter({ title: "fix", body: "" }, false)).not.toMatch(/id="changesCommitBtn"[^>]*disabled/);
   });
 
   it("escapes a title and body that look like markup", () => {

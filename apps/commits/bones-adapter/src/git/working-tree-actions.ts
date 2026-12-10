@@ -1,3 +1,4 @@
+import { authorIdentityArgs } from "@an-dr/commits-core-backend/parsers/gitOutputParsers";
 import type { GitResult, GitRun } from "@commits/ipc/native";
 import { RequestIds } from "../request-ids";
 
@@ -19,6 +20,8 @@ export type WorkingTreeAction =
 export interface CommitAction {
   readonly message: string;
   readonly amend: boolean;
+  /** "Name <email>" for this commit only; empty or absent uses the configured identity. */
+  readonly author?: string;
 }
 
 /**
@@ -97,7 +100,13 @@ export class WorkingTreeActions {
     }
     this.send(
       repo,
-      ["commit", ...(action.amend ? ["--amend"] : []), "--message", message],
+      [
+        "commit",
+        ...(action.amend ? ["--amend"] : []),
+        ...(action.author !== undefined && action.author.trim() !== "" ? ["--author", action.author.trim()] : []),
+        "--message",
+        message,
+      ],
       deliver,
     );
   }
@@ -435,6 +444,30 @@ export class WorkingTreeActions {
       return;
     }
     this.send(repo, ["config", "remote.pushDefault", name], deliver);
+  }
+
+  /** Writes `user.name` and `user.email` at one config level, name first. */
+  setAuthorIdentity(
+    repo: string,
+    identity: { name: string; email: string; scope: "local" | "global" },
+    deliver: (status: string | null) => void,
+  ): void {
+    if (repo === "") {
+      deliver("No repository is open.");
+      return;
+    }
+    if (identity.name.trim() === "" || identity.email.trim() === "") {
+      deliver("Both a name and an email are needed.");
+      return;
+    }
+    const [nameArgs, emailArgs] = authorIdentityArgs(identity.name.trim(), identity.email.trim(), identity.scope);
+    this.send(repo, nameArgs, (status) => {
+      if (status !== null) {
+        deliver(status);
+        return;
+      }
+      this.send(repo, emailArgs, deliver);
+    });
   }
 
   private send(repo: string, args: string[], deliver: (status: string | null) => void, timeoutMs = 30_000): void {

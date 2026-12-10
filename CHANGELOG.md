@@ -4,6 +4,20 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- The bottom of the files panel shows the selection: one commit's author, date, hash, title, refs and Markdown-rendered body, with the body foldable; the commit form for uncommitted changes, with a title-length counter, a description preview, and Amend; how two selected commits relate; and a summary of more. See [commit details](docs/commit-details.md).
+- A details window opens in the middle of the app from the details area or by clicking a commit's circle in the graph.
+- The commit form shows who the commit will be recorded as, and a window sets the author for this repository, for all repositories, or for the next commit only.
+
+### Changed
+
+- Double-clicking a commit or the uncommitted row opens the files panel on it instead of unfolding the row.
+
+### Removed
+
+- The details view that unfolded under a commit row, and with it the `autoCenterCommitDetailsView` setting.
+
 ## [1.13.0] - 2026-12-09
 
 ### Changed

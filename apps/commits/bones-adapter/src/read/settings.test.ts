@@ -14,7 +14,7 @@ import {
 
 describe("settings document", () => {
   it("contains every setting in VSCode Commits' manifest", () => {
-    expect(CORE_SETTING_DEFINITIONS).toHaveLength(40);
+    expect(CORE_SETTING_DEFINITIONS).toHaveLength(39);
     expect(CORE_SETTING_DEFINITIONS.map(({ key }) => key)).toContain("commits.keyboardShortcut.refresh");
     expect(DEFAULT_SETTINGS.core["commits.loadMoreCommits"]).toBe(100);
   });

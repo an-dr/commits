@@ -11,7 +11,6 @@ export function createViewState(settings: SettingsDocument = DEFAULT_SETTINGS): 
   const value = <T>(key: string): T => core[`commits.${key}`] as T;
   const shortcut = value<string>("keyboardShortcut.refresh");
   return {
-    autoCenterCommitDetailsView: value("autoCenterCommitDetailsView"),
     committedVisual: value("repository.commits.committedVisual"),
     avatarMode: value("repository.commits.avatar.mode"),
     avatarSize: value("repository.commits.avatar.size"),

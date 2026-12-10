@@ -59,6 +59,11 @@ export class FilesPanel {
     this.footerElem.id = "filesPanelFooter";
     this.panel.appendChild(this.footerElem);
 
+    // The footer's height changes after it is painted -- an avatar loads, a
+    // description folds, an editor grows -- so the list follows it rather than
+    // keeping the height measured when the footer was set.
+    new ResizeObserver(() => this.syncContentEdges()).observe(this.footerElem);
+
     this.contentElem.addEventListener("scroll", () => {
       this.scrollTop = this.contentElem.scrollTop;
     });
@@ -103,6 +108,11 @@ export class FilesPanel {
   /** The panel's own width, kept while hidden so it reopens as the user left it. */
   private applyInlineWidth(width: number) {
     document.body.style.setProperty("--files-panel-inline-width", width + "px");
+  }
+
+  /** Opens the panel when it is hidden; leaves it as it is otherwise. */
+  public show() {
+    this.setHidden(false);
   }
 
   public toggle() {

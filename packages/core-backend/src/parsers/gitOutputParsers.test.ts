@@ -5,6 +5,7 @@ import {
   parseSubmoduleEntries,
   parseUpstreams,
   parseWorkingTreeChanges,
+  parseAuthorIdentity,
 } from "./gitOutputParsers";
 
 describe("parseSubmoduleEntries", () => {
@@ -98,5 +99,26 @@ describe("parseUpstreams and parseRemotes", () => {
       origin: "https://f",
       up: "git@x:y",
     });
+  });
+});
+
+describe("parseAuthorIdentity", () => {
+  it("takes the last level of each key, which is the one Git uses", () => {
+    const out = [
+      "global\tuser.name Ada Lovelace\r",
+      "global\tuser.email ada@x.org",
+      "local\tuser.email ada@work.org",
+      ""
+    ].join("\n");
+    expect(parseAuthorIdentity(out)).toEqual({
+      name: "Ada Lovelace",
+      email: "ada@work.org",
+      nameScope: "global",
+      emailScope: "local"
+    });
+  });
+
+  it("reports nothing set as empty values with no scope", () => {
+    expect(parseAuthorIdentity("")).toEqual({ name: "", email: "", nameScope: null, emailScope: null });
   });
 });

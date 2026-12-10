@@ -21,12 +21,26 @@ import {
 import {
   type CommitDraft,
   joinCommitMessage,
-  renderChangesFooter,
   renderChangesPanel,
   splitCommitMessage,
   wireChangesFooter
 } from "@an-dr/commits-core-ui-widgets/changesPanelRender";
 import { CommitSelection, readSelectionGesture } from "./commitSelection";
+import {
+  commitDetailsText,
+  type DockCommit,
+  relatePair,
+  renderCommitDock,
+  renderAuthorModal,
+  renderCommitModal,
+  renderManyDock,
+  renderPairDock,
+  renderWorkingTreeDock,
+  type AuthorForm,
+  type DockAuthor,
+  TITLE_HARD_LIMIT,
+  titleCounterClass
+} from "@an-dr/commits-core-ui-widgets/commitDetailsDock";
 import { hideContextMenuIfOpen, isContextMenuOpen, showContextMenu } from "@an-dr/commits-core-ui-widgets/contextMenu";
 import {
   dropActionsFor,
@@ -61,7 +75,7 @@ import { observeExternalUrls } from "./observers/urlEvents";
 import { RepoInProgressBanner } from "@an-dr/commits-core-ui-widgets/repoInProgressBanner";
 import { SubmoduleBanner } from "@an-dr/commits-core-ui-widgets/submoduleBanner";
 import { Toolbar } from "./toolbar";
-import { addListenerToClass, insertAfter } from "@an-dr/commits-core-ui-widgets/utils/dom";
+import { addListenerToClass } from "@an-dr/commits-core-ui-widgets/utils/dom";
 import { resolveFileIcon } from "@an-dr/commits-core-ui-widgets/utils/fileIcons";
 import { abbrevCommit, arraysEqual, ELLIPSIS } from "@an-dr/commits-core-ui-widgets/utils/git";
 import { UNCOMMITTED } from "@an-dr/commits-core-ui-widgets/utils/graphConstants";
@@ -104,7 +118,20 @@ class GitGraphView {
   private config: Config;
   private moreCommitsAvailable: boolean = false;
   private showRemoteBranches: boolean = true;
-  private expandedCommit: ExpandedCommit | null = null;
+  /** The commit the details area shows, for its details window. */
+  private dockCommit: DockCommit | null = null;
+  /** A commit whose graph node was clicked, until its details arrive to open the window. */
+  private modalPendingHash: string | null = null;
+  /** Whether the user flipped the two-commit comparison's direction. */
+  private comparisonSwapped = false;
+  /** Whether a commit's description is folded away in the details area; remembered. */
+  private dockBodyCollapsed = false;
+  /** Whether the commit form shows its description rendered rather than the editor. */
+  private bodyPreview = false;
+  /** The identity Git would commit as here, once read. */
+  private authorIdentity: { name: string; email: string; scope: string | null } | null = null;
+  /** An author for the next commit only, set from the author window. */
+  private commitAuthorOverride: { name: string; email: string } | null = null;
   private maxCommits: number;
 
   private tableElem: HTMLElement;
@@ -187,6 +214,7 @@ class GitGraphView {
     );
     this.scrollShadowElem = <HTMLInputElement>document.getElementById("scrollShadow")!;
     this.filesPanelWidth = prevState?.filesPanelWidth ?? DEFAULT_FILES_PANEL_WIDTH;
+    this.dockBodyCollapsed = prevState?.ncdBodyCollapsed === true;
     this.filesPanelHidden = prevState?.filesPanelHidden ?? true;
     this.repoInProgressBanner = new RepoInProgressBanner((type, action) => {
       const run = () => sendMessage({ command: "inProgressAction", operationType: type, action });
@@ -214,6 +242,7 @@ class GitGraphView {
       }
     );
     this.fullDiffPanel = new FullDiffPanel(prevState?.fullDiffPanel, () => this.saveState());
+    this.registerDockListeners();
     // The branch panel owns the sidebar toggle button, including its icon and
     // active state, so the toolbar only holds the buttons on the right.
     this.toolbar = new Toolbar();
@@ -246,7 +275,6 @@ class GitGraphView {
       if (typeof this.gitRepos[prevState.currentRepo] !== "undefined") {
         this.currentRepo = prevState.currentRepo;
         this.maxCommits = prevState.maxCommits;
-        this.expandedCommit = prevState.expandedCommit;
         this.avatars = prevState.avatars;
         this.loadBranches(prevState.gitBranches, prevState.gitBranchHead, true, true);
         this.loadCommits(
@@ -380,8 +408,7 @@ class GitGraphView {
   }
 
   /**
-   * Closes whatever Escape should close next: an open commit, then the
-   * selection itself.
+   * Closes whatever Escape should close next: the selection.
    *
    * The docked panels are deliberately not in this chain any more: a panel the
    * user opened should not vanish on a keystroke aimed at something else. Each
@@ -389,10 +416,6 @@ class GitGraphView {
    * and a close button, the diff panel the close button in its header.
    */
   public dismissTopLayer() {
-    if (this.expandedCommit !== null) {
-      this.hideCommitDetails();
-      return;
-    }
     this.clearSelection();
   }
 
@@ -425,12 +448,20 @@ class GitGraphView {
       .querySelector<HTMLElement>(".unsavedChanges")
       ?.classList.toggle("selected", this.workingTreeOpen);
     const hashes = this.commits.map((commit) => commit.hash);
-    const comparison = this.selection.getComparison(hashes);
+    let comparison = this.selection.getComparison(hashes);
+    if (comparison === null) {
+      this.comparisonSwapped = false;
+    } else if (this.comparisonSwapped) {
+      comparison = { from: comparison.to, to: comparison.from };
+    }
     this.comparison = comparison;
+    if (this.selection.size() > 2) {
+      this.renderManyDock();
+    }
     if (comparison === null) {
       return;
     }
-    this.hideCommitDetails();
+    this.renderPairDock(null);
     this.filesPanel.setContentLoading();
     sendMessage({
       command: "commitComparison",
@@ -452,6 +483,246 @@ class GitGraphView {
     const fileTree = generateGitFileTree(fileChanges);
     this.filesPanel.setContent(generateGitFileTreeHtml(fileTree, fileChanges) + "</table>");
     this.registerFileTreeListeners(fileTree, this.comparison.from, this.comparison.to);
+    this.renderPairDock(fileChanges);
+  }
+
+  /* Details area */
+
+  /** One commit's area: what a details reply and its table row say about it. */
+  private dockCommitFor(details: GitCommitDetails): DockCommit {
+    const index = this.commitLookup[details.hash];
+    const avatar = this.avatars[details.email];
+    return {
+      details,
+      node: index === undefined ? undefined : this.commits[index],
+      avatar: typeof avatar === "string" ? avatar : null,
+      locale: viewState.locale
+    };
+  }
+
+  /** The two-commit area, older on the left; counts arrive with the comparison. */
+  private renderPairDock(fileChanges: GitFileChange[] | null) {
+    if (this.comparison === null) {
+      return;
+    }
+    const older = this.commits[this.commitLookup[this.comparison.from]];
+    const newer = this.commits[this.commitLookup[this.comparison.to]];
+    if (older === undefined || newer === undefined) {
+      return;
+    }
+    const parentsOf = (hash: string) => this.commits[this.commitLookup[hash]]?.parentHashes;
+    const forward = relatePair(older.hash, newer.hash, parentsOf);
+    const relation = forward.linear ? forward : relatePair(newer.hash, older.hash, parentsOf);
+    this.filesPanel.setFooter(renderPairDock(older, newer, relation, fileChanges, viewState.locale));
+  }
+
+  /** The many-commits summary, newest first, and whether they sit next to each other. */
+  private renderManyDock() {
+    const indexes = this.selection
+      .getSelected()
+      .map((hash) => this.commitLookup[hash])
+      .filter((index): index is number => index !== undefined)
+      .sort((a, b) => a - b);
+    const contiguous = indexes.every((index, i) => i === 0 || index === indexes[i - 1] + 1);
+    this.filesPanel.setFooter(
+      renderManyDock(
+        indexes.map((index) => this.commits[index]),
+        contiguous,
+        viewState.locale
+      )
+    );
+  }
+
+  /**
+   * Routes every button in the details area and its window, which are
+   * re-rendered on each selection, through one listener on the document.
+   */
+  private registerDockListeners() {
+    document.addEventListener("click", (e) => {
+      const target = <Element>e.target;
+      const node = target.closest?.("#commitGraph circle[data-id]");
+      if (node instanceof SVGElement) {
+        e.stopPropagation();
+        this.openFromGraphNode(parseInt(node.dataset.id!));
+        return;
+      }
+      if (target.id === "ncdOverlay") {
+        this.closeCommitModal();
+        return;
+      }
+      const button = target.closest?.<HTMLElement>("[data-ncd-action]");
+      if (button === null || button === undefined) {
+        return;
+      }
+      const hash = button.dataset.hash ?? "";
+      switch (button.dataset.ncdAction) {
+        case "copyHash":
+          sendMessage({ command: "copyToClipboard", type: "Commit Hash", data: hash });
+          break;
+        case "copy":
+          sendMessage({
+            command: "copyToClipboard",
+            type: button.dataset.copyType ?? "Text",
+            data: button.dataset.copy ?? ""
+          });
+          break;
+        case "openModal":
+          this.openCommitModal();
+          break;
+        case "closeModal":
+          this.closeCommitModal();
+          break;
+        case "copyText":
+          if (this.dockCommit !== null) {
+            sendMessage({
+              command: "copyToClipboard",
+              type: "Commit Details",
+              data: commitDetailsText(this.dockCommit.details, this.dockCommit.node)
+            });
+          }
+          break;
+        case "goto":
+          this.closeCommitModal();
+          this.selectOnly(hash);
+          break;
+        case "toggleBody": {
+          this.dockBodyCollapsed = !this.dockBodyCollapsed;
+          this.saveState();
+          const dock = button.closest(".ncdDock");
+          dock?.classList.toggle("bodyCollapsed", this.dockBodyCollapsed);
+          button.title = this.dockBodyCollapsed ? l10n.ncdShowBody : l10n.ncdHideBody;
+          button.setAttribute("aria-label", button.title);
+          break;
+        }
+        case "writeBody":
+        case "previewBody":
+          this.bodyPreview = button.dataset.ncdAction === "previewBody";
+          this.renderCommitForm();
+          if (!this.bodyPreview) {
+            document.getElementById("changesBody")?.focus();
+          }
+          break;
+        case "editAuthor":
+          this.openAuthorModal();
+          break;
+        case "saveAuthor":
+          this.saveAuthor();
+          break;
+        case "resetAuthor":
+          this.commitAuthorOverride = null;
+          this.closeCommitModal();
+          this.renderCommitForm();
+          break;
+        case "swap":
+          this.comparisonSwapped = !this.comparisonSwapped;
+          this.renderSelection();
+          break;
+        case "copyRange":
+          if (this.comparison !== null) {
+            sendMessage({
+              command: "copyToClipboard",
+              type: "Commit Range",
+              data: `${this.comparison.from}..${this.comparison.to}`
+            });
+          }
+          break;
+        case "copyList":
+          sendMessage({
+            command: "copyToClipboard",
+            type: "Commit List",
+            data: Array.from(button.closest(".ncdDock")!.querySelectorAll<HTMLElement>(".ncdList li"))
+              .map((li) => {
+                const commit = this.commits[this.commitLookup[li.dataset.hash!]];
+                return `${abbrevCommit(commit.hash)} ${commit.message.split("\n")[0]}`;
+              })
+              .join("\n")
+          });
+          break;
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.getElementById("ncdOverlay") !== null) {
+        e.stopPropagation();
+        this.closeCommitModal();
+      } else if (e.key === "Enter" && (<HTMLElement>e.target).closest?.(".ncdAuthorModal") !== null) {
+        e.preventDefault();
+        this.saveAuthor();
+      }
+    });
+    // The title counter follows typing; the classic form's wiring owns the rest.
+    document.addEventListener("input", (e) => {
+      const target = <HTMLElement>e.target;
+      if (target.id === "changesBody") {
+        fitBodyEditor();
+      }
+      const counter = document.getElementById("ncdTitleCounter");
+      if (target.id !== "changesTitle" || counter === null) {
+        return;
+      }
+      const title = (<HTMLInputElement>target).value;
+      counter.textContent = `${title.trim().length}/${TITLE_HARD_LIMIT}`;
+      counter.className = "ncdCounter" + titleCounterClass(title);
+    });
+  }
+
+  /** Makes one commit the whole selection and shows it, as a plain row click would. */
+  private selectOnly(hash: string) {
+    const hashes = this.commits.map((commit) => commit.hash);
+    const index = hashes.indexOf(hash);
+    if (index < 0) {
+      return;
+    }
+    this.selection.apply("replace", index, hashes);
+    this.workingTreeOpen = false;
+    this.renderSelection();
+    this.previewCommitFiles(hash);
+    document
+      .querySelector<HTMLElement>(`tr.commit[data-hash="${hash}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }
+
+  /**
+   * A click on a commit's circle in the graph selects that commit and opens its
+   * full details once they arrive; the uncommitted circle opens the working tree.
+   */
+  private openFromGraphNode(index: number) {
+    const commit = this.commits[index];
+    if (commit === undefined) {
+      return;
+    }
+    if (commit.hash === UNCOMMITTED) {
+      this.openWorkingTree();
+      return;
+    }
+    this.modalPendingHash = commit.hash;
+    if (this.dockCommit !== null && this.dockCommit.details.hash === commit.hash && this.selection.has(commit.hash) && this.selection.size() === 1) {
+      this.openCommitModal();
+      return;
+    }
+    this.selectOnly(commit.hash);
+  }
+
+  /** Opens the full-details window over the whole app, centred. */
+  private openCommitModal() {
+    this.modalPendingHash = null;
+    if (this.dockCommit === null) {
+      return;
+    }
+    this.showOverlay(renderCommitModal(this.dockCommit));
+    document.querySelector<HTMLElement>("#ncdOverlay [data-ncd-action=closeModal]")?.focus();
+  }
+
+  /** Shows one window centred over the whole app, replacing any open one. */
+  private showOverlay(html: string) {
+    this.closeCommitModal();
+    const overlay = document.createElement("div");
+    overlay.id = "ncdOverlay";
+    overlay.innerHTML = html;
+    document.body.appendChild(overlay);
+  }
+
+  private closeCommitModal() {
+    document.getElementById("ncdOverlay")?.remove();
   }
 
   public renderFullDiff(data: Parameters<FullDiffPanel["render"]>[0]) {
@@ -1016,13 +1287,9 @@ class GitGraphView {
     this.saveState();
 
     let i: number,
-      expandedCommitVisible = false,
       avatarsNeeded: { [email: string]: string[] } = {};
     for (i = 0; i < this.commits.length; i++) {
       this.commitLookup[this.commits[i].hash] = i;
-      if (this.expandedCommit !== null && this.expandedCommit.hash === this.commits[i].hash) {
-        expandedCommitVisible = true;
-      }
       if (
         this.config.fetchAvatars &&
         this.config.avatarMode !== "Disabled" &&
@@ -1039,10 +1306,6 @@ class GitGraphView {
 
     this.graph.loadCommits(this.commits, this.commitHead, this.commitLookup);
 
-    if (this.expandedCommit !== null && !expandedCommitVisible) {
-      this.expandedCommit = null;
-      this.saveState();
-    }
     this.render();
 
     this.triggerLoadCommitsCallback(true);
@@ -1194,10 +1457,6 @@ class GitGraphView {
       return;
     }
     if (hard) {
-      if (this.expandedCommit !== null) {
-        this.expandedCommit = null;
-        this.saveState();
-      }
       this.renderShowLoading();
     }
     this.requestLoadBranchesAndCommits(hard);
@@ -1229,7 +1488,6 @@ class GitGraphView {
   private changeRepo(path: string) {
     this.currentRepo = path;
     this.maxCommits = this.config.initialLoadCommits;
-    this.expandedCommit = null;
     this.setSelectedBranches([]);
     this.gitBranches = [];
     this.gitBranchHead = null;
@@ -1303,8 +1561,8 @@ class GitGraphView {
       moreCommitsAvailable: this.moreCommitsAvailable,
       maxCommits: this.maxCommits,
       showRemoteBranches: this.showRemoteBranches,
-      expandedCommit: this.expandedCommit,
       filesPanelWidth: this.filesPanelWidth,
+      ncdBodyCollapsed: this.dockBodyCollapsed,
       filesPanelHidden: this.filesPanelHidden,
       branchPanel: this.branchPanel.getState(),
       fullDiffPanel: this.fullDiffPanel.getState()
@@ -1365,13 +1623,7 @@ class GitGraphView {
     if (colHeadersElem === null) {
       return;
     }
-    let headerHeight = colHeadersElem.clientHeight + 1,
-      expandedCommitElem =
-        this.expandedCommit !== null ? document.getElementById("commitDetails") : null;
-    this.config.grid.expandY =
-      expandedCommitElem !== null
-        ? expandedCommitElem.getBoundingClientRect().height
-        : this.config.grid.expandY;
+    const headerHeight = colHeadersElem.clientHeight + 1;
     // Measured from the rows themselves rather than derived from the table's
     // height. Dividing a total by a row count is only right when every input is
     // exact -- the header's height, the density's line box, the rows a filter
@@ -1386,14 +1638,11 @@ class GitGraphView {
       const drawnRows = this.graphRowCount();
       this.config.grid.y =
         drawnRows > 0
-          ? (this.tableElem.children[0].clientHeight -
-              headerHeight -
-              (this.expandedCommit !== null ? this.config.grid.expandY : 0)) /
-            drawnRows
+          ? (this.tableElem.children[0].clientHeight - headerHeight) / drawnRows
           : this.config.grid.y;
       this.config.grid.offsetY = headerHeight + this.config.grid.y / 2;
     }
-    this.graph.render(this.expandedCommit);
+    this.graph.render();
   }
   private renderTable() {
     const showCommitted = viewState.columnVisibility.Committed;
@@ -1402,9 +1651,6 @@ class GitGraphView {
     // starts past the widest lane instead of past its own. A per-row offset
     // would leave the messages ragged.
     const messageIndent = Math.max(this.graph.getWidth() + this.config.grid.offsetX, 0);
-    // Read by #commitDetailsSummary so the expanded panel's text starts where
-    // messages do, clear of the lanes still drawn behind it.
-    this.tableElem.style.setProperty("--message-indent", messageIndent + "px");
     const html = renderCommitRows({
       commits: this.commits,
       commitHead: this.commitHead,
@@ -1434,36 +1680,11 @@ class GitGraphView {
         (<HTMLElement>document.getElementById("loadMoreCommitsBtn")!.parentNode!).innerHTML =
           '<h2 id="loadingHeader">' + svgIcons.loading + l10n.loading + "</h2>";
         this.maxCommits += this.config.loadMoreCommits;
-        this.hideCommitDetails();
         this.saveState();
         this.requestLoadCommits(true, () => {});
       });
     }
 
-    if (this.expandedCommit !== null) {
-      let elem = null,
-        i,
-        elems = <HTMLCollectionOf<HTMLElement>>document.getElementsByClassName("commit");
-      for (i = 0; i < elems.length; i++) {
-        if (this.expandedCommit.hash === elems[i].dataset.hash) {
-          elem = elems[i];
-          break;
-        }
-      }
-      if (elem === null) {
-        this.expandedCommit = null;
-        this.saveState();
-      } else {
-        this.expandedCommit.id = parseInt(elem.dataset.id!);
-        this.expandedCommit.srcElem = elem;
-        this.saveState();
-        if (this.expandedCommit.commitDetails !== null && this.expandedCommit.fileTree !== null) {
-          this.showCommitDetails(this.expandedCommit.commitDetails, this.expandedCommit.fileTree);
-        } else {
-          this.loadCommitDetails(elem);
-        }
-      }
-    }
 
     addListenerToClass("commit", "contextmenu", (e: Event) => {
       e.stopPropagation();
@@ -1737,17 +1958,18 @@ class GitGraphView {
     // The uncommitted row opens on a single click: it is one row that always
     // means the same thing, so there is no selection to build up first.
     addListenerToClass("unsavedChanges", "click", () => this.openWorkingTree());
+    // A double click opens the panel on what the row selects; a single click
+    // already chose it.
+    addListenerToClass("unsavedChanges", "dblclick", () => this.filesPanel.show());
     addListenerToClass("commit", "dblclick", (e: Event) => {
       const sourceElem = <HTMLElement>(<Element>e.target).closest(".commit")!;
       const hash = sourceElem.dataset.hash;
       if (hash === undefined) {
         return;
       }
-      if (this.expandedCommit !== null && this.expandedCommit.hash === hash) {
-        this.hideCommitDetails();
-      } else {
-        this.loadCommitDetails(sourceElem);
-      }
+      // The side panel is where a commit opens: a double click shows it there.
+      this.filesPanel.show();
+      this.selectOnly(hash);
     });
     addListenerToClass("gitRef", "contextmenu", (e: Event) => {
       e.stopPropagation();
@@ -2323,17 +2545,13 @@ class GitGraphView {
     sendMessage({ command: "commitDetails", repo: this.currentRepo!, commitHash: hash });
   }
 
-  /**
-   * Routes one commitDetails reply. The same request backs both opening a
-   * commit and previewing its files, so the pending intent decides which.
-   */
+  /** Shows a commitDetails reply in the side panel while it is still the commit wanted. */
   public renderCommitDetails(commitDetails: GitCommitDetails, fileTree: GitFolder) {
-    if (this.expandedCommit !== null && this.expandedCommit.hash === commitDetails.hash) {
-      this.showCommitDetails(commitDetails, fileTree);
-      return;
-    }
     if (this.previewHash === commitDetails.hash) {
       this.fillFilesPanel(commitDetails, fileTree, commitDetails.hash);
+      if (this.modalPendingHash === commitDetails.hash) {
+        this.openCommitModal();
+      }
     }
   }
 
@@ -2349,9 +2567,9 @@ class GitGraphView {
     this.previewHash = null;
     this.workingTreeOpen = true;
     this.renderSelection();
-    this.hideCommitDetails();
     this.filesPanel.setContentLoading();
     sendMessage({ command: "workingTreeChanges", repo: this.currentRepo! });
+    sendMessage({ command: "authorIdentity", repo: this.currentRepo! });
   }
 
   /** Renders the working tree the host reported, while the panel still wants it. */
@@ -2361,9 +2579,90 @@ class GitGraphView {
     }
     this.workingTree = changes;
     this.filesPanel.setContent(renderChangesPanel(changes, error, this.workingTreeClosedFolders));
-    this.filesPanel.setFooter(renderChangesFooter(this.commitDraft, this.commitAmend));
     this.registerChangesPanelListeners();
+    this.renderCommitForm();
+  }
+
+  /** Paints the commit form under the working tree: the classic one, or the details area's. */
+  private renderCommitForm() {
+    const changes = this.workingTree;
+    this.filesPanel.setFooter(
+      renderWorkingTreeDock({
+            draft: this.commitDraft,
+            amend: this.commitAmend,
+            branch: this.gitBranchHead,
+            head: this.commitHead,
+            staged: changes.filter((change) => change.staged).length,
+            unstaged: changes.filter((change) => !change.staged).length,
+        author: this.dockAuthor(),
+        preview: this.bodyPreview
+      })
+    );
     this.registerCommitListeners();
+    fitBodyEditor();
+  }
+
+  /** Who the next commit would be recorded as: the one-off author, else the configured one. */
+  private dockAuthor(): DockAuthor | null {
+    if (this.commitAuthorOverride !== null) {
+      return { ...this.commitAuthorOverride, source: "commit" };
+    }
+    return this.authorIdentity === null
+      ? null
+      : { name: this.authorIdentity.name, email: this.authorIdentity.email, source: this.authorIdentity.scope };
+  }
+
+  /** Takes the identity the host read, and shows it on an open commit form. */
+  public renderAuthorIdentity(name: string, email: string, scope: string | null, error: string | null) {
+    this.authorIdentity = error !== null && name === "" ? { name: "", email: "", scope: null } : { name, email, scope };
+    if (this.workingTreeOpen) {
+      this.renderCommitForm();
+    }
+  }
+
+  /** Closes out a change of the configured identity, then reads it back. */
+  public afterSetAuthorIdentity(status: GitCommandStatus) {
+    if (status !== null) {
+      showErrorDialog(l10n.ncdUnableToSetAuthor, status, null);
+    }
+    sendMessage({ command: "authorIdentity", repo: this.currentRepo! });
+  }
+
+  /** Opens the author window, starting from whoever the next commit would be recorded as. */
+  private openAuthorModal() {
+    const author = this.dockAuthor();
+    const form: AuthorForm = {
+      name: author?.name ?? "",
+      email: author?.email ?? "",
+      scope: this.commitAuthorOverride !== null ? "commit" : author?.source === "global" ? "global" : "local"
+    };
+    this.showOverlay(renderAuthorModal(form));
+    document.getElementById("ncdAuthorName")?.focus();
+  }
+
+  /** Applies the author window: a one-off author for the next commit, or a config write. */
+  private saveAuthor() {
+    const name = (<HTMLInputElement | null>document.getElementById("ncdAuthorName"))?.value.trim() ?? "";
+    const email = (<HTMLInputElement | null>document.getElementById("ncdAuthorEmail"))?.value.trim() ?? "";
+    const scope = document.querySelector<HTMLInputElement>("input[name=ncdAuthorScope]:checked")?.value ?? "local";
+    if (name === "" || email === "") {
+      document.getElementById(name === "" ? "ncdAuthorName" : "ncdAuthorEmail")?.focus();
+      return;
+    }
+    this.closeCommitModal();
+    if (scope === "commit") {
+      this.commitAuthorOverride = { name, email };
+      this.renderCommitForm();
+      return;
+    }
+    this.commitAuthorOverride = null;
+    sendMessage({
+      command: "setAuthorIdentity",
+      repo: this.currentRepo!,
+      name,
+      email,
+      scope: scope === "global" ? "global" : "local"
+    });
   }
 
   /**
@@ -2382,7 +2681,10 @@ class GitGraphView {
           command: "commitChanges",
           repo: this.currentRepo!,
           message: joinCommitMessage(this.commitDraft),
-          amend: this.commitAmend
+          amend: this.commitAmend,
+          ...(this.commitAuthorOverride === null
+            ? {}
+            : { author: `${this.commitAuthorOverride.name} <${this.commitAuthorOverride.email}>` })
         }),
       onAmendChecked: () => {
         if (this.commitHead === null) {
@@ -2420,6 +2722,9 @@ class GitGraphView {
     this.commitDraft.title = "";
     this.commitDraft.body = "";
     this.commitAmend = false;
+    // A one-off author was for the commit just made.
+    this.commitAuthorOverride = null;
+    this.bodyPreview = false;
     if (this.workingTreeOpen) {
       sendMessage({ command: "workingTreeChanges", repo: this.currentRepo! });
     }
@@ -2527,135 +2832,16 @@ class GitGraphView {
 
   /** Fills the side panel with one revision's changed files. */
   private fillFilesPanel(commitDetails: GitCommitDetails, fileTree: GitFolder, hash: string) {
-    // A revision has nothing to commit, so the commit surface goes with it.
-    this.filesPanel.setFooter("");
+    // A revision has nothing to commit, so the area under its files shows the
+    // revision itself in place of the commit form.
+    this.dockCommit = this.dockCommitFor(commitDetails);
+    this.filesPanel.setFooter(renderCommitDock(this.dockCommit, this.dockBodyCollapsed));
     this.filesPanel.setContent(
       generateGitFileTreeHtml(fileTree, commitDetails.fileChanges) + "</table>"
     );
     this.registerFileTreeListeners(fileTree, hash, hash);
   }
 
-  private loadCommitDetails(sourceElem: HTMLElement) {
-    this.hideCommitDetails();
-    this.expandedCommit = {
-      id: parseInt(sourceElem.dataset.id!),
-      hash: sourceElem.dataset.hash!,
-      srcElem: sourceElem,
-      commitDetails: null,
-      fileTree: null
-    };
-    this.saveState();
-    sendMessage({
-      command: "commitDetails",
-      repo: this.currentRepo!,
-      commitHash: sourceElem.dataset.hash!
-    });
-  }
-  public hideCommitDetails() {
-    if (this.expandedCommit !== null) {
-      let elem = document.getElementById("commitDetails");
-      if (typeof elem === "object" && elem !== null) {
-        elem.remove();
-      }
-      if (typeof this.expandedCommit.srcElem === "object" && this.expandedCommit.srcElem !== null) {
-        this.expandedCommit.srcElem.classList.remove("commitDetailsOpen");
-      }
-      this.expandedCommit = null;
-      this.saveState();
-      this.renderGraph();
-    }
-  }
-  public showCommitDetails(commitDetails: GitCommitDetails, fileTree: GitFolder) {
-    if (
-      this.expandedCommit === null ||
-      this.expandedCommit.srcElem === null ||
-      this.expandedCommit.hash !== commitDetails.hash
-    ) {
-      return;
-    }
-    let elem = document.getElementById("commitDetails");
-    if (typeof elem === "object" && elem !== null) {
-      elem.remove();
-    }
-
-    this.expandedCommit.commitDetails = commitDetails;
-    this.expandedCommit.fileTree = fileTree;
-    this.expandedCommit.srcElem.classList.add("commitDetailsOpen");
-    this.saveState();
-
-    // The summary spans whatever columns the table currently shows, so hiding
-    // one never leaves it short or stretching the table.
-    const columnCount =
-      1 +
-      (viewState.columnVisibility.Committed ? 1 : 0) +
-      (viewState.columnVisibility.ID ? 1 : 0);
-    let newElem = document.createElement("tr"),
-      html = `<td colspan="${columnCount}"><div id="commitDetailsSummary">`;
-    html +=
-      '<div class="commitDetailsSummaryTop' +
-      (typeof this.avatars[commitDetails.email] === "string" ? " withAvatar" : "") +
-      '"><div class="commitDetailsSummaryKeyValues">';
-    html += detailRowHtml(l10n.detailCommit, escapeHtml(commitDetails.hash));
-    html += detailRowHtml(l10n.detailParents, commitDetails.parents.join(", "));
-    html += detailRowHtml(
-      l10n.detailAuthor,
-      escapeHtml(commitDetails.author) +
-        ' &lt;<a href="mailto:' +
-        encodeURIComponent(commitDetails.email) +
-        '">' +
-        escapeHtml(commitDetails.email) +
-        "</a>&gt;"
-    );
-    html += detailRowHtml(l10n.detailDate, new Date(commitDetails.date * 1000).toString());
-    html += detailRowHtml(l10n.detailCommitter, escapeHtml(commitDetails.committer));
-    html += "</div>";
-    if (typeof this.avatars[commitDetails.email] === "string") {
-      html +=
-        '<div class="commitDetailsSummaryAvatar"><img src="' +
-        this.avatars[commitDetails.email] +
-        '"></div>';
-    }
-    html += "</div>";
-    html +=
-      '<div class="commitDetailsSummaryBody">' +
-      escapeHtml(commitDetails.body).replace(/\n/g, "<br>") +
-      "</div></div>";
-    // The changed files live in the side panel only. Rendering the same tree
-    // inline as well gave two copies of one list, and the inline copy is the
-    // one with no room for it.
-    html += '<div id="commitDetailsClose">' + svgIcons.close + "</div>";
-    html += "</td>";
-
-    newElem.id = "commitDetails";
-    newElem.innerHTML = html;
-    insertAfter(newElem, this.expandedCommit.srcElem);
-
-    this.renderGraph();
-
-    if (this.config.autoCenterCommitDetailsView) {
-      // Center Commit Detail View setting is enabled
-      // control menu height [40px] + newElem.y + (commit details view height [250px] + commit height [24px]) / 2 - (window height) / 2
-      window.scrollTo(0, newElem.offsetTop + 177 - window.innerHeight / 2);
-    } else if (newElem.offsetTop + 8 < window.pageYOffset) {
-      // Commit Detail View is opening above what is visible on screen
-      // control menu height [40px] + newElem y - commit height [24px] - desired gap from top [8px] < pageYOffset
-      window.scrollTo(0, newElem.offsetTop + 8);
-    } else if (
-      newElem.offsetTop + this.config.grid.expandY - window.innerHeight + 48 >
-      window.pageYOffset
-    ) {
-      // Commit Detail View is opening below what is visible on screen
-      // control menu height [40px] + newElem y + commit details view height [250px] + desired gap from bottom [8px] - window height > pageYOffset
-      window.scrollTo(0, newElem.offsetTop + this.config.grid.expandY - window.innerHeight + 48);
-    }
-
-    document.getElementById("commitDetailsClose")!.addEventListener("click", () => {
-      this.hideCommitDetails();
-    });
-
-    // The side panel is the only place the change list appears.
-    this.fillFilesPanel(commitDetails, fileTree, this.expandedCommit.hash);
-  }
 
   /**
    * Wires the changed-file list in the side panel. The revisions are passed in
@@ -2768,13 +2954,26 @@ function observeRefreshShortcut(view: GitGraphView) {
   });
 }
 
-// Excludes `grid`: `renderGraph()` recomputes its y/expandY/offsetY from live
+
+/**
+ * Grows the description editor with its text, up to the stylesheet's cap, so
+ * a short message takes a short box and a long one scrolls.
+ */
+function fitBodyEditor() {
+  const body = <HTMLTextAreaElement | null>document.getElementById("changesBody");
+  if (body === null) {
+    return;
+  }
+  body.style.height = "auto";
+  body.style.height = body.scrollHeight + 2 + "px";
+}
+
+// Excludes `grid`: `renderGraph()` recomputes its y/offsetY from live
 // DOM measurements on every render, so a config update must leave whatever
 // is already on `this.config.grid` alone rather than resetting it to a
 // stale default between updateConfig() and the next render pass.
 function configFromViewState(): Omit<Config, "grid"> {
   return {
-    autoCenterCommitDetailsView: viewState.autoCenterCommitDetailsView,
     committedVisual: viewState.committedVisual,
     avatarMode: viewState.avatarMode,
     avatarSize: viewState.avatarSize,
@@ -2810,7 +3009,7 @@ export function startCommitsView() {
   gitGraph = new GitGraphView(
     viewState.repos,
     viewState.lastActiveRepo,
-    { ...configFromViewState(), grid: { x: 16, y: 24, offsetX: 8, offsetY: 12, expandY: 250 } },
+    { ...configFromViewState(), grid: { x: 16, y: 24, offsetX: 8, offsetY: 12 } },
     vscode.getState()
   );
   observeExternalUrls();
@@ -2854,7 +3053,6 @@ window.addEventListener("message", (event) => {
         break;
       }
       if (msg.commitDetails === null) {
-        gitGraph.hideCommitDetails();
         showErrorDialog(l10n.unableToLoadCommitDetails, null, null);
       } else {
         gitGraph.renderCommitDetails(
@@ -2948,6 +3146,12 @@ window.addEventListener("message", (event) => {
       break;
     case "commitChanges":
       gitGraph.afterCommit(msg.status);
+      break;
+    case "authorIdentity":
+      gitGraph.renderAuthorIdentity(msg.name, msg.email, msg.nameScope, msg.error);
+      break;
+    case "setAuthorIdentity":
+      gitGraph.afterSetAuthorIdentity(msg.status);
       break;
     case "mergeBranch":
       refreshGraphOrDisplayError(msg.status, l10n.unableToMergeBranch);
@@ -3044,22 +3248,6 @@ function refreshGraphOrDisplayError(status: GitCommandStatus, errorMessage: stri
 }
 
 /* Utils */
-
-/**
- * Render a commit-detail row from a "Label: {0}" l10n template.
- * The text before {0} is the label and is rendered bold; valueHtml replaces {0}.
- */
-function detailRowHtml(template: string, valueHtml: string) {
-  const parts = template.split("{0}");
-  return (
-    '<div class="commitDetailsSummaryRow"><span class="commitDetailsSummaryLabel">' +
-    parts[0] +
-    '</span><span class="commitDetailsSummaryValue">' +
-    valueHtml +
-    (parts[1] ?? "") +
-    "</span></div>"
-  );
-}
 
 function generateGitFileTree(gitFiles: GitFileChange[]) {
   return buildFileTree(gitFiles.map((gitFile) => gitFile.newFilePath));
