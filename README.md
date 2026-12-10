@@ -26,7 +26,8 @@ The release ZIP contains the app payload. To build a launcher and install the ap
 ## Features
 
 - Browse commit history and switch between repositories.
-- Inspect commits, changed files, and diffs with syntax highlighting.
+- Inspect commits, changed files, and diffs with syntax highlighting; see [commit details](docs/commit-details.md).
+- Commit or amend with a chosen author from the details area under the files.
 - Work with branches and perform Git actions from the graph.
 - Open a repository or a folder containing repositories from the command line.
 

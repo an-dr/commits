@@ -28,7 +28,10 @@ type ActionPayloads = {
    */
   discardFiles: { files: string[]; untracked: boolean };
   /** Commits what is staged, or rewrites the last commit when amending. */
-  commitChanges: { message: string; amend: boolean };
+  /** `author` ("Name <email>") overrides the configured identity for this commit only. */
+  commitChanges: { message: string; amend: boolean; author?: string };
+  /** Writes `user.name` and `user.email` to this repository's config or the global one. */
+  setAuthorIdentity: { name: string; email: string; scope: "local" | "global" };
   mergeBranch: { branchName: string; createNewCommit: boolean };
   mergeCommit: { commitHash: string; createNewCommit: boolean };
   pushTag: { tagName: string; remote: string };

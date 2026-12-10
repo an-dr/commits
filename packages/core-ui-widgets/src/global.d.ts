@@ -1,4 +1,4 @@
-import type { GitCommitDetails, GitCommitNode } from "@an-dr/commits-core-protocol/git";
+import type { GitCommitNode } from "@an-dr/commits-core-protocol/git";
 import * as GG from "@an-dr/commits-core-protocol/types";
 
 declare global {
@@ -11,7 +11,6 @@ declare global {
   var viewState: GG.GitGraphViewState;
 
   interface Config {
-    autoCenterCommitDetailsView: boolean;
     committedVisual: "Avatar" | "Initials";
     avatarMode: "Auto (Fetched then Pattern)" | "Fetched Only" | "Procedural Pattern" | "Disabled";
     avatarSize: "Normal" | "Small";
@@ -19,7 +18,7 @@ declare global {
     fetchAvatars: boolean;
     graphColours: string[];
     graphStyle: "rounded" | "angular";
-    grid: { x: number; y: number; offsetX: number; offsetY: number; expandY: number };
+    grid: { x: number; y: number; offsetX: number; offsetY: number };
     initialLoadCommits: number;
     loadMoreCommits: number;
     showCurrentBranchByDefault: boolean;
@@ -56,14 +55,6 @@ declare global {
   }
   type DialogInput = DialogTextInput | DialogTextRefInput | DialogSelectInput | DialogCheckboxInput;
   type DialogInputValue = string | boolean;
-
-  interface ExpandedCommit {
-    id: number;
-    hash: string;
-    srcElem: HTMLElement | null;
-    commitDetails: GitCommitDetails | null;
-    fileTree: GitFolder | null;
-  }
 
   interface GitFile {
     type: "file";
@@ -121,9 +112,10 @@ declare global {
     moreCommitsAvailable: boolean;
     maxCommits: number;
     showRemoteBranches: boolean;
-    expandedCommit: ExpandedCommit | null;
     /** Absent in state saved before the changed-files panel existed. */
     filesPanelWidth?: number;
+    /** Whether the details area folds a commit's description away. */
+    ncdBodyCollapsed?: boolean;
     /** Absent in state saved before the panel became toggle-driven. */
     filesPanelHidden?: boolean;
     /** Absent in state saved before the branch panel existed. */

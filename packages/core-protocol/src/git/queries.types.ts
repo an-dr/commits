@@ -46,6 +46,21 @@ type QueryPayloads = {
     request: { repo: string };
     response: { changes: GitWorkingTreeChange[]; error: string | null };
   };
+  /**
+   * The identity Git commits as here: the effective `user.name` and
+   * `user.email`, and the config level each came from (local, global, system),
+   * or null when unset.
+   */
+  authorIdentity: {
+    request: { repo: string };
+    response: {
+      name: string;
+      email: string;
+      nameScope: string | null;
+      emailScope: string | null;
+      error: string | null;
+    };
+  };
   loadBranches: {
     request: { showRemoteBranches: boolean; hard: boolean };
     response: {

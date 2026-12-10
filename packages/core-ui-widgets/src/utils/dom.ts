@@ -5,6 +5,3 @@ export function addListenerToClass(className: string, event: string, eventListen
     elems[i].addEventListener(event, eventListener);
   }
 }
-export function insertAfter(newNode: HTMLElement, referenceNode: HTMLElement) {
-  referenceNode.parentNode!.insertBefore(newNode, referenceNode.nextSibling);
-}

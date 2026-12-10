@@ -4,6 +4,7 @@ New to the project? Start with the [README](../README.md) to try the app, then t
 
 ## Using Commits
 
+- [Commit details](commit-details.md) — the details area under the files, the details window, and the commit author.
 - [Settings](settings.md) — persisted options, appearance, and external tools.
 - [Desktop integration](desktop-integration.md) — application registration and folder actions.
 - [Self-updating](updating.md) — installation, release manifests, update, recovery, and publishing a release.

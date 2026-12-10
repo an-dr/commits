@@ -276,10 +276,6 @@ body.compactUi .gitRefName {
 body.compactUi .gitRef {
   font-size: 11px;
 }
-body.compactUi #commitDetails {
-  font-size: 11px;
-  line-height: 14px;
-}
 
 body.extraCompactUi #commitTable th,
 body.extraCompactUi #commitTable td {
@@ -308,10 +304,6 @@ body.extraCompactUi .gitRefName {
 }
 body.extraCompactUi .gitRef {
   font-size: 10px;
-}
-body.extraCompactUi #commitDetails {
-  font-size: 10px;
-  line-height: 13px;
 }
 body.unableToLoad h2,
 body.unableToLoad p {
@@ -842,8 +834,7 @@ body.filesPanelHidden #filesPanel {
 }
 #commitTable tr.commit:hover td,
 #commitTable tr.commit.contextMenuActive td,
-#commitTable tr.commit.dialogActive td,
-#commitTable tr.commit.commitDetailsOpen td {
+#commitTable tr.commit.dialogActive td {
   background-color: rgba(128, 128, 128, 0.15);
 }
 #commitTable tr.commit:hover td {
@@ -869,34 +860,8 @@ body.filesPanelHidden #filesPanel {
   position: relative;
 }
 
-/* Commit Details View */
-#commitDetails {
-  height: 250px;
-  vertical-align: top;
-}
-#commitDetails td {
-  background-color: rgba(128, 128, 128, 0.1);
-  position: relative;
-  font-size: 13px;
-  line-height: 18px;
-  white-space: normal;
-}
-#commitDetails td:after {
-  content: "";
-  display: block;
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background-color: rgba(128, 128, 128, 0.2);
-}
-#commitTable tr.commit.commitDetailsOpen td {
-  background-color: rgba(128, 128, 128, 0.25);
-}
-/* Picked out for comparison. Distinct from the open-details highlight, since
-   a commit can be selected without being open. The uncommitted row shares the
-   same treatment: open working-tree changes reads as selected too. */
+/* Picked out for the side panel. The uncommitted row shares the same
+   treatment: open working-tree changes reads as selected too. */
 #commitTable tr.commit.selected td,
 #commitTable tr.unsavedChanges.selected td {
   background-color: var(--vscode-list-inactiveSelectionBackground, rgba(128, 128, 128, 0.22));
@@ -909,89 +874,6 @@ body.filesPanelHidden #filesPanel {
   background-color: var(--vscode-list-dropBackground, rgba(128, 128, 128, 0.35));
   outline: 1px solid var(--vscode-focusBorder, rgba(128, 128, 128, 0.6));
   outline-offset: -1px;
-}
-#commitTable tr.commit.commitDetailsOpen:hover td {
-  background-color: rgba(128, 128, 128, 0.35);
-}
-/* Spans the row now that the changed files live only in the side panel; the
-   left padding clears the graph lanes still drawn behind it, so text starts
-   where commit messages do instead of colliding with the lines, and the
-   inset on the right leaves room for the close button. */
-#commitDetailsSummary {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 2px;
-  right: 36px;
-  padding: 14px 14px 14px var(--message-indent, 14px);
-  box-sizing: border-box;
-  overflow-x: hidden;
-  overflow-y: auto;
-  text-overflow: ellipsis;
-  border-left: 1px solid rgba(128, 128, 128, 0.2);
-  border-right: 1px solid rgba(128, 128, 128, 0.2);
-  user-select: text;
-}
-.commitDetailsSummaryTop {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-.commitDetailsSummaryKeyValues {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-.commitDetailsSummaryRow {
-  display: flex;
-  gap: 8px;
-  line-height: 18px;
-}
-.commitDetailsSummaryLabel {
-  flex: 0 0 auto;
-  min-width: 84px;
-  opacity: 0.65;
-  font-weight: 600;
-}
-.commitDetailsSummaryValue {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-.commitDetailsSummaryAvatar {
-  flex: 0 0 auto;
-}
-.commitDetailsSummaryAvatar > img {
-  display: block;
-  width: 54px;
-  border-radius: 4px;
-}
-.commitDetailsSummaryBody {
-  margin-top: 14px;
-  white-space: normal;
-}
-#commitDetailsClose {
-  position: absolute;
-  right: 6px;
-  top: 6px;
-  width: 24px;
-  height: 24px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-#commitDetailsClose svg {
-  width: 24px;
-  height: 24px;
-  fill: var(--vscode-editor-foreground);
-  fill-opacity: 0.6;
-}
-#commitDetailsClose:hover {
-  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
-}
-#commitDetailsClose:hover svg {
-  fill-opacity: 0.9;
 }
 /* Sized for the flex rows (.gitFile, .gitFolder, .changesFile) that center
    their children; no margin-top or vertical-align nudge is needed here. */
@@ -1908,4 +1790,539 @@ tr.filterHidden {
 .roundedBtn,
 #controls label {
   user-select: none;
+}
+
+/* The details area at the bottom of the files panel, which follows the
+   selection, and the details window centred over the app. It uses the panel's
+   own colours, so every theme carries it unchanged. */
+.ncdDock {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px 6px 6px;
+  border-top: 1px solid rgba(128, 128, 128, 0.35);
+  font-size: 12px;
+  max-height: 40vh;
+}
+.ncdMeta {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.ncdRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ncdSpread {
+  justify-content: space-between;
+}
+.ncdAvatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  flex: none;
+  object-fit: cover;
+}
+.ncdAvatar.small {
+  width: 16px;
+  height: 16px;
+  font-size: 8px;
+  vertical-align: middle;
+}
+.ncdAvatar.wip {
+  background: rgba(128, 128, 128, 0.35);
+  color: inherit;
+}
+.ncdStack {
+  display: flex;
+}
+.ncdStack .ncdAvatar + .ncdAvatar {
+  margin-left: -8px;
+  box-shadow: 0 0 0 2px var(--vscode-sideBar-background, var(--vscode-editor-background));
+}
+.ncdWho {
+  line-height: 1.25;
+  min-width: 0;
+}
+.ncdWho b {
+  font-weight: 600;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ncdWho span,
+.ncdMuted {
+  opacity: 0.7;
+  font-size: 11px;
+}
+.ncdHash {
+  font: 11px var(--vscode-editor-font-family, monospace);
+  padding: 1px 6px;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  border-radius: 4px;
+  background: var(--vscode-input-background);
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ncdHash:hover {
+  border-color: var(--vscode-focusBorder);
+}
+.ncdHash.static {
+  cursor: default;
+}
+.ncdIconBtn,
+.ncdBtn,
+.ncdLink {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  border-radius: 4px;
+  background: var(--vscode-input-background);
+  padding: 1px 8px;
+}
+.ncdIconBtn {
+  padding: 0 5px;
+  line-height: 18px;
+}
+.ncdIconBtn:hover,
+.ncdBtn:hover {
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
+}
+.ncdBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ncdLink {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--vscode-focusBorder);
+  font-size: 11px;
+}
+.ncdTitle {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.ncdRefs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* The graph's own ref shapes, greyed: the area has no lane colour. */
+.ncdRefs .gitRef {
+  --git-graph-color: rgba(128, 128, 128, 0.32);
+  color: inherit;
+  margin-top: 0;
+}
+.ncdBody {
+  white-space: pre-wrap;
+  overflow: auto;
+  min-height: 0;
+  flex: 0 1 auto;
+  max-height: 8.5em;
+  border-left: 2px solid rgba(128, 128, 128, 0.45);
+  padding-left: 8px;
+  opacity: 0.9;
+  overflow-wrap: anywhere;
+}
+.ncdFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ncdAdd {
+  color: var(--vscode-gitDecoration-addedResourceForeground, #3f8f3a);
+}
+.ncdDel {
+  color: var(--vscode-gitDecoration-deletedResourceForeground, #c8394a);
+}
+.ncdActions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.ncdCounter {
+  font-size: 10.5px;
+  opacity: 0.7;
+}
+.ncdCounter.warn {
+  color: var(--vscode-editorWarning-foreground, #b06d00);
+  opacity: 1;
+}
+.ncdCounter.over {
+  color: var(--vscode-gitDecoration-deletedResourceForeground, #c8394a);
+  opacity: 1;
+}
+.ncdDock.changesFooter {
+  padding: 8px 6px 6px;
+}
+.ncdPair {
+  display: grid;
+  grid-template-columns: 1fr 14px 1fr;
+  gap: 4px;
+  align-items: center;
+}
+.ncdArrow {
+  text-align: center;
+  opacity: 0.6;
+}
+.ncdCard {
+  min-width: 0;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 5px;
+  padding: 4px 6px;
+  background: var(--vscode-input-background);
+}
+.ncdCardTitle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ncdBars {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ncdBar {
+  display: grid;
+  grid-template-columns: 90px 1fr 24px;
+  gap: 6px;
+  align-items: center;
+  font-size: 11px;
+}
+.ncdBarName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ncdTrack {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(128, 128, 128, 0.25);
+  overflow: hidden;
+}
+.ncdTrack span {
+  display: block;
+  height: 100%;
+  background: rgba(100, 140, 200, 0.7);
+}
+.ncdList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 7.5em;
+  overflow: auto;
+}
+.ncdList li {
+  display: flex;
+  gap: 8px;
+  cursor: pointer;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+.ncdList li:hover {
+  background: rgba(128, 128, 128, 0.15);
+}
+.ncdList li span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ncdList code {
+  opacity: 0.7;
+}
+#commitGraph circle {
+  pointer-events: auto;
+  cursor: pointer;
+}
+#commitGraph circle:hover {
+  r: 6;
+}
+#ncdOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ncdModal {
+  width: min(620px, calc(100vw - 48px));
+  max-height: calc(100vh - 64px);
+  overflow: auto;
+  background: var(--vscode-menu-background, var(--vscode-editor-background));
+  color: var(--vscode-menu-foreground, var(--vscode-editor-foreground));
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 6px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+  padding: 14px 18px 16px;
+  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ncdModalHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  opacity: 0.8;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ncdModalTitle {
+  font-weight: 600;
+  font-size: 15px;
+}
+.ncdModalBody {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-left: 2px solid rgba(128, 128, 128, 0.45);
+  padding-left: 10px;
+}
+.ncdKv {
+  display: grid;
+  grid-template-columns: 90px 1fr auto;
+  gap: 5px 12px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(128, 128, 128, 0.35);
+  align-items: center;
+}
+.ncdKv dt {
+  opacity: 0.7;
+}
+.ncdKv dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ncdKv code {
+  font-family: var(--vscode-editor-font-family, monospace);
+}
+.ncdModalFoot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(128, 128, 128, 0.35);
+}
+/* Commit messages rendered as Markdown: compact, so a body reads like text. */
+.ncdMarkdown {
+  white-space: normal;
+}
+.ncdMarkdown > :first-child {
+  margin-top: 0;
+}
+.ncdMarkdown > :last-child {
+  margin-bottom: 0;
+}
+.ncdMarkdown p,
+.ncdMarkdown ul,
+.ncdMarkdown ol,
+.ncdMarkdown blockquote,
+.ncdMarkdown pre {
+  margin: 0 0 6px;
+}
+.ncdMarkdown ul,
+.ncdMarkdown ol {
+  padding-left: 18px;
+}
+.ncdMarkdown h3,
+.ncdMarkdown h4,
+.ncdMarkdown h5,
+.ncdMarkdown h6 {
+  margin: 6px 0 3px;
+  font-size: 1em;
+  font-weight: 600;
+}
+.ncdMarkdown blockquote {
+  padding-left: 8px;
+  border-left: 2px solid rgba(128, 128, 128, 0.45);
+  opacity: 0.85;
+}
+.ncdMarkdown code {
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 0.95em;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgba(128, 128, 128, 0.18);
+}
+.ncdMarkdown pre {
+  overflow: auto;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.14);
+}
+.ncdMarkdown pre code {
+  padding: 0;
+  background: none;
+}
+.ncdMarkdown a {
+  color: var(--vscode-focusBorder);
+}
+
+.ncdTitleLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.ncdTitleLine .ncdTitle {
+  flex: 1;
+  min-width: 0;
+}
+.ncdChevron {
+  display: inline-block;
+  transition: transform 0.12s;
+}
+.ncdDock.bodyCollapsed .ncdChevron {
+  transform: rotate(-90deg);
+}
+.ncdDock.bodyCollapsed .ncdBody {
+  display: none;
+}
+.ncdComposer {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--vscode-input-border, rgba(128, 128, 128, 0.45));
+  border-radius: 6px;
+  background: var(--vscode-input-background);
+  overflow: hidden;
+}
+.ncdComposer:focus-within {
+  border-color: var(--vscode-focusBorder);
+}
+.ncdComposerTitle {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+.ncdComposer #changesTitle,
+.ncdComposer #changesBody {
+  border: 0;
+  background: transparent;
+  padding: 7px 9px;
+}
+.ncdComposer #changesTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+.ncdComposer #changesBody {
+  resize: none;
+  min-height: 3.6em;
+  max-height: 14em;
+  overflow: auto;
+  line-height: 1.45;
+}
+.ncdComposerTitle .ncdCounter {
+  padding: 0 9px;
+  font-variant-numeric: tabular-nums;
+}
+.ncdComposer .ncdPreview {
+  display: none;
+  padding: 7px 9px;
+  min-height: 3.6em;
+  max-height: 14em;
+  overflow: auto;
+}
+.ncdComposer.preview #changesBody {
+  display: none;
+}
+.ncdComposer.preview .ncdPreview {
+  display: block;
+}
+.ncdComposerBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 6px;
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
+  background: rgba(128, 128, 128, 0.07);
+}
+.ncdTabs {
+  display: flex;
+  gap: 2px;
+}
+.ncdTab {
+  font: inherit;
+  font-size: 11px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  padding: 1px 7px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.ncdTab.on {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.2);
+}
+.ncdBtn.primary {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  border-color: transparent;
+  font-weight: 600;
+}
+.ncdAuthorModal {
+  width: min(420px, calc(100vw - 48px));
+}
+.ncdField {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ncdField > span {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.ncdField input {
+  font: inherit;
+  padding: 5px 8px;
+  border: 1px solid var(--vscode-input-border, rgba(128, 128, 128, 0.45));
+  border-radius: 4px;
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+}
+.ncdField input:focus {
+  outline: none;
+  border-color: var(--vscode-focusBorder);
+}
+.ncdScopes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ncdScope {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 5px 8px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.ncdScope:has(input:checked) {
+  border-color: var(--vscode-focusBorder);
+}
+.ncdScope > span {
+  display: flex;
+  flex-direction: column;
 }

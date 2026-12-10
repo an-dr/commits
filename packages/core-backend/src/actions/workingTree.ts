@@ -1,3 +1,4 @@
+import { authorIdentityArgs } from "../parsers/gitOutputParsers";
 import type { ActionPayload } from "@an-dr/commits-core-protocol/git";
 import type { SimpleGit } from "simple-git";
 
@@ -47,5 +48,21 @@ export async function commitChanges(
   if (message === "") {
     throw new Error("A commit needs a message.");
   }
-  await git.raw(["commit", ...(input.amend ? ["--amend"] : []), "--message", message]);
+  await git.raw([
+    "commit",
+    ...(input.amend ? ["--amend"] : []),
+    ...(input.author !== undefined && input.author.trim() !== "" ? ["--author", input.author.trim()] : []),
+    "--message",
+    message
+  ]);
+}
+
+/** Writes the commit identity at the requested config level. */
+export async function setAuthorIdentity(
+  git: SimpleGit,
+  input: ActionPayload<"setAuthorIdentity">
+): Promise<void> {
+  for (const args of authorIdentityArgs(input.name.trim(), input.email.trim(), input.scope)) {
+    await git.raw(args);
+  }
 }

@@ -121,29 +121,9 @@ export function splitCommitMessage(message: string): CommitDraft {
   return { title, body: lines.join("\n").replace(/^\n+/, "").trimEnd() };
 }
 
-/**
- * The commit surface: a title line, a body, an amend toggle, and the button.
- * The button waits for a title, because Git rejects an empty message; an empty
- * tree is left for Git to refuse, since it says why.
- */
-export function renderChangesFooter(draft: CommitDraft, amend: boolean): string {
-  return (
-    `<div class="changesFooter">` +
-    `<input id="changesTitle" type="text" spellcheck="true" autocomplete="off"` +
-    ` placeholder="${escapeHtml(l10n.changesTitlePlaceholder)}" value="${escapeHtml(draft.title)}">` +
-    `<textarea id="changesBody" rows="3" spellcheck="true"` +
-    ` placeholder="${escapeHtml(l10n.changesBodyPlaceholder)}">${escapeHtml(draft.body)}</textarea>` +
-    `<div class="changesFooterRow">` +
-    `<label class="changesAmend"><input id="changesAmend" type="checkbox"` +
-    `${amend ? " checked" : ""}> ${escapeHtml(l10n.changesAmend)}</label>` +
-    `<button id="changesCommitBtn" class="roundedBtn"${draft.title.trim() === "" ? " disabled" : ""}>` +
-    `${escapeHtml(l10n.changesCommit)}</button>` +
-    `</div></div>`
-  );
-}
 
 /**
- * Wires a rendered footer to its owner's draft. Typing keeps the draft and the
+ * Wires the commit form in the details area to its owner's draft. Typing keeps the draft and the
  * button in step; Ctrl+Enter commits; ticking amend asks for the last commit's
  * message, which `fillDraft` later puts into the fields while they are empty.
  */
