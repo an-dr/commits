@@ -14,6 +14,27 @@ export function readSelectionGesture(event: MouseEvent): SelectionGesture {
 }
 
 /**
+ * Picks the next visible row key when stepping Up (-1) or Down (+1) through the
+ * graph. Starts at the first visible row when nothing active is visible, and
+ * clamps at the top and bottom bounds.
+ */
+export function stepVisibleRow(
+  visibleKeys: readonly string[],
+  activeKey: string | null,
+  delta: -1 | 1
+): string | null {
+  if (visibleKeys.length === 0) {
+    return null;
+  }
+  const current = activeKey === null ? -1 : visibleKeys.indexOf(activeKey);
+  if (current < 0) {
+    return visibleKeys[0];
+  }
+  const next = Math.max(0, Math.min(visibleKeys.length - 1, current + delta));
+  return visibleKeys[next];
+}
+
+/**
  * Which commits the user has picked out of the table.
  *
  * Held apart from the view so the rules stay testable without a DOM: the table
@@ -39,6 +60,11 @@ export class CommitSelection {
   public clear() {
     this.selected.clear();
     this.lastIndex = -1;
+  }
+
+  /** Index of the last commit touched by a selection gesture, or -1 if none. */
+  public getAnchorHash(hashes: readonly string[]): string | null {
+    return this.lastIndex >= 0 ? (hashes[this.lastIndex] ?? null) : null;
   }
 
   /**
@@ -92,4 +118,61 @@ export class CommitSelection {
     }
     return first > second ? { from: picked[0], to: picked[1] } : { from: picked[1], to: picked[0] };
   }
+}
+
+/** The commit fields stepping along history needs. */
+export interface HistoryNode {
+  hash: string;
+  parentHashes: readonly string[];
+}
+
+/**
+ * Picks the commit one step along history from `activeHash`: its first parent
+ * for "parent", or one of its children for "child". Among several children it
+ * prefers the one on the checked-out branch's history (an ancestor of `head`,
+ * or `head` itself), and otherwise the earliest, which sits lowest in the
+ * newest-first `commits` list. Returns null at either end of the loaded history.
+ */
+export function stepHistory(
+  commits: readonly HistoryNode[],
+  activeHash: string,
+  head: string | null,
+  direction: "parent" | "child"
+): string | null {
+  const index = new Map(commits.map((commit, i) => [commit.hash, i]));
+  const active = index.get(activeHash);
+  if (active === undefined) {
+    return null;
+  }
+  if (direction === "parent") {
+    const parent = commits[active].parentHashes[0];
+    return parent !== undefined && index.has(parent) ? parent : null;
+  }
+  const children = commits
+    .slice(0, active)
+    .filter((commit) => commit.parentHashes.includes(activeHash))
+    .map((commit) => commit.hash);
+  if (children.length === 0) {
+    return null;
+  }
+  const onHead = head === null ? undefined : children.find((hash) => onFirstParentLine(commits, index, head, hash));
+  return onHead ?? children[children.length - 1];
+}
+
+/** Whether `hash` lies on the first-parent line that starts at `from`. */
+function onFirstParentLine(
+  commits: readonly HistoryNode[],
+  index: ReadonlyMap<string, number>,
+  from: string,
+  hash: string
+): boolean {
+  let at: string | undefined = from;
+  while (at !== undefined) {
+    if (at === hash) {
+      return true;
+    }
+    const i = index.get(at);
+    at = i === undefined ? undefined : commits[i].parentHashes[0];
+  }
+  return false;
 }
