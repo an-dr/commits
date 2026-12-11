@@ -20,7 +20,7 @@ beforeAll(() => {
 const sub = (path: string, state: SubmoduleView["state"]): SubmoduleView => ({ path, state });
 
 describe("pending", () => {
-  it("keeps only the submodules that are not at the recorded commit", () => {
+  it("keeps only uninitialized and conflicted submodules, ignoring out-of-date ones", () => {
     expect(
       pending([
         sub("a", "upToDate"),
@@ -28,7 +28,7 @@ describe("pending", () => {
         sub("c", "outOfDate"),
         sub("d", "conflicted")
       ])
-    ).toEqual([sub("b", "uninitialized"), sub("c", "outOfDate"), sub("d", "conflicted")]);
+    ).toEqual([sub("b", "uninitialized"), sub("d", "conflicted")]);
   });
 });
 

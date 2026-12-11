@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { GitWorkingTreeChange } from "@an-dr/commits-core-protocol/models";
-import { renderChangesPanel } from "./changesPanelRender";
+import { renderChangesCard, renderChangesPanel, renderFilesCard } from "./changesPanelRender";
 
 /** Answers every string lookup with its own key, so a test can assert on it. */
 const l10nStub = new Proxy({}, { get: (_target, key) => String(key) });
@@ -116,5 +116,45 @@ describe("renderChangesPanel", () => {
     expect(staged).not.toContain('data-action="discard"');
     expect(unstaged).toContain('data-action="stage"');
     expect(unstaged).toContain('data-action="discard"');
+  });
+
+  it("wraps changes in a card with a unique-file count badge", () => {
+    const card = renderChangesCard(
+      [change("src/a.ts", { staged: true }), change("src/a.ts", { staged: false }), change("src/b.ts")],
+      null
+    );
+    expect(card).toContain('class="ncdChangesCard"');
+    expect(card).toContain(">ncdChanges<");
+    expect(card).toContain('<span class="ncdChangesCount">2</span>');
+
+    const clean = renderChangesCard([], null);
+    expect(clean).not.toContain("ncdChangesCount");
+  });
+
+  it("heads the card with the line totals of every change", () => {
+    const card = renderChangesCard([change("a.ts"), change("b.ts")], null);
+    expect(card).toContain('<span class="ncdChangesTotals">');
+  });
+
+  it("lists files flat with their folder when asked for a list", () => {
+    const card = renderChangesCard([change("src/deep/a.ts"), change("b.ts")], null, new Set(), "list");
+    expect(card).toContain('class="gitFolderContents fileList"');
+    expect(card).toContain('<span class="fileListFolder">src&#x2F;deep</span>');
+    expect(card).not.toContain('class="gitFolder"');
+  });
+
+  it("offers the other layout in the header only when a layout is given", () => {
+    expect(renderChangesCard([change("a.ts")], null, new Set(), "tree")).toContain('data-layout="list"');
+    expect(renderChangesCard([change("a.ts")], null, new Set(), "list")).toContain('data-layout="tree"');
+    expect(renderChangesCard([change("a.ts")], null)).not.toContain("ncdLayoutSwitch");
+  });
+
+  it("names the card and leaves out the totals when it has none to show", () => {
+    const files = renderFilesCard("Files", 2, { additions: 5, deletions: 3 }, "");
+    expect(files).toContain("<span>Files</span>");
+    expect(files).toContain(">+5<");
+    expect(files).toContain(">&minus;3<");
+    expect(renderFilesCard("Files", 2, null, "")).not.toContain("ncdChangesTotals");
+    expect(renderFilesCard("Files", 0, { additions: 0, deletions: 0 }, "")).not.toContain("ncdChangesTotals");
   });
 });

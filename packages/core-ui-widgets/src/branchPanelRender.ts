@@ -146,7 +146,10 @@ function renderItem(
     classes.push("currentBranch");
   }
   const tracking = trackingLabel(option, upstreams);
-  return `<div class="${classes.join(" ")}" data-value="${escapeHtml(option.value)}" title="${escapeHtml(itemTitle(option))}" style="padding-left:${4 + indent * 14}px">
+  // The tooltip names the upstream too, since the panel hides the label
+  // when the row is too narrow to show it whole.
+  const title = itemTitle(option) + (tracking === "" ? "" : ` ${tracking}`);
+  return `<div class="${classes.join(" ")}" data-value="${escapeHtml(option.value)}" title="${escapeHtml(title)}" style="padding-left:${4 + indent * 14}px">
     ${renderCheck(option.selected)}
     ${option.current ? '<span class="branchPanelCurrentMarker">▶</span>' : ""}
     <span class="branchPanelItemName">${escapeHtml(name)}</span>
@@ -223,9 +226,10 @@ function renderSection(
   const defaultMarker = isDefaultRemote
     ? `<span class="branchPanelDefaultRemote" title="${escapeHtml(l10n.defaultRemoteTooltip)}">${escapeHtml(l10n.defaultRemoteMarker)}</span>`
     : "";
-  // The name and its count are one unbreakable unit; only the detail beside
-  // them gives way when the sidebar is narrow.
-  const name = `<span class="branchPanelSectionName">${escapeHtml(label)}${defaultMarker} (${options.length})</span>`;
+  // The name is one unbreakable unit; only the detail beside it gives way when
+  // the sidebar is narrow. It carries no count: how many branches or tags a
+  // repository has is not something anyone acts on.
+  const name = `<span class="branchPanelSectionName">${escapeHtml(label)}${defaultMarker}</span>`;
   // The header folds through the same mechanism as the folders beneath it: the
   // section key can never collide with a folder path, because every folder path
   // is already prefixed with it.
@@ -233,9 +237,13 @@ function renderSection(
   const header =
     `<div class="branchPanelSectionHeader branchPanelFolder" data-folder="${escapeHtml(sectionKey)}">` +
     `<span class="branchPanelTwisty">${collapsed ? toolbarIcons.chevronRight : toolbarIcons.chevronDown}</span>${name}${url}</div>`;
-  return collapsed
-    ? header
-    : header + renderTree(tree, 1, model.collapsedFolders, model.remoteInfo.upstreams);
+  // Each section is a card, like the files panel's, so both sidebars read alike.
+  return (
+    `<div class="branchPanelCard">` +
+    header +
+    (collapsed ? "" : renderTree(tree, 1, model.collapsedFolders, model.remoteInfo.upstreams)) +
+    `</div>`
+  );
 }
 
 /**
@@ -309,9 +317,9 @@ export function renderBranchPanel(model: BranchPanelRenderModel): string {
         )
       : "";
 
+  const top = head + (showAll ? renderItem(showAll, showAll.name, 0) : "");
   return (
-    head +
-      (showAll ? renderItem(showAll, showAll.name, 0) : "") +
+    (top === "" ? "" : `<div class="branchPanelCard">${top}</div>`) +
       renderSection(l10n.branchPanelLocalBranches, "local", locals, model) +
       renderRemoteSections(remotes, model) +
       renderSection(l10n.branchPanelTags, "tags", tags, model) ||

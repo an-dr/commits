@@ -1,5 +1,5 @@
 import type { GitWorkingTreeChange } from "@an-dr/commits-core-protocol/models";
-import { buildFileTree, renderFileTree } from "./fileTree";
+import { buildFileTree, type FileLayout, renderFileList, renderFileTree, renderLeafFolder } from "./fileTree";
 import { resolveFileIcon } from "./utils/fileIcons";
 import { escapeHtml } from "./utils/html";
 import { svgIcons, toolbarIcons } from "./utils/icons";
@@ -10,7 +10,7 @@ import { svgIcons, toolbarIcons } from "./utils/icons";
  * is specific to the working tree: which side of the index it is on, its
  * status, its counts, and the actions that move it.
  */
-function renderRow(change: GitWorkingTreeChange, name: string): string {
+function renderRow(change: GitWorkingTreeChange, name: string, folder?: string): string {
   const renamedFrom =
     change.oldPath === undefined ? "" : ` ${ARROW} ${escapeHtml(change.oldPath)}`;
   return (
@@ -19,7 +19,7 @@ function renderRow(change: GitWorkingTreeChange, name: string): string {
     ` data-staged="${change.staged}" data-status="${change.status}"` +
     ` title="${escapeHtml(change.path)}${renamedFrom}">` +
     `<span class="changesFileIcon">${resolveFileIcon(viewState.fileIcons, name) ?? svgIcons.file}</span>` +
-    `<span class="changesFileName ${change.status}">${escapeHtml(name)}</span>` +
+    `<span class="changesFileName ${change.status}">${escapeHtml(name)}${renderLeafFolder(folder)}</span>` +
     `<span class="changesFileStaged" title="${escapeHtml(
       change.staged ? l10n.changesStagedSection : l10n.changesUnstagedSection
     )}"></span>` +
@@ -57,7 +57,7 @@ function renderCounts(change: GitWorkingTreeChange): string {
   return (
     `<span class="changesFileCounts">` +
     `<span class="changesFileAdd">+${change.additions}</span>` +
-    `<span class="changesFileDel">-${change.deletions}</span></span>`
+    `<span class="changesFileDel">&minus;${change.deletions}</span></span>`
   );
 }
 
@@ -187,6 +187,75 @@ export function wireChangesFooter(handlers: {
 }
 
 /**
+ * The file card both states of the files panel share: a header naming the list,
+ * its file count and its line totals, over the scrollable list itself. The
+ * working tree calls it Changes and a revision calls it Files, so selecting a
+ * commit changes what the card holds, not how it looks.
+ */
+export function renderFilesCard(
+  label: string,
+  count: number,
+  totals: { additions: number; deletions: number } | null,
+  listHtml: string,
+  layout?: FileLayout
+): string {
+  return (
+    `<div class="ncdChangesCard">` +
+    `<div class="ncdChangesHead"><span>${escapeHtml(label)}</span>` +
+    (count === 0 ? "" : `<span class="ncdChangesCount">${count}</span>`) +
+    (totals === null || count === 0
+      ? ""
+      : `<span class="ncdChangesTotals"><span class="changesFileAdd">+${totals.additions}</span>` +
+        `<span class="changesFileDel">&minus;${totals.deletions}</span></span>`) +
+    (layout === undefined ? "" : renderLayoutSwitch(layout)) +
+    `</div>` +
+    `<div class="ncdChangesList">${listHtml}</div>` +
+    `</div>`
+  );
+}
+
+/**
+ * The header's switch between a tree and a flat list. It shows the layout a
+ * click would switch to, as a toolbar toggle does, and says so in its title.
+ */
+function renderLayoutSwitch(layout: FileLayout): string {
+  const next = layout === "tree" ? "list" : "tree";
+  const title = next === "list" ? l10n.filesViewAsList : l10n.filesViewAsTree;
+  return (
+    `<button class="ncdLayoutSwitch" data-layout="${next}" title="${escapeHtml(title)}"` +
+    ` aria-label="${escapeHtml(title)}">` +
+    (next === "list" ? toolbarIcons.listView : toolbarIcons.treeView) +
+    `</button>`
+  );
+}
+
+/**
+ * The working-tree change list in the shared file card. A layout adds the
+ * tree/list switch to the header; a host that passes none gets a tree and no
+ * switch.
+ */
+export function renderChangesCard(
+  changes: readonly GitWorkingTreeChange[],
+  error: string | null,
+  closedFolders: ReadonlySet<string> = new Set(),
+  layout?: FileLayout
+): string {
+  const count = new Set(changes.map((change) => change.path)).size;
+  const totals = { additions: 0, deletions: 0 };
+  for (const change of changes) {
+    totals.additions += change.additions ?? 0;
+    totals.deletions += change.deletions ?? 0;
+  }
+  return renderFilesCard(
+    l10n.ncdChanges,
+    count,
+    error === null ? totals : null,
+    renderChangesPanel(changes, error, closedFolders, layout ?? "tree"),
+    layout
+  );
+}
+
+/**
  * Builds the working-tree body as one folder tree covering every change, staged
  * and unstaged alike, each row saying which side of the index it is on. It is
  * the same tree a commit's file list renders, so a path sits in the same place
@@ -195,7 +264,8 @@ export function wireChangesFooter(handlers: {
 export function renderChangesPanel(
   changes: readonly GitWorkingTreeChange[],
   error: string | null,
-  closedFolders: ReadonlySet<string> = new Set()
+  closedFolders: ReadonlySet<string> = new Set(),
+  layout: FileLayout = "tree"
 ): string {
   if (error !== null) {
     return `<div class="changesMessage">${escapeHtml(error)}</div>`;
@@ -207,6 +277,12 @@ export function renderChangesPanel(
   // path: Git reports the index side and the worktree side separately, and both
   // are actionable. The tree keys leaves by name, so the side is folded into the
   // key to keep them apart; the row takes its name from the change instead.
+  if (layout === "list") {
+    return renderFileList(
+      changes.map((change) => change.path),
+      (index, name, folder) => renderRow(changes[index], name, folder)
+    );
+  }
   const tree = buildFileTree(changes.map((change) => `${change.path}\u0000${change.staged}`));
   applyClosedFolders(tree, closedFolders);
   return renderFileTree(tree, (index) => renderRow(changes[index], baseName(changes[index].path)));

@@ -89,10 +89,14 @@ export interface LocalizedStrings {
   readonly ncdCommitter: string;
   readonly ncdRefs: string;
   readonly ncdChanges: string;
+  readonly ncdFilesHeading: string;
+  readonly filesViewAsList: string;
+  readonly filesViewAsTree: string;
   readonly ncdCopy: string;
   readonly ncdCopyAsText: string;
   readonly ncdClose: string;
   readonly ncdNodeHint: string;
+  readonly graphNodeOpenChanges: string;
   readonly ncdShowBody: string;
   readonly ncdHideBody: string;
   readonly ncdAuthorThisCommit: string;

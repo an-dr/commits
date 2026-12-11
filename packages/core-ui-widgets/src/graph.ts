@@ -285,11 +285,9 @@ class Vertex {
       (this.y * config.grid.y + config.grid.offsetY).toString()
     );
     circle.setAttribute("r", "4");
-    // A click on the circle opens the commit's details window.
+    // A click on the circle opens the commit's details window; the view shows
+    // a hint for it on hover, so the circle carries no native title of its own.
     circle.dataset.id = this.y.toString();
-    const hint = document.createElementNS("http://www.w3.org/2000/svg", "title");
-    hint.textContent = l10n.ncdNodeHint;
-    circle.appendChild(hint);
     if (this.isCurrent) {
       circle.setAttribute("class", "current");
       circle.setAttribute("stroke", colour);

@@ -41,7 +41,7 @@ describe("renderBranchPanel", () => {
     expect(html).not.toContain("branchPanelHeadRow");
   });
 
-  it("counts local branches under one header", () => {
+  it("puts local branches under one header with no count", () => {
     const html = render({
       options: [
         { name: "main", value: "main", selected: false, current: true },
@@ -50,7 +50,19 @@ describe("renderBranchPanel", () => {
       ],
     });
 
-    expect(html).toContain("Local Branches (3)");
+    expect(html).toContain('<span class="branchPanelSectionName">Local Branches</span>');
+    expect(html).not.toContain("(3)");
+  });
+
+  it("wraps each section in a card of its own", () => {
+    const html = render({
+      options: [
+        { name: "main", value: "main", selected: false, current: true },
+        { name: "v1.0", value: "tags/v1.0", selected: false, current: false },
+      ],
+    });
+
+    expect(html.match(/class="branchPanelCard"/g)?.length).toBe(2);
   });
 
   it("gives each remote its own section named after the remote", () => {
@@ -63,8 +75,8 @@ describe("renderBranchPanel", () => {
       ],
     });
 
-    expect(html).toContain("origin (2)");
-    expect(html).toContain("upstream (1)");
+    expect(html).toContain('<span class="branchPanelSectionName">origin</span>');
+    expect(html).toContain('<span class="branchPanelSectionName">upstream</span>');
     // The remote name lives in the header, so its refs are not repeated under
     // it, but the row still reports the whole ref it stands for.
     expect(html).not.toContain(">origin/<");
@@ -125,6 +137,8 @@ describe("renderBranchPanel", () => {
 
     expect(html).toContain("= origin<");
     expect(html).toContain("= origin&#x2F;other<");
+    // The panel may hide a label that does not fit, so the tooltip carries it.
+    expect(html).toContain('title="main = origin"');
     expect(html.match(/branchPanelTracking/g)).toHaveLength(2);
   });
 
@@ -134,10 +148,9 @@ describe("renderBranchPanel", () => {
       remoteInfo: { upstreams: {}, remotes: { origin: "https://github.com/an-dr/commits" }, defaultRemote: null },
     });
 
-    expect(html).toContain("origin (1)");
+    expect(html).toContain('<span class="branchPanelSectionName">origin</span>');
     expect(html).toContain("https:&#x2F;&#x2F;github.com&#x2F;an-dr&#x2F;commits");
-    // The name and count stay together; only the URL beside them may shrink.
-    expect(html).toContain('<span class="branchPanelSectionName">origin (1)</span>');
+    // The name stays whole in its own span; only the URL beside it may shrink.
   });
 
   it("marks the section header of the default push remote", () => {
@@ -149,14 +162,14 @@ describe("renderBranchPanel", () => {
       remoteInfo: { upstreams: {}, remotes: {}, defaultRemote: "upstream" },
     });
 
-    expect(html).toContain('<span class="branchPanelSectionName">origin (1)</span>');
+    expect(html).toContain('<span class="branchPanelSectionName">origin</span>');
     expect(html).toContain('<span class="branchPanelSectionName">upstream<span class="branchPanelDefaultRemote"');
   });
 
   it("renders without tracking data, which is what a host that sends none gets", () => {
     const html = render({ options: [{ name: "main", value: "main", selected: false, current: true }] });
 
-    expect(html).toContain("Local Branches (1)");
+    expect(html).toContain('<span class="branchPanelSectionName">Local Branches</span>');
     expect(html).not.toContain("branchPanelTracking");
   });
 
@@ -186,7 +199,7 @@ describe("foldable sections", () => {
   it("lists tags in their own section", () => {
     const html = render(withTags);
 
-    expect(html).toContain("Tags (1)");
+    expect(html).toContain('<span class="branchPanelSectionName">Tags</span>');
     expect(html).toContain(">v1.0.0<");
   });
 
@@ -194,7 +207,7 @@ describe("foldable sections", () => {
     const html = render({ ...withTags, collapsedFolders: new Set(["tags"]) });
 
     expect(html).toContain('data-folder="tags"');
-    expect(html).toContain("Tags (1)");
+    expect(html).toContain('<span class="branchPanelSectionName">Tags</span>');
     expect(html).not.toContain(">v1.0.0<");
     // Folding one section leaves the others alone.
     expect(html).toContain(">main<");

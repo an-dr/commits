@@ -4,6 +4,22 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- The Up and Down arrow keys step through the visible rows in the commit graph, including Uncommitted Changes.
+- The Left and Right arrow keys step to a commit's first parent and to its child, preferring the checked-out branch and otherwise the earliest child.
+- Hovering a commit's circle in the graph grows it smoothly and, after a short pause, shows a hint with the commit's title, author, short hash, and date, and what a click does.
+- A root justfile gives grouped `just` recipes: `just install` builds and installs the app, `just run` builds and starts it, and `just verify` runs every check.
+
+### Changed
+
+- The submodule banner appears only for uninitialized or conflicted submodules, leaving submodules checked out at another commit to the repository dropdown badge.
+- Clicking a parent commit in the Commit Details window selects that commit in the graph while keeping the window open on the parent's details.
+- The files panel shows the same two cards for uncommitted changes and for a commit: a file card headed by its file count and line totals, with `+1 −1 M` rows, and a details card that starts with the author line. A switch in the file card's header shows the files as a tree or a flat list and is remembered, and the count badge takes the graph's first branch colour.
+- The branch panel is made of the same cards: the filter field, then local branches, each remote, and tags, each in a card whose header no longer shows a count. Both side panels keep their buttons on a strip above the cards: add-remote on the left, close on the right.
+- Folders, branch sections, and a commit's body fold with a short animation; menus, dialogs, and the commit window grow in from where they open; and the side panels slide in from their edge. All of it is skipped when the system asks for reduced motion.
+- Narrow panels compact the commit details and commit composer headers without clipping or overlapping text, and disabled buttons inherit theme text contrast on dark backgrounds.
+
 ## [1.14.0] - 2026-12-10
 
 ### Added

@@ -32,6 +32,10 @@ export const toolbarIcons = {
    */
   chevronRight: toolbarIcon('<path d="M6 3.5 10.5 8 6 12.5"/>'),
   chevronDown: toolbarIcon('<path d="M3.5 6 8 10.5 12.5 6"/>'),
+  /** Indented rows: show files nested in their folders. */
+  treeView: toolbarIcon('<path d="M3 4h7"/><path d="M6 8h7"/><path d="M6 12h7"/><path d="M3.5 4v8h2"/><path d="M3.5 8h2"/>'),
+  /** Flush rows: show files as one flat list of paths. */
+  listView: toolbarIcon('<path d="M6 4h7"/><path d="M6 8h7"/><path d="M6 12h7"/><path d="M3 4h.1M3 8h.1M3 12h.1"/>'),
   /** Box with an arrow leaving it: hand what is open to another program. */
   externalLink: toolbarIcon(
     '<path d="M13 9.5v3a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 2 12.5v-8A1.5 1.5 0 0 1 3.5 3h3"/><path d="M9.5 2.5H14v4.5"/><path d="M7 9 13.5 2.5"/>'
