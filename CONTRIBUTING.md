@@ -68,6 +68,18 @@ The `dist` commands call the repository's [Rust task runner](xtask/README.md). P
 
 The first native build compiles the bones engine and can take a while. Windows ARM64 builds bootstrap a repository-local `wizer` on the first run. For a partial rebuild, use `npm run dist:web`, `npm run dist:wasm`, or `npm run dist:host` according to the part you changed.
 
+### Shortcuts with just
+
+If [just](https://github.com/casey/just) is installed, the root [`justfile`](justfile) wraps the commands above. Run `just` to list every recipe. A first build from a fresh clone is:
+
+```sh
+just setup    # npm install
+just doctor   # check the build tools
+just install  # build dist/app and install it to ~/.commits/app
+```
+
+`just run` builds and starts the app without installing it, `just dist web` rebuilds one part, and `just verify` runs the full build and every test. Each recipe only calls the npm script or `cargo xtask` command of the same purpose, so just is optional. `just install` runs the install script, which needs PowerShell 7 (`pwsh`) on Linux.
+
 ## Understand the repository
 
 | Area | What belongs there |
