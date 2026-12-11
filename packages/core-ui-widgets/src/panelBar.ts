@@ -1,11 +1,12 @@
-import { svgIcons } from "./utils/icons";
+import { toolbarIcons } from "./utils/icons";
 
 /**
  * The button bar every side panel wears along its top edge.
  *
  * Both sidebars build their bar through here so a button added for one appears
- * the same in the other. The close button keeps the right edge whatever else
- * arrives; other actions fill in to its left, in the order they are added.
+ * the same in the other. The bar sits above the panel's cards, apart from
+ * them: actions start at the left edge in the order they are added, and the
+ * close button keeps the right edge whatever else arrives.
  */
 export class PanelBar {
   private readonly bar: HTMLElement;
@@ -35,7 +36,10 @@ export class PanelBar {
 
   /** The close button: hides the panel it belongs to, and holds the right edge. */
   public addCloseButton(onClose: () => void): HTMLElement {
-    this.closeBtn = this.addButton(svgIcons.close, l10n.panelClose, onClose);
+    // The stroked cross, like the bar's other glyphs, so it takes the theme's
+    // text colour rather than drawing black on a dark theme.
+    this.closeBtn = this.addButton(toolbarIcons.cross, l10n.panelClose, onClose);
+    this.closeBtn.classList.add("panelBarClose");
     return this.closeBtn;
   }
 }

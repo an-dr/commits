@@ -71,10 +71,10 @@ body.unableToLoad {
 }
 
 /* Panel button bar: the strip of actions every side panel wears along its top
-   edge. Buttons are laid out from the right, where the close button sits. */
+   edge, above its cards. Actions start at the left; close keeps the right. */
 .panelBar {
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
   align-items: center;
   gap: 2px;
   box-sizing: border-box;
@@ -90,6 +90,9 @@ body.unableToLoad {
   width: 12px;
   height: 12px;
 }
+.panelBar .panelBarClose {
+  margin-left: auto;
+}
 
 /* Branch panel */
 #branchPanelSidebar {
@@ -98,13 +101,21 @@ body.unableToLoad {
   bottom: var(--full-diff-height, 0px);
   left: 0;
   z-index: 10;
-  overflow: auto;
+  /* Vertical only: each card clips its own long names, so nothing needs a
+     sideways scroll, and the strip behind the sticky filter card reaches the
+     sidebar's edges without counting as overflow. */
+  overflow-x: hidden;
+  overflow-y: auto;
   box-sizing: border-box;
   width: var(--branch-panel-width, 220px);
   border-right: 1px solid rgba(128, 128, 128, 0.5);
   background: var(--vscode-sideBar-background, var(--vscode-editor-background));
 }
+#branchPanelSidebar {
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), visibility 200ms;
+}
 body.branchPanelHidden #branchPanelSidebar {
+  transform: translateX(-100%);
   visibility: hidden;
 }
 #branchPanelResizeHandle {
@@ -116,11 +127,48 @@ body.branchPanelHidden #branchPanelSidebar {
   cursor: col-resize;
 }
 /* The sidebar is its own scroller, so the bar sticks rather than being pinned:
-   the branch list, filter included, scrolls beneath it. */
+   the cards scroll beneath it. */
 #branchPanelSidebar > .panelBar {
   position: sticky;
   top: 0;
   z-index: 1;
+}
+.branchPanelCard {
+  margin: 0 4px 6px;
+  padding-bottom: 2px;
+  overflow: hidden;
+  border: 1px solid var(--vscode-input-border, rgba(128, 128, 128, 0.45));
+  border-radius: 6px;
+  background: var(--vscode-input-background);
+}
+.branchPanelCard > .branchPanelSectionHeader {
+  align-items: center;
+  height: 26px;
+  margin-bottom: 2px;
+  padding: 0 7px 0 3px;
+  box-sizing: border-box;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+  background: rgba(128, 128, 128, 0.07);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.branchPanelCard > .branchPanelSectionHeader .branchPanelRemoteUrl,
+.branchPanelCard > .branchPanelSectionHeader .branchPanelDefaultRemote {
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* A folded section is its header alone: no rule or spacing below it, so the
+   card closes on the header like a pill. */
+.branchPanelCard:has(> .branchPanelSectionHeader:only-child) {
+  padding-bottom: 0;
+}
+.branchPanelCard > .branchPanelSectionHeader:only-child {
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+.branchPanelCard > .branchPanelItem:first-child {
+  margin-top: 2px;
 }
 
 .branchPanelSectionHeader {
@@ -139,15 +187,22 @@ body.branchPanelHidden #branchPanelSidebar {
 .branchPanelSectionHeader .branchPanelTwisty {
   margin-right: 2px;
 }
+/* The filter is a card of its own, the first under the bar. */
 .branchPanelFilterInput {
-  width: calc(100% - 12px);
-  margin: 6px;
-  padding: 4px 6px;
+  display: block;
+  width: calc(100% - 8px);
+  height: 30px;
+  margin: 0 4px 6px;
+  padding: 0 8px;
   box-sizing: border-box;
-  border: 1px solid var(--vscode-input-border, rgba(128, 128, 128, 0.5));
-  border-radius: var(--input-radius);
+  border: 1px solid var(--vscode-input-border, rgba(128, 128, 128, 0.45));
+  border-radius: 6px;
+  outline: none;
   background: var(--vscode-input-background);
   color: var(--vscode-input-foreground);
+}
+.branchPanelFilterInput:focus {
+  border-color: var(--vscode-focusBorder);
 }
 .branchPanelItem,
 .branchPanelFolder {
@@ -217,8 +272,12 @@ body.branchPanelHidden #branchPanelSidebar {
   margin-left: 6px;
   flex: 0 1 auto;
   overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
   opacity: 0.6;
+}
+/* Set by the panel when the label would be cut; the row's tooltip names it. */
+.branchPanelTracking.hidden {
+  display: none;
 }
 .branchPanelSectionName {
   flex: 0 0 auto;
@@ -698,7 +757,12 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) {
   border-left: 1px solid rgba(128, 128, 128, 0.5);
   z-index: 1;
 }
-/* Kept in the layout rather than display:none so its width survives a hide. */
+/* Kept in the layout rather than display:none so its width survives a hide.
+   It slides out to the right edge it came from; visibility follows at the end,
+   so the slide is seen before the panel leaves the tab order. */
+#filesPanel {
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), visibility 200ms;
+}
 body.filesPanelHidden #filesPanel {
   transform: translateX(100%);
   visibility: hidden;
@@ -728,6 +792,11 @@ body.filesPanelHidden #filesPanel {
   font-size: 12px;
   overflow: hidden;
 }
+/* Every details area is a framed card like the file card above it, so it
+   sits as close to the panel sides as that card does. */
+#filesPanelFooter:has(> .ncdDock) {
+  padding: 6px 4px 4px;
+}
 /* Starts below the button bar; the footer height is inset inline by the panel. */
 #filesPanelContent {
   position: absolute;
@@ -737,6 +806,12 @@ body.filesPanelHidden #filesPanel {
   right: 0;
   overflow: auto;
   padding: 4px 8px;
+}
+#filesPanelContent:has(> .ncdChangesCard) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0 4px;
 }
 #filesPanelPlaceholder,
 .filesPanelPlaceholder {
@@ -893,6 +968,7 @@ svg.fileIcon {
   display: flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
   min-height: 22px;
   padding: 0 8px;
   white-space: nowrap;
@@ -900,6 +976,9 @@ svg.fileIcon {
 }
 .changesFile:hover {
   background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.12));
+}
+.changesFileIcon {
+  flex: 0 0 auto;
 }
 .changesFileIcon svg {
   width: 13px;
@@ -909,7 +988,10 @@ svg.fileIcon {
   display: block;
 }
 .changesFileName {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .changesFileName.A {
   color: var(--vscode-gitDecoration-addedResourceForeground);
@@ -962,15 +1044,25 @@ svg.fileIcon {
 }
 /* Actions appear on the row under the pointer, as a source-control list does,
    so a still list stays readable. */
+/* Hidden actions take no room, so a still row gives its width to the name;
+   under the pointer they take the place of the counts and status letter. */
 .changesFileActions {
-  display: flex;
+  display: none;
   flex: 0 0 auto;
   gap: 2px;
-  visibility: hidden;
 }
 .changesFile:hover .changesFileActions,
 .changesFileActions:focus-within {
-  visibility: visible;
+  display: flex;
+}
+.changesFile:hover .changesFileCounts,
+.changesFile:hover .changesFileStatus,
+.changesFile:focus-within .changesFileCounts,
+.changesFile:focus-within .changesFileStatus {
+  display: none;
+}
+.changesFile:hover .changesFileActions {
+  margin-left: auto;
 }
 .changesFileBtn {
   display: flex;
@@ -1025,8 +1117,23 @@ svg.fileIcon {
   outline: none;
   border-color: var(--vscode-focusBorder);
 }
+#changesCommitBtn {
+  padding: 4px 12px;
+  border-radius: 5px;
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  border-color: transparent;
+  font-size: 12px;
+  font-weight: 600;
+}
+#changesCommitBtn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
 #changesCommitBtn:disabled {
-  opacity: 0.5;
+  background: rgba(128, 128, 128, 0.18);
+  color: inherit;
+  border-color: rgba(128, 128, 128, 0.35);
+  opacity: 0.65;
   cursor: default;
 }
 .changesFooterRow {
@@ -1089,15 +1196,29 @@ svg.fileIcon {
 .gitFile.gitDiffPossible {
   cursor: pointer;
 }
-.gitFileAddDel,
-.gitFileRename {
+.gitFileAddDel {
   flex: 0 0 auto;
-  color: var(--vscode-editor-foreground);
   margin-left: 8px;
+  font-size: 11px;
 }
 .gitFileAdditions,
 .gitFileDeletions {
-  padding: 0 3px;
+  cursor: help;
+}
+.gitFileDeletions {
+  margin-left: 4px;
+}
+/* The status letter closes the row, as it does on a working-tree row. */
+.gitFileStatus {
+  flex: 0 0 14px;
+  margin-left: 4px;
+  color: var(--vscode-editor-foreground);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+.gitFileStatus[title] {
   cursor: help;
 }
 .gitFileAdditions {
@@ -1105,9 +1226,6 @@ svg.fileIcon {
 }
 .gitFileDeletions {
   color: var(--vscode-gitDecoration-deletedResourceForeground);
-}
-.gitFileRename {
-  cursor: help;
 }
 
 /* Centered on the row rather than nudged down from the top, so it scales
@@ -1630,6 +1748,8 @@ tr.filterHidden {
 }
 #contextMenu.active {
   display: block;
+  transform-origin: top left;
+  animation: motionPopIn 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 #contextMenu li {
   cursor: default;
@@ -1727,6 +1847,7 @@ tr.filterHidden {
 }
 #dialogBacking.active {
   display: block;
+  animation: motionFadeIn 150ms ease-out;
   position: fixed;
   left: 0;
   right: 0;
@@ -1772,9 +1893,16 @@ tr.filterHidden {
   display: block;
   background-color: rgba(128, 128, 128, 0.1);
   border: 1px solid rgba(128, 128, 128, 0.5);
+  color: inherit;
+  font: inherit;
   font-size: 13px;
   text-align: center;
   cursor: pointer;
+}
+.roundedBtn:disabled {
+  color: inherit;
+  opacity: 0.55;
+  cursor: default;
 }
 .roundedBtn:hover {
   background-color: rgba(128, 128, 128, 0.2);
@@ -1796,24 +1924,59 @@ tr.filterHidden {
    selection, and the details window centred over the app. It uses the panel's
    own colours, so every theme carries it unchanged. */
 .ncdDock {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 8px 6px 6px;
-  border-top: 1px solid rgba(128, 128, 128, 0.35);
+  gap: 6px;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--vscode-input-border, rgba(128, 128, 128, 0.45));
+  border-radius: 6px;
+  background: var(--vscode-input-background);
   font-size: 12px;
   max-height: 40vh;
+  overflow: hidden;
+}
+/* One commit's card: the author line, then the title, the body, and the
+   parent bar, each a band across the card as the composer's fields are. */
+.ncdCommitDock {
+  gap: 0;
+  padding: 0;
+}
+.ncdCommitDock > .ncdMeta {
+  padding: 8px;
+}
+.ncdCommitDock > .ncdTitleLine {
+  padding: 6px 8px;
+  border-top: 1px solid rgba(128, 128, 128, 0.3);
+}
+.ncdCommitDock > .ncdRefs {
+  padding: 0 8px 6px;
 }
 .ncdMeta {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
+}
+.ncdMetaEnd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+.ncdHashDate {
+  display: none;
+  font-size: 10.5px;
+  opacity: 0.7;
+  white-space: nowrap;
 }
 .ncdRow {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 .ncdSpread {
   justify-content: space-between;
@@ -1859,10 +2022,21 @@ tr.filterHidden {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.ncdWho > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .ncdWho span,
 .ncdMuted {
   opacity: 0.7;
   font-size: 11px;
+}
+.ncdTargetChip {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ncdHash {
   font: 11px var(--vscode-editor-font-family, monospace);
@@ -1933,8 +2107,8 @@ tr.filterHidden {
   min-height: 0;
   flex: 0 1 auto;
   max-height: 8.5em;
-  border-left: 2px solid rgba(128, 128, 128, 0.45);
-  padding-left: 8px;
+  padding: 6px 8px;
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
   opacity: 0.9;
   overflow-wrap: anywhere;
 }
@@ -1944,6 +2118,11 @@ tr.filterHidden {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+.ncdCommitDock > .ncdFoot {
+  padding: 3px 8px;
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
+  background: rgba(128, 128, 128, 0.07);
 }
 .ncdAdd {
   color: var(--vscode-gitDecoration-addedResourceForeground, #3f8f3a);
@@ -1968,8 +2147,106 @@ tr.filterHidden {
   color: var(--vscode-gitDecoration-deletedResourceForeground, #c8394a);
   opacity: 1;
 }
+/* The working tree's area is not one card but two parts: the composer card,
+   then Amend and Commit below it. */
 .ncdDock.changesFooter {
-  padding: 8px 6px 6px;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+.ncdComposer > .ncdMeta {
+  padding: 8px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+.ncdChangesCard {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 72px;
+  border: 1px solid var(--vscode-input-border, rgba(128, 128, 128, 0.45));
+  border-radius: 6px;
+  background: var(--vscode-input-background);
+  overflow: hidden;
+}
+.ncdChangesHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 26px;
+  padding: 0 8px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+  background: rgba(128, 128, 128, 0.07);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ncdChangesCount {
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 9px;
+  color: #fff;
+  background: var(--git-graph-primary, #6ba2f2);
+  font-size: 10px;
+  line-height: 15px;
+  text-align: center;
+  letter-spacing: 0;
+}
+.ncdChangesTotals {
+  display: flex;
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+/* The tree/list switch closes the header, after the totals when there are any. */
+.ncdLayoutSwitch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+  transition: background-color 120ms ease, opacity 120ms ease;
+}
+.ncdChangesTotals + .ncdLayoutSwitch {
+  margin-left: 6px;
+}
+.ncdLayoutSwitch:hover {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.18);
+}
+.ncdLayoutSwitch svg {
+  width: 13px;
+  height: 13px;
+}
+/* In a flat list the folder follows the name, quieter, and is the first to be
+   cut when the row is narrow. */
+.fileListFolder {
+  margin-left: 6px;
+  color: var(--vscode-editor-foreground);
+  opacity: 0.6;
+  font-size: 11px;
+}
+.ncdChangesList {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1px 0 2px;
 }
 .ncdPair {
   display: grid;
@@ -2050,12 +2327,53 @@ tr.filterHidden {
   pointer-events: auto;
   cursor: pointer;
 }
+#commitGraph circle {
+  transition: r 140ms cubic-bezier(0.2, 0, 0, 1);
+}
 #commitGraph circle:hover {
   r: 6;
+}
+/* The hint beside a hovered commit circle; it eases in from the circle. */
+#graphNodeHint {
+  position: fixed;
+  z-index: 40;
+  max-width: 320px;
+  padding: 6px 9px;
+  box-sizing: border-box;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 6px;
+  background: var(--vscode-menu-background);
+  color: var(--vscode-menu-foreground);
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow);
+  font-size: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-4px, -50%);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+#graphNodeHint.visible {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+.graphNodeHintTitle {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.graphNodeHintMeta,
+.graphNodeHintAction {
+  margin-top: 2px;
+  font-size: 11px;
+  opacity: 0.75;
+}
+.graphNodeHintAction {
+  opacity: 0.6;
 }
 #ncdOverlay {
   position: fixed;
   inset: 0;
+  animation: motionFadeIn 150ms ease-out;
   z-index: 50;
   background: rgba(0, 0, 0, 0.35);
   display: flex;
@@ -2063,6 +2381,7 @@ tr.filterHidden {
   justify-content: center;
 }
 .ncdModal {
+  animation: motionPopIn 170ms cubic-bezier(0.2, 0, 0, 1);
   width: min(620px, calc(100vw - 48px));
   max-height: calc(100vh - 64px);
   overflow: auto;
@@ -2217,7 +2536,7 @@ tr.filterHidden {
 .ncdComposer #changesBody {
   border: 0;
   background: transparent;
-  padding: 7px 9px;
+  padding: 5px 7px;
 }
 .ncdComposer #changesTitle {
   flex: 1;
@@ -2229,15 +2548,15 @@ tr.filterHidden {
   min-height: 3.6em;
   max-height: 14em;
   overflow: auto;
-  line-height: 1.45;
+  line-height: 1.4;
 }
 .ncdComposerTitle .ncdCounter {
-  padding: 0 9px;
+  padding: 0 7px;
   font-variant-numeric: tabular-nums;
 }
 .ncdComposer .ncdPreview {
   display: none;
-  padding: 7px 9px;
+  padding: 5px 7px;
   min-height: 3.6em;
   max-height: 14em;
   overflow: auto;
@@ -2252,9 +2571,61 @@ tr.filterHidden {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 3px 6px;
+  gap: 6px;
+  padding: 2px 4px;
   border-top: 1px solid rgba(128, 128, 128, 0.2);
   background: rgba(128, 128, 128, 0.07);
+}
+.ncdMarkdownHint {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container (max-width: 265px) {
+  .ncdCommitDock .ncdMeta {
+    grid-template-columns: auto 1fr;
+  }
+  .ncdCommitDock .ncdWho {
+    display: none;
+  }
+  .ncdCommitDock .ncdMetaEnd {
+    justify-self: end;
+  }
+  .ncdCommitDock .ncdHashDate {
+    display: block;
+  }
+  .ncdDock.changesFooter .ncdMeta {
+    gap: 6px;
+  }
+  .ncdDock.changesFooter .ncdAuthorScope,
+  .ncdDock.changesFooter .ncdMarkdownHint {
+    display: none;
+  }
+  .ncdDock.changesFooter .ncdTargetChip {
+    max-width: 78px;
+  }
+  .ncdComposer #changesTitle,
+  .ncdComposer #changesBody,
+  .ncdComposer .ncdPreview {
+    padding: 6px 7px;
+  }
+  .ncdComposerTitle .ncdCounter {
+    padding: 0 6px 0 2px;
+  }
+  .ncdDock.changesFooter #changesCommitBtn {
+    flex: 1 1 auto;
+  }
+}
+@container (max-width: 210px) {
+  .ncdDock.changesFooter .ncdMeta {
+    grid-template-columns: auto 1fr;
+  }
+  .ncdDock.changesFooter .ncdWho {
+    display: none;
+  }
+  .ncdDock.changesFooter .ncdMeta > .ncdRow {
+    justify-self: end;
+  }
 }
 .ncdTabs {
   display: flex;
@@ -2325,4 +2696,37 @@ tr.filterHidden {
 .ncdScope > span {
   display: flex;
   flex-direction: column;
+}
+
+/* Motion. Short, and only where it shows where something came from or went:
+   menus and windows grow from where they open, panels slide from their edge,
+   and folds grow and shrink (utils/motion.ts). */
+@keyframes motionFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes motionPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+/* The dialog centres itself with a transform, so its entrance keeps it. */
+@keyframes motionDialogIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-48%) scale(0.97);
+  }
+}
+#dialog.active {
+  animation: motionDialogIn 170ms cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -70,12 +70,13 @@ function fill(template: string, ...values: (string | number)[]): string {
 /** An author's avatar: the fetched image when there is one, otherwise initials. */
 export function renderDockAvatar(author: string, email: string, image: string | null, extraClass = ""): string {
   const cls = `ncdAvatar${extraClass === "" ? "" : " " + extraClass}`;
+  const tip = email === "" ? author : `${author} <${email}>`;
   if (image !== null) {
-    return `<img class="${cls}" src="${escapeHtml(image)}" alt="" title="${escapeHtml(author)}">`;
+    return `<img class="${cls}" src="${escapeHtml(image)}" alt="" title="${escapeHtml(tip)}">`;
   }
   const background = getCommittedInitialsBackgroundColor(email !== "" ? email : author);
   return (
-    `<span class="${cls}" style="background-color:${background}" title="${escapeHtml(author)}">` +
+    `<span class="${cls}" style="background-color:${background}" title="${escapeHtml(tip)}">` +
     `${escapeHtml(getCommittedAuthorInitials(author, email))}</span>`
   );
 }
@@ -155,22 +156,23 @@ export function renderCommitDock(commit: DockCommit, bodyCollapsed = false): str
     details.committer !== "" && details.committer !== details.author
       ? " &middot; " + escapeHtml(fill(l10n.ncdCommittedBy, details.committer))
       : "";
-  const { additions, deletions } = sumChanges(details.fileChanges);
   const parents = details.parents
     .map((parent) => hashChip(parent, "goto", l10n.ncdGoToCommit))
     .join(" ");
   const hasBody = message.body !== "";
+  const relative = formatRelativeDate(details.date, commit.locale);
+  const absDate = absoluteDate(details.date);
   return (
-    `<div class="ncdDock${hasBody && bodyCollapsed ? " bodyCollapsed" : ""}">` +
+    `<div class="ncdDock ncdCommitDock${hasBody && bodyCollapsed ? " bodyCollapsed" : ""}">` +
     `<div class="ncdMeta">` +
     renderDockAvatar(details.author, details.email, commit.avatar) +
     `<div class="ncdWho"><b>${escapeHtml(details.author)}</b>` +
-    `<span title="${escapeHtml(absoluteDate(details.date))}">` +
-    `${escapeHtml(formatRelativeDate(details.date, commit.locale))}${committer}</span></div>` +
-    `<div class="ncdRow">` +
+    `<span title="${escapeHtml(absDate)}">` +
+    `${escapeHtml(relative)}${committer}</span></div>` +
+    `<div class="ncdMetaEnd"><div class="ncdRow">` +
     hashChip(details.hash, "copyHash", l10n.ncdCopyHash) +
     iconButton("openModal", l10n.ncdAllDetails, "&#x2922;") +
-    `</div></div>` +
+    `</div><span class="ncdHashDate" title="${escapeHtml(absDate)}">${escapeHtml(relative)}</span></div></div>` +
     `<div class="ncdTitleLine"><div class="ncdTitle">${escapeHtml(message.title)}</div>` +
     (hasBody
       ? iconButton(
@@ -182,11 +184,12 @@ export function renderCommitDock(commit: DockCommit, bodyCollapsed = false): str
     `</div>` +
     refPills(commit.node?.refs ?? []) +
     (hasBody ? `<div class="ncdBody ncdMarkdown">${renderMarkdown(message.body)}</div>` : "") +
-    `<div class="ncdFoot"><span>${escapeHtml(
-      fill(l10n.ncdFiles, details.fileChanges.length)
-    )} &middot; ${counts(additions, deletions)}</span>` +
-    (parents === "" ? "" : `<span class="ncdParents">${escapeHtml(l10n.ncdParent)} ${parents}</span>`) +
-    `</div></div>`
+    // The file count and line totals head the file card above, so the bar
+    // under the message carries only where the commit came from.
+    (parents === ""
+      ? ""
+      : `<div class="ncdFoot"><span class="ncdParents">${escapeHtml(l10n.ncdParent)} ${parents}</span></div>`) +
+    `</div>`
   );
 }
 
@@ -241,25 +244,30 @@ export function renderWorkingTreeDock(tree: DockWorkingTree): string {
   const amendHash =
     tree.head === null ? "" : ` <span class="ncdHash static">${escapeHtml(tree.head.slice(0, SHORT_HASH))}</span>`;
   const author = tree.author;
+  const source = author !== null ? authorSource(author) : "";
   const who =
     author !== null && author.name !== ""
       ? renderDockAvatar(author.name, author.email, null) +
-        `<div class="ncdWho"><b>${escapeHtml(author.name)}</b><span>` +
+        `<div class="ncdWho" title="${escapeHtml(
+          `${author.name} <${author.email}>${source === "" ? "" : ` · ${source}`}`
+        )}"><b>${escapeHtml(author.name)}</b><span>` +
         escapeHtml(author.email) +
-        (authorSource(author) === "" ? "" : ` &middot; ${escapeHtml(authorSource(author))}`) +
+        (source === "" ? "" : `<span class="ncdAuthorScope"> &middot; ${escapeHtml(source)}</span>`) +
         `</span></div>`
       : `<span class="ncdAvatar wip">?</span>` +
         `<div class="ncdWho"><b>${escapeHtml(author === null ? l10n.loading : l10n.ncdAuthorUnset)}</b>` +
         `<span>${escapeHtml(fill(l10n.ncdStagedUnstaged, tree.staged, tree.unstaged))}</span></div>`;
   return (
+    // The author line opens the composer card, as it opens a commit's details
+    // card, so the two states share one frame.
     `<div class="ncdDock changesFooter">` +
+    `<div class="ncdComposer${tree.preview ? " preview" : ""}">` +
     `<div class="ncdMeta">` +
     who +
     `<div class="ncdRow">` +
-    `<span class="ncdHash static" title="${escapeHtml(l10n.ncdCommitTarget)}">&rarr; ${escapeHtml(target)}</span>` +
+    `<span class="ncdHash static ncdTargetChip" title="${escapeHtml(`${l10n.ncdCommitTarget}: ${target}`)}">&rarr; ${escapeHtml(target)}</span>` +
     iconButton("editAuthor", l10n.ncdEditAuthor, "&#x270E;") +
     `</div></div>` +
-    `<div class="ncdComposer${tree.preview ? " preview" : ""}">` +
     `<div class="ncdComposerTitle">` +
     `<input id="changesTitle" type="text" spellcheck="true" autocomplete="off"` +
     ` placeholder="${escapeHtml(l10n.changesTitlePlaceholder)}" value="${escapeHtml(title)}">` +
@@ -277,7 +285,7 @@ export function renderWorkingTreeDock(tree: DockWorkingTree): string {
     `<button class="ncdTab${tree.preview ? " on" : ""}" data-ncd-action="previewBody">${escapeHtml(
       l10n.ncdPreview
     )}</button></span>` +
-    `<span class="ncdMuted">${escapeHtml(l10n.ncdMarkdownHint)}</span>` +
+    `<span class="ncdMuted ncdMarkdownHint">${escapeHtml(l10n.ncdMarkdownHint)}</span>` +
     `</div></div>` +
     `<div class="ncdFoot">` +
     `<label class="changesAmend"><input id="changesAmend" type="checkbox"${tree.amend ? " checked" : ""}${

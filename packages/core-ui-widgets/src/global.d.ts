@@ -116,6 +116,8 @@ declare global {
     filesPanelWidth?: number;
     /** Whether the details area folds a commit's description away. */
     ncdBodyCollapsed?: boolean;
+    /** How the file card lays out its files. */
+    filesLayout?: "tree" | "list";
     /** Absent in state saved before the panel became toggle-driven. */
     filesPanelHidden?: boolean;
     /** Absent in state saved before the branch panel existed. */

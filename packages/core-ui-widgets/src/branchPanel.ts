@@ -1,5 +1,6 @@
 import { renderBranchPanel } from "./branchPanelRender";
 import { PanelBar } from "./panelBar";
+import { animateClose, animateOpen } from "./utils/motion";
 import { toolbarIcons } from "./utils/icons";
 import { clamp } from "./utils/math";
 
@@ -117,6 +118,8 @@ export class BranchPanel {
     this.bar.addCloseButton(() => this.setHidden(true));
     this.setupResize(document.getElementById("branchPanelResizeHandle")!);
     this.setupBehavior();
+    // Dragging the panel wider or narrower changes which labels fit.
+    new ResizeObserver(() => this.fitTracking()).observe(this.list);
     this.applyLayout(false);
   }
 
@@ -224,11 +227,22 @@ export class BranchPanel {
       if (folder?.dataset.folder !== undefined) {
         if (this.collapsedFolders.has(folder.dataset.folder)) {
           this.collapsedFolders.delete(folder.dataset.folder);
+          this.onLayoutChange(this.getState());
+          this.render();
+          // Re-found after the render: the rows it revealed grow into place.
+          const opened = this.list.querySelector<HTMLElement>(
+            `.branchPanelFolder[data-folder="${CSS.escape(folder.dataset.folder)}"]`
+          );
+          if (opened !== null) {
+            animateOpen(foldedRows(opened));
+          }
         } else {
-          this.collapsedFolders.add(folder.dataset.folder);
+          const key = folder.dataset.folder;
+          this.collapsedFolders.add(key);
+          this.onLayoutChange(this.getState());
+          // The rows shrink away before the render drops them.
+          void animateClose(foldedRows(folder)).then(() => this.render());
         }
-        this.onLayoutChange(this.getState());
-        this.render();
         return;
       }
       const item = (event.target as Element).closest<HTMLElement>(".branchPanelItem");
@@ -274,5 +288,41 @@ export class BranchPanel {
       groupsFirst: viewState.branchPanelGroupsFirst,
       flattenSingleChildGroups: viewState.branchPanelFlattenSingleChildGroups
     });
+    this.fitTracking();
   }
+
+  /**
+   * Shows a row's upstream label only when it and the branch name both fit
+   * whole: a label cut to "= ..." says nothing, so it gives way entirely and
+   * the row's tooltip carries it instead. Every label is shown before any is
+   * measured, so the layout is read once rather than once per row.
+   */
+  private fitTracking() {
+    const labels = Array.from(this.list.querySelectorAll<HTMLElement>(".branchPanelTracking"));
+    labels.forEach((label) => label.classList.remove("hidden"));
+    const cut = (element: Element | null) =>
+      element !== null && element.scrollWidth > element.clientWidth;
+    labels
+      .filter((label) => cut(label) || cut(label.parentElement!.querySelector(".branchPanelItemName")))
+      .forEach((label) => label.classList.add("hidden"));
+  }
+}
+
+/**
+ * The rows a folder or section header folds: every row after a section's
+ * header in its card, or the rows after a folder indented deeper than it. The
+ * panel renders its tree flat, so nesting is read back from the indent.
+ */
+function foldedRows(folder: HTMLElement): HTMLElement[] {
+  const rows: HTMLElement[] = [];
+  const isSection = folder.classList.contains("branchPanelSectionHeader");
+  const indent = parseFloat(folder.style.paddingLeft) || 0;
+  for (let row = folder.nextElementSibling; row !== null; row = row.nextElementSibling) {
+    const element = row as HTMLElement;
+    if (!isSection && (parseFloat(element.style.paddingLeft) || 0) <= indent) {
+      break;
+    }
+    rows.push(element);
+  }
+  return rows;
 }

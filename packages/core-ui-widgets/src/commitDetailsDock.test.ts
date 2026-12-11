@@ -87,7 +87,8 @@ describe("commit details dock", () => {
 
   it("folds the description away only when there is one", () => {
     const collapsed = renderCommitDock({ details, node: undefined, avatar: null, locale: "en" }, true);
-    expect(collapsed).toContain('class="ncdDock bodyCollapsed"');
+    expect(collapsed).toContain('class="ncdDock ncdCommitDock bodyCollapsed"');
+    expect(collapsed).toContain('class="ncdHashDate"');
     const titleOnly = renderCommitDock(
       { details: { ...details, body: "only a title" }, node: undefined, avatar: null, locale: "en" },
       true

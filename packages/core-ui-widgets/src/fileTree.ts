@@ -12,8 +12,36 @@ import { svgIcons } from "./utils/icons";
  * @param index Position of the item in the array the tree was built from.
  * @param name Final path segment, unescaped, so the caller decides how it is
  *   rendered.
+ * @param folder The folders above it, given only in a flat list, where no
+ *   folder row says where the file lives; unescaped, like `name`.
  */
-export type FileTreeLeafRenderer = (index: number, name: string) => string;
+export type FileTreeLeafRenderer = (index: number, name: string, folder?: string) => string;
+
+/** How a file card lays out its files: nested in folders, or one flat list. */
+export type FileLayout = "tree" | "list";
+
+/**
+ * Renders the same leaves as `renderFileTree`, flat and sorted by path, each
+ * told its folder so the row can show it beside the name.
+ */
+export function renderFileList(paths: readonly string[], renderLeaf: FileTreeLeafRenderer): string {
+  const order = paths
+    .map((path, index) => ({ path, index }))
+    .sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
+  let html = `<ul class="gitFolderContents fileList">`;
+  for (const { path, index } of order) {
+    const slash = path.lastIndexOf("/");
+    html += renderLeaf(index, path.slice(slash + 1), slash < 0 ? "" : path.slice(0, slash));
+  }
+  return html + "</ul>";
+}
+
+/** The folder beside a name in a flat list; nothing in a tree. */
+export function renderLeafFolder(folder: string | undefined): string {
+  return folder === undefined || folder === ""
+    ? ""
+    : `<span class="fileListFolder">${escapeHtml(folder)}</span>`;
+}
 
 /**
  * Groups paths into nested folders, remembering each leaf's position in the

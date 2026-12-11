@@ -18,9 +18,16 @@ export function stateLabel(state: SubmoduleState): string {
   }
 }
 
-/** Every submodule whose checkout does not match the recorded commit. */
+/**
+ * Every submodule that needs initialization or conflict resolution before its
+ * repository can be opened cleanly. A submodule checked out at a different
+ * commit (`outOfDate`) is routine working-tree activity and stays out of the
+ * banner, since `Initialize & Update All` would reset its checkout.
+ */
 export function pending(submodules: readonly SubmoduleView[]): readonly SubmoduleView[] {
-  return submodules.filter((submodule) => submodule.state !== "upToDate");
+  return submodules.filter(
+    (submodule) => submodule.state === "uninitialized" || submodule.state === "conflicted"
+  );
 }
 
 /**
@@ -52,13 +59,12 @@ export function signature(repo: string, submodules: readonly SubmoduleView[]): s
 
 /**
  * Banner shown above the commit table while the open repository has
- * submodules that are not checked out at the commit it records.
+ * submodules that are uninitialized or conflicted.
  *
- * It is the only place in the view that reports this, and it carries the one
- * command that fixes all of it at once, so the state and its remedy are never
- * more than one click apart. Dismissal is remembered per situation rather than
- * per repository: a banner the user has answered stays down, and a submodule
- * that changes afterwards raises it again.
+ * It carries the one command that initializes missing checkouts at once, so
+ * the state and its remedy are never more than one click apart. Dismissal is
+ * remembered per situation rather than per repository: a banner the user has
+ * answered stays down, and a submodule that changes afterwards raises it again.
  */
 export class SubmoduleBanner {
   private readonly banner: HTMLElement;
