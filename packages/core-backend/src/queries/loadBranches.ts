@@ -46,17 +46,42 @@ export async function loadBranches(
  */
 async function readPanelDetails(git: SimpleGit) {
   const read = (args: string[]) => git.raw(args).catch(() => "");
-  const [upstreams, remotes, defaultRemote, tags] = await Promise.all([
+  const [upstreams, remotes, defaultRemote, tags, aheadBehindRaw] = await Promise.all([
     read(["for-each-ref", "--format=%(refname:short)%1f%(upstream:short)", "refs/heads"]),
     read(["remote", "--verbose"]),
     // Unset exits 1, which `read` turns into "no value".
     read(["config", "--get", "remote.pushDefault"]),
-    read(["for-each-ref", "--format=%(refname:short)", "refs/tags"])
+    read(["for-each-ref", "--format=%(refname:short)", "refs/tags"]),
+    read(["rev-list", "--left-right", "--count", "HEAD...@{upstream}"])
   ]);
+  const aheadBehindMatch = aheadBehindRaw.trim().match(/^(\d+)\s+(\d+)$/);
+  const aheadBehind = aheadBehindMatch
+    ? { ahead: Number(aheadBehindMatch[1]), behind: Number(aheadBehindMatch[2]) }
+    : null;
+  const parsedRemotes = parseRemotes(remotes);
+  const parsedDefault = defaultRemote.trim() || null;
+  const tagRemote =
+    (parsedDefault && parsedRemotes[parsedDefault] ? parsedDefault : null) ??
+    (parsedRemotes["origin"] ? "origin" : Object.keys(parsedRemotes)[0] ?? null);
+  let remoteTags: { [tag: string]: string } | undefined;
+  if (tagRemote) {
+    const rawRemoteTags = await read(["ls-remote", "--tags", "--refs", tagRemote]);
+    if (rawRemoteTags !== "") {
+      remoteTags = {};
+      for (const line of rawRemoteTags.split(/\r?\n/)) {
+        const idx = line.indexOf("refs/tags/");
+        if (idx >= 0) {
+          remoteTags[line.slice(idx + "refs/tags/".length).trim()] = tagRemote;
+        }
+      }
+    }
+  }
   return {
     upstreams: parseUpstreams(upstreams),
-    remotes: parseRemotes(remotes),
-    defaultRemote: defaultRemote.trim() || null,
-    tags: tags.split(/\r?\n/).filter((tag) => tag !== "")
+    remotes: parsedRemotes,
+    defaultRemote: parsedDefault,
+    tags: tags.split(/\r?\n/).filter((tag) => tag !== ""),
+    ...(remoteTags ? { remoteTags } : {}),
+    aheadBehind
   };
 }

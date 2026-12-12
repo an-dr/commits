@@ -4,8 +4,8 @@ import { escapeHtml } from "./utils/html";
 import { clamp } from "./utils/math";
 
 /** Shortest and tallest the panel may be dragged, in pixels. */
-const MIN_HEIGHT = 80;
-const MAX_VIEWPORT_REMAINDER = 100;
+const MIN_HEIGHT = 120;
+const MAX_VIEWPORT_REMAINDER = 220;
 
 /** Height used until the user drags the panel. */
 export const DEFAULT_FULL_DIFF_HEIGHT = 260;
@@ -106,6 +106,10 @@ export class FullDiffPanel {
     this.onStateChange(this.getState());
   }
 
+  public isOpen(): boolean {
+    return !this.hidden;
+  }
+
   public close() {
     if (this.hidden) {
       return;
@@ -124,6 +128,25 @@ export class FullDiffPanel {
       return;
     }
     this.data = data;
+    let statsElem = document.getElementById("fullDiffStats");
+    if (!statsElem) {
+      statsElem = document.createElement("span");
+      statsElem.id = "fullDiffStats";
+      this.filenameElem.after(statsElem);
+    }
+    if (data && typeof data.diff === "string" && data.diff.length > 0) {
+      let adds = 0;
+      let dels = 0;
+      for (const line of data.diff.split(/\r?\n/)) {
+        if (line.startsWith("+") && !line.startsWith("+++")) adds++;
+        else if (line.startsWith("-") && !line.startsWith("---")) dels++;
+      }
+      statsElem.innerHTML =
+        `<span class="changesFileAdd">+${adds}</span>` +
+        `<span class="changesFileDel">&minus;${dels}</span>`;
+    } else {
+      statsElem.innerHTML = "";
+    }
     this.contentElem.innerHTML = renderFullDiff(data, {
       mode: this.mode,
       compact: this.compact,

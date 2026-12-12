@@ -47,10 +47,13 @@
   color: var(--vscode-menu-foreground);
   top: 100%;
   left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 32px));
   z-index: 100;
   line-height: 20px;
   border: 1px solid rgba(128, 128, 128, 0.5);
-  border-radius: 0 0 6px 6px;
+  border-radius: 0 6px 6px 6px;
   overflow-x: hidden;
   margin-top: -1px;
   white-space: nowrap;
@@ -61,6 +64,8 @@
   cursor: pointer;
   padding: 4px 10px;
   user-select: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dropdownOptions.showInfo .dropdownOption {
   padding-right: 30px;

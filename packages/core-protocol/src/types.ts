@@ -51,6 +51,8 @@ export type GitGraphViewState = {
   uiDensity: "Big" | "Normal" | "Compact";
   refreshShortcutKey: string | null;
   branchPanelGroupsFirst: boolean;
+  commitPanelAutoTabHeight?: number;
+  experimentalNewGraphVisual?: boolean;
   branchPanelFlattenSingleChildGroups: boolean;
   confirmAbortRepoInProgress: boolean;
   columnVisibility: { Committed: boolean; ID: boolean };

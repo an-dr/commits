@@ -4,6 +4,25 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- A themed custom desktop title bar for standalone controls (app menu, external tool launcher, settings, and update notice).
+- A Default Branch shortcut row in the branch panel with a toggle to target the default remote.
+- Local vs. remote status indicators (`= origin` / `local`) on tags in the branch panel.
+- Out-of-sync highlights and commit count badges on the Pull and Push toolbar buttons, using shared core styles aligned with the VS Code extension.
+- An experimental `experimental.newGraphVisual` setting with an initial modernized commit graph visual.
+
+### Changed
+
+- Pressing `Esc` closes the commit details / files panel rather than only clearing selection.
+- Closing the files panel or switching commits automatically closes the open file diff.
+- Refreshed the diff panel header and active mode button styling to match the rest of the app.
+- Removed external repository sources (e.g. DevPanel) from the start screen and removed `out of date` badges from the repository switcher.
+
+### Fixed
+
+- Launching an external tool (such as VS Code) now settles the activity status spinner instead of leaving it stuck.
+
 ## [2.0.0] - 2026-12-11
 
 ### Added

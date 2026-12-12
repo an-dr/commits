@@ -32,8 +32,7 @@ export function repoDropdownOptions(repos: GitRepoSet): RepoOption[] {
     return {
       name: repoComps[repoComps.length - 1],
       value: path,
-      depth,
-      badge: submoduleBadge(repos[path].submodule)
+      depth
     };
   });
 }

@@ -62,7 +62,7 @@ describe("renderBranchPanel", () => {
       ],
     });
 
-    expect(html.match(/class="branchPanelCard"/g)?.length).toBe(2);
+    expect(html.match(/class="branchPanelCard"/g)?.length).toBe(3);
   });
 
   it("gives each remote its own section named after the remote", () => {
@@ -117,8 +117,8 @@ describe("renderBranchPanel", () => {
     });
 
     expect(html).toContain("branchPanelCurrentMarker");
-    // The branch row and the HEAD row that stands for it are both checked.
-    expect(html.match(/branchPanelCheck">✓/g)).toHaveLength(2);
+    // The branch row, the HEAD row, and the Default Branch shortcut are all checked.
+    expect(html.match(/branchPanelCheck">✓/g)).toHaveLength(3);
   });
 
   it("names the remote a branch tracks, and the whole upstream when the names differ", () => {

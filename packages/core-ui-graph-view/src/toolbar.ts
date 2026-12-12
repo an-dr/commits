@@ -32,6 +32,10 @@ export interface ToolbarButton {
   label?: string;
   /** Entries the chevron half offers; without it there is no chevron. */
   menuActions?: () => ContextMenuElement[];
+  /** Highlights the button when out of sync with remote (e.g. ahead/behind). */
+  syncHighlight?: boolean;
+  /** Optional count badge shown on the highlighted button. */
+  syncCount?: number;
 }
 
 /**
@@ -42,10 +46,14 @@ export interface ToolbarButton {
  * the only part of the toolbar that can be checked without a browser.
  */
 export function renderButtonContent(button: ToolbarButton): string {
+  const badge =
+    button.syncHighlight && (button.syncCount ?? 0) > 0
+      ? `<span class="iconBtnSyncBadge">${button.syncCount}</span>`
+      : "";
   if (button.label === undefined) {
-    return button.icon;
+    return button.icon + badge;
   }
-  const main = `<span class="splitBtnMain">${button.icon}<span class="splitBtnLabel">${escapeHtml(button.label)}</span></span>`;
+  const main = `<span class="splitBtnMain">${button.icon}<span class="splitBtnLabel">${escapeHtml(button.label)}</span>${badge}</span>`;
   return button.menuActions === undefined
     ? main
     : `${main}<span class="${SPLIT_MENU}">${toolbarIcons.chevronDown}</span>`;
@@ -92,12 +100,10 @@ export class Toolbar {
       event.stopPropagation();
       this.showOverflowMenu(event);
     });
-    // Delegated from #controls rather than #controlsBtns: Open in sits in the
-    // left group now, and a declared button must work from either side. Both
-    // handlers below match on the declared button set, so the panel toggles --
-    // which live in #controls too and own their own listeners -- fall through
-    // untouched rather than firing twice.
-    this.controls.addEventListener("click", (event) => {
+    // Delegated from `document` rather than `#controls`: desktop hosts can
+    // relocate desktop-only buttons like `openInBtn` into a custom titlebar
+    // outside `#controls`, and declared buttons must work from either place.
+    document.addEventListener("click", (event) => {
       const elem = (event.target as Element).closest<HTMLElement>(".iconBtn");
       const button = this.buttons.find((candidate) => candidate.id === elem?.id);
       if (button === undefined || !button.visible) {
@@ -181,6 +187,7 @@ export class Toolbar {
       }
       elem.innerHTML = renderButtonContent(button);
       elem.classList.toggle("splitBtn", button.label !== undefined);
+      elem.classList.toggle("iconBtnSyncHighlight", button.syncHighlight === true);
       elem.title = button.title;
     }
     this.applyLayout();

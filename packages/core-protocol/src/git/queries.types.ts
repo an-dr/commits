@@ -79,6 +79,10 @@ type QueryPayloads = {
        * not report them gets the panel without it.
        */
       tags?: string[];
+      /** Remote name for each tag known to exist on a remote, by tag name. */
+      remoteTags?: { [tag: string]: string };
+      /** Ahead/behind counts for HEAD relative to its upstream, when tracked. */
+      aheadBehind?: { ahead: number; behind: number } | null;
     };
   };
   loadCommits: {

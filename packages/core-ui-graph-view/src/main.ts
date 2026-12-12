@@ -156,6 +156,7 @@ class GitGraphView {
   private fullDiffPanel: FullDiffPanel;
   private filesPanelWidth: number;
   private filesPanelHidden: boolean;
+  private aheadBehind: { ahead: number; behind: number } | null = null;
   private repoInProgressBanner: RepoInProgressBanner;
   private submoduleBanner: SubmoduleBanner;
 
@@ -229,6 +230,9 @@ class GitGraphView {
       },
       (hidden) => {
         this.filesPanelHidden = hidden;
+        if (hidden) {
+          this.fullDiffPanel.close();
+        }
         this.saveState();
       }
     );
@@ -364,12 +368,15 @@ class GitGraphView {
     hard: boolean,
     isRepo: boolean,
     remoteInfo: BranchPanelRemoteInfo = NO_REMOTE_INFO,
-    tags: readonly string[] = []
+    tags: readonly string[] = [],
+    aheadBehind: { ahead: number; behind: number } | null = null
   ) {
     if (!isRepo) {
       this.triggerLoadBranchesCallback(false, isRepo);
       return;
     }
+    this.aheadBehind = aheadBehind;
+    this.renderToolbar();
     // Tracking and remote data arrive with the branches but are not part of
     // what decides whether the list itself changed.
     this.remoteInfo = remoteInfo;
@@ -441,6 +448,14 @@ class GitGraphView {
    * and a close button, the diff panel the close button in its header.
    */
   public dismissTopLayer() {
+    if (this.fullDiffPanel.isOpen()) {
+      this.fullDiffPanel.close();
+      return;
+    }
+    if (!this.filesPanel.isHidden()) {
+      this.filesPanel.hide();
+      return;
+    }
     this.clearSelection();
   }
 
@@ -453,6 +468,7 @@ class GitGraphView {
     this.comparison = null;
     this.previewHash = null;
     this.workingTreeOpen = false;
+    this.fullDiffPanel.close();
     this.renderSelection();
     // The panel's visibility belongs to its toolbar toggle, not to the
     // selection: clearing the selection empties it rather than closing it.
@@ -979,15 +995,25 @@ class GitGraphView {
       {
         id: "pullBtn",
         icon: '<i class="ti ti-arrow-down"></i>',
-        title: l10n.pullCurrentBranch,
+        title:
+          (this.aheadBehind?.behind ?? 0) > 0
+            ? `${l10n.pullCurrentBranch} (${this.aheadBehind!.behind} behind)`
+            : l10n.pullCurrentBranch,
         visible: remoteAvailable,
+        syncHighlight: (this.aheadBehind?.behind ?? 0) > 0,
+        syncCount: this.aheadBehind?.behind ?? 0,
         onClick: () => requestRemoteOperation("pull")
       },
       {
         id: "pushBtn",
         icon: '<i class="ti ti-arrow-up"></i>',
-        title: l10n.pushCurrentBranch,
+        title:
+          (this.aheadBehind?.ahead ?? 0) > 0
+            ? `${l10n.pushCurrentBranch} (${this.aheadBehind!.ahead} ahead)`
+            : l10n.pushCurrentBranch,
         visible: remoteAvailable,
+        syncHighlight: (this.aheadBehind?.ahead ?? 0) > 0,
+        syncCount: this.aheadBehind?.ahead ?? 0,
         onClick: () => requestRemoteOperation("push")
       },
       {
@@ -2571,8 +2597,13 @@ class GitGraphView {
     // The indent clears the graph lanes and renderTable puts it on every row.
     // This rewrite has to carry it too, or re-rendering the row alone leaves
     // its message sitting left of every commit beneath it.
-    document.getElementsByClassName("unsavedChanges")[0].innerHTML =
-      '<td><span class="description" style="padding-left:var(--message-indent)"><b>' +
+    const row = document.getElementsByClassName("unsavedChanges")[0];
+    const existingIndent =
+      row.querySelector<HTMLElement>(".description")?.style.paddingLeft || "var(--message-indent, 28px)";
+    row.innerHTML =
+      '<td><span class="description" style="padding-left:' +
+      existingIndent +
+      '"><b>' +
       escapeHtml(this.commits[0].message) +
       "</b></span></td>" +
       // The asterisks are placeholder display text for the Dev and ID columns,
@@ -2714,6 +2745,9 @@ class GitGraphView {
   /* Commit Details */
   /** Lists a commit's changed files in the side panel without opening the row. */
   private previewCommitFiles(hash: string) {
+    if (this.previewHash !== hash) {
+      this.fullDiffPanel.close();
+    }
     this.previewHash = hash;
     // A revision replaces the working tree in the panel, so a reply still in
     // flight for the tree must not paint over it.
@@ -2738,6 +2772,9 @@ class GitGraphView {
    * it has is a working tree, which the panel shows as its own surface.
    */
   private openWorkingTree() {
+    if (!this.workingTreeOpen) {
+      this.fullDiffPanel.close();
+    }
     this.selection.clear();
     this.comparison = null;
     this.previewHash = null;
@@ -3103,9 +3140,11 @@ window.addEventListener("message", (event) => {
         {
           upstreams: msg.upstreams ?? {},
           remotes: msg.remotes ?? {},
-          defaultRemote: msg.defaultRemote ?? null
+          defaultRemote: msg.defaultRemote ?? null,
+          remoteTags: msg.remoteTags
         },
-        msg.tags ?? []
+        msg.tags ?? [],
+        msg.aheadBehind ?? null
       );
       break;
     case "repoInProgress":

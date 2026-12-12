@@ -119,9 +119,21 @@ function itemTitle(option: BranchPanelRenderOption): string {
  * name on a remote shows only the remote, which is what makes the common case
  * short; anything else names the whole upstream ref.
  */
-function trackingLabel(option: BranchPanelRenderOption, upstreams: BranchPanelRemoteInfo["upstreams"]): string {
+function trackingLabel(
+  option: BranchPanelRenderOption,
+  upstreams: BranchPanelRemoteInfo["upstreams"],
+  remoteTags?: BranchPanelRemoteInfo["remoteTags"]
+): string {
   if (option.value === "" || option.value.startsWith(REMOTE_PREFIX)) {
     return "";
+  }
+  if (option.value.startsWith(TAG_PREFIX)) {
+    if (remoteTags === undefined) {
+      return "";
+    }
+    const tagName = option.value.slice(TAG_PREFIX.length);
+    const remote = remoteTags[tagName];
+    return remote ? `= ${remote}` : "local";
   }
   const upstream = upstreams[option.value];
   if (upstream === undefined || upstream === "") {
@@ -136,7 +148,8 @@ function renderItem(
   option: BranchPanelRenderOption,
   name: string,
   indent: number,
-  upstreams: BranchPanelRemoteInfo["upstreams"] = {}
+  upstreams: BranchPanelRemoteInfo["upstreams"] = {},
+  remoteTags?: BranchPanelRemoteInfo["remoteTags"]
 ): string {
   const classes = ["branchPanelItem"];
   if (option.selected) {
@@ -145,7 +158,7 @@ function renderItem(
   if (option.current) {
     classes.push("currentBranch");
   }
-  const tracking = trackingLabel(option, upstreams);
+  const tracking = trackingLabel(option, upstreams, remoteTags);
   // The tooltip names the upstream too, since the panel hides the label
   // when the row is too narrow to show it whole.
   const title = itemTitle(option) + (tracking === "" ? "" : ` ${tracking}`);
@@ -186,12 +199,13 @@ function renderTree(
   nodes: readonly BranchTreeNode[],
   indent: number,
   collapsed: ReadonlySet<string>,
-  upstreams: BranchPanelRemoteInfo["upstreams"]
+  upstreams: BranchPanelRemoteInfo["upstreams"],
+  remoteTags?: BranchPanelRemoteInfo["remoteTags"]
 ): string {
   let html = "";
   for (const node of nodes) {
     if (node.type === "leaf") {
-      html += renderItem(node.option, node.displayName, indent, upstreams);
+      html += renderItem(node.option, node.displayName, indent, upstreams, remoteTags);
       continue;
     }
     const isCollapsed = collapsed.has(node.path);
@@ -200,7 +214,7 @@ function renderTree(
       <span class="branchPanelFolderName">${escapeHtml(node.name)}</span>
     </div>`;
     if (!isCollapsed) {
-      html += renderTree(node.children, indent + 1, collapsed, upstreams);
+      html += renderTree(node.children, indent + 1, collapsed, upstreams, remoteTags);
     }
   }
   return html;
@@ -241,7 +255,7 @@ function renderSection(
   return (
     `<div class="branchPanelCard">` +
     header +
-    (collapsed ? "" : renderTree(tree, 1, model.collapsedFolders, model.remoteInfo.upstreams)) +
+    (collapsed ? "" : renderTree(tree, 1, model.collapsedFolders, model.remoteInfo.upstreams, model.remoteInfo.remoteTags)) +
     `</div>`
   );
 }
@@ -316,13 +330,84 @@ export function renderBranchPanel(model: BranchPanelRenderModel): string {
           model.options.find((option) => option.current)
         )
       : "";
+  const defaultBranch =
+    filter === ""
+      ? renderDefaultBranchRow(
+          locals,
+          remotes,
+          model.remoteInfo.defaultRemote,
+          model.defaultBranchUseRemote ?? false
+        )
+      : "";
 
-  const top = head + (showAll ? renderItem(showAll, showAll.name, 0) : "");
+  const top = head + defaultBranch + (showAll ? renderItem(showAll, showAll.name, 0) : "");
   return (
     (top === "" ? "" : `<div class="branchPanelCard">${top}</div>`) +
       renderSection(l10n.branchPanelLocalBranches, "local", locals, model) +
       renderRemoteSections(remotes, model) +
       renderSection(l10n.branchPanelTags, "tags", tags, model) ||
     `<div class="branchPanelEmpty">${escapeHtml(l10n.branchPanelNoMatchingBranches)}</div>`
+  );
+}
+
+/**
+ * Shortcut row for the repository's default branch (`main` / `master`), with an
+ * inline toggle to target the default remote's ref instead of the local one.
+ */
+function renderDefaultBranchRow(
+  locals: readonly BranchPanelRenderOption[],
+  remotes: readonly BranchPanelRenderOption[],
+  configuredDefaultRemote: string | null,
+  useRemote: boolean
+): string {
+  const remoteNames = Array.from(
+    new Set(
+      remotes
+        .map((option) => {
+          const path = option.value.slice(REMOTE_PREFIX.length);
+          const slash = path.indexOf("/");
+          return slash < 0 ? path : path.slice(0, slash);
+        })
+        .filter((name) => name !== "")
+    )
+  );
+  const remoteName =
+    configuredDefaultRemote && remoteNames.includes(configuredDefaultRemote)
+      ? configuredDefaultRemote
+      : remoteNames.includes("origin")
+        ? "origin"
+        : (remoteNames[0] ?? null);
+
+  let localOpt: BranchPanelRenderOption | undefined;
+  let remoteOpt: BranchPanelRenderOption | undefined;
+  for (const candidate of ["main", "master"]) {
+    const foundLocal = locals.find((option) => option.name === candidate);
+    const foundRemote = remoteName
+      ? remotes.find((option) => option.value === `${REMOTE_PREFIX}${remoteName}/${candidate}`)
+      : undefined;
+    if (foundLocal || foundRemote) {
+      localOpt = foundLocal;
+      remoteOpt = foundRemote;
+      break;
+    }
+  }
+  const active = useRemote && remoteOpt ? remoteOpt : (localOpt ?? remoteOpt);
+  if (!active) {
+    return "";
+  }
+  const label = active.value.startsWith(REMOTE_PREFIX)
+    ? active.value.slice(REMOTE_PREFIX.length)
+    : active.name;
+  const toggleBtn =
+    remoteOpt && localOpt && remoteName
+      ? `<button type="button" class="branchPanelDefaultRemoteToggle${useRemote ? " active" : ""}" title="Use default remote (${escapeHtml(remoteName)})">${escapeHtml(remoteName)}</button>`
+      : "";
+  return (
+    `<div class="branchPanelItem branchPanelDefaultRow${active.selected ? " selected" : ""}"` +
+    ` data-value="${escapeHtml(active.value)}" title="${escapeHtml(itemTitle(active))}">` +
+    renderCheck(active.selected) +
+    `<span class="branchPanelItemName">Default <span class="branchPanelHeadRef">(${escapeHtml(label)})</span></span>` +
+    toggleBtn +
+    `</div>`
   );
 }

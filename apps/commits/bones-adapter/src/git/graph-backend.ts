@@ -308,6 +308,8 @@ export class GitGraphBackend {
         // The panel lists tags beside the branches; they are refs the user
         // navigates by, not branches, so they travel in their own field.
         tags: ["for-each-ref", "--format=%(refname:short)", "refs/tags"],
+        remoteTags: ["ls-remote", "--tags", "--refs", "origin"],
+        aheadBehind: ["rev-list", "--left-right", "--count", "HEAD...@{upstream}"],
       },
       (results) => {
         const branchesResult = results.branches;
@@ -321,6 +323,19 @@ export class GitGraphBackend {
                 : ref,
           );
         const head = successText(results.head).trim() || null;
+        const rawRemoteTags = successText(results.remoteTags);
+        let remoteTags: { [tag: string]: string } | undefined;
+        if (succeeded(results.remoteTags)) {
+          remoteTags = {};
+          for (const line of nonEmptyLines(rawRemoteTags)) {
+            const idx = line.indexOf("refs/tags/");
+            if (idx >= 0) {
+              remoteTags[line.slice(idx + "refs/tags/".length).trim()] = "origin";
+            }
+          }
+        }
+        const abMatch = successText(results.aheadBehind).trim().match(/^(\d+)\s+(\d+)$/);
+        const aheadBehind = abMatch ? { ahead: Number(abMatch[1]), behind: Number(abMatch[2]) } : null;
         deliver({
           command: "loadBranches",
           branches: head === null ? branches : [head, ...branches.filter((branch) => branch !== head)],
@@ -331,6 +346,8 @@ export class GitGraphBackend {
           remotes: parseRemotes(successText(results.remotes)),
           defaultRemote: successText(results.defaultRemote).trim() || null,
           tags: nonEmptyLines(successText(results.tags)),
+          ...(remoteTags ? { remoteTags } : {}),
+          aheadBehind,
         });
       },
     );

@@ -26,7 +26,7 @@ export function buildGraphShell(t: (message: string) => string): string {
           <div id="refreshBtn" class="iconBtn" title="${text("Refresh")}"></div>
           <div id="appMenuSlot"></div>
           <div id="moreBtn" class="iconBtn" title="${text("More Actions")}"></div>
-          <div id="filesPanelToggleBtn" class="iconBtn" title="${text("Toggle Changed Files Panel")}"></div>
+          <div id="filesPanelToggleBtn" class="iconBtn" title="${text("Toggle Commit Panel")}"></div>
         </div>
       </div>
     </div>

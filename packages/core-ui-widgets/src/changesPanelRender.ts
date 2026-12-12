@@ -247,7 +247,7 @@ export function renderChangesCard(
     totals.deletions += change.deletions ?? 0;
   }
   return renderFilesCard(
-    l10n.ncdChanges,
+    l10n.ncdFilesHeading,
     count,
     error === null ? totals : null,
     renderChangesPanel(changes, error, closedFolders, layout ?? "tree"),

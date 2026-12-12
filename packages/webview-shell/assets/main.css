@@ -498,11 +498,26 @@ body.unableToLoad p {
   z-index: 9;
   display: flex;
   flex-direction: column;
-  border-top: 1px solid rgba(128, 128, 128, 0.5);
+  border-top: 1px solid color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
   background: var(--vscode-editor-background);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.14);
+  transform: translateY(0);
+  opacity: 1;
+  visibility: visible;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 140ms ease, visibility 0s linear 0s;
 }
 body.fullDiffPanelHidden #fullDiffPanel {
-  display: none;
+  transform: translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: transform 160ms cubic-bezier(0.4, 0, 1, 1), opacity 120ms ease, visibility 0s linear 160ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  #fullDiffPanel,
+  body.fullDiffPanelHidden #fullDiffPanel {
+    transition: none;
+  }
 }
 #fullDiffResizeHandle {
   position: absolute;
@@ -516,9 +531,10 @@ body.fullDiffPanelHidden #fullDiffPanel {
 #fullDiffHeader {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 8px;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.35);
+  gap: 8px;
+  padding: 5px 10px;
+  background: color-mix(in srgb, var(--vscode-sideBar-background, var(--vscode-editor-background)) 85%, var(--vscode-editor-background));
+  border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
   font-size: 12px;
 }
 #fullDiffFilename {
@@ -528,36 +544,94 @@ body.fullDiffPanelHidden #fullDiffPanel {
   white-space: nowrap;
   direction: rtl;
   text-align: left;
+  font-weight: 500;
+  opacity: 0.9;
 }
 #fullDiffControls {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
 }
 #fullDiffChangeCounter {
-  min-width: 52px;
+  min-width: 48px;
   text-align: center;
   white-space: nowrap;
-  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
 }
 #fullDiffHeader button {
   flex: 0 0 auto;
-  height: 22px;
-  min-width: 22px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 3px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
   background: transparent;
-  color: var(--vscode-foreground);
+  color: color-mix(in srgb, var(--vscode-foreground) 78%, transparent);
+  font-size: 11.5px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 #fullDiffHeader button:hover {
-  background: var(--vscode-toolbar-hoverBackground);
+  background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+  color: var(--vscode-foreground);
 }
 #fullDiffHeader button.active {
-  background: var(--vscode-button-background);
-  color: var(--vscode-button-foreground);
+  background: color-mix(in srgb, var(--vscode-foreground) 13%, transparent);
+  border-color: color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+  color: var(--vscode-foreground);
+}
+
+/* Shared out-of-sync highlight for Pull / Push buttons (core + VS Code extension) */
+.iconBtn.iconBtnSyncHighlight {
+  position: relative;
+  color: var(--vscode-editor-background);
+  background: var(--git-graph-color, var(--vscode-focusBorder));
+  border-radius: 4px;
+}
+.iconBtn.iconBtnSyncHighlight:hover {
+  filter: brightness(1.1);
+}
+.iconBtnSyncBadge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  border: 1px solid color-mix(in srgb, var(--vscode-foreground) 22%, transparent);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 11px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Branch panel default-branch remote toggle */
+.branchPanelDefaultRemoteToggle {
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: color-mix(in srgb, var(--vscode-foreground) 70%, transparent);
+  font-size: 10px;
+  line-height: 14px;
+  cursor: pointer;
+}
+.branchPanelDefaultRemoteToggle:hover {
+  background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+  color: var(--vscode-foreground);
+}
+.branchPanelDefaultRemoteToggle.active {
+  background: color-mix(in srgb, var(--git-graph-color, var(--vscode-focusBorder)) 22%, transparent);
+  border-color: color-mix(in srgb, var(--git-graph-color, var(--vscode-focusBorder)) 55%, transparent);
+  color: var(--vscode-foreground);
 }
 #fullDiffContent {
   flex: 1 1 auto;
@@ -788,6 +862,8 @@ body.filesPanelHidden #filesPanel {
   left: 0;
   right: 0;
   bottom: 0;
+  display: flex;
+  flex-direction: column;
   padding: 4px 8px;
   font-size: 12px;
   overflow: hidden;
@@ -796,6 +872,125 @@ body.filesPanelHidden #filesPanel {
    sits as close to the panel sides as that card does. */
 #filesPanelFooter:has(> .ncdDock) {
   padding: 6px 4px 4px;
+}
+#filesPanelFooter > .ncdDock {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+}
+#filesPanelFooter > .ncdDock .ncdBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+#filesPanelFooter > .ncdDock .ncdFoot {
+  margin-top: auto;
+  flex: 0 0 auto;
+}
+
+/* Compact tabbed mode when the right panel is vertically short */
+#filesPanelTabs {
+  position: absolute;
+  top: var(--panel-bar-height);
+  left: 4px;
+  right: 4px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+  box-sizing: border-box;
+  z-index: 3;
+}
+#filesPanelTabs[hidden] {
+  display: none;
+}
+.filesPanelTab {
+  flex: 1 1 0;
+  height: 24px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: color-mix(in srgb, var(--vscode-foreground) 72%, transparent);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.filesPanelTab:hover {
+  color: var(--vscode-foreground);
+}
+.filesPanelTab.active {
+  background: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+#filesPanel.compactTabs #filesPanelContent,
+#filesPanel.compactTabs #filesPanelFooter {
+  top: calc(var(--panel-bar-height) + 32px);
+  bottom: 0;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 6px;
+}
+#filesPanel.compactTabs #filesPanelContent > .ncdChangesCard,
+#filesPanel.compactTabs #filesPanelFooter > .ncdDock {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#filesPanel.compactTabs #filesPanelContent > .ncdChangesCard > .ncdChangesList {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+#filesPanel.compactTabs #filesPanelFooter > .changesFooter > .ncdComposer {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#filesPanel.compactTabs #filesPanelFooter > .changesFooter #changesBody,
+#filesPanel.compactTabs #filesPanelFooter > .changesFooter #ncdBodyPreview {
+  flex: 1 1 auto;
+  min-height: 80px;
+  max-height: none;
+  height: auto;
+}
+.filesPanelModeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--vscode-foreground);
+  opacity: 0.7;
+  cursor: pointer;
+}
+.filesPanelModeBtn:hover,
+.filesPanelModeBtn.active {
+  background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+  opacity: 1;
+}
+.filesPanelModeBtn[hidden] {
+  display: none;
+}
+#filesPanel.compactTabs[data-active-tab="files"] #filesPanelFooter {
+  display: none;
+}
+#filesPanel.compactTabs[data-active-tab="details"] #filesPanelContent {
+  display: none;
 }
 /* Starts below the button bar; the footer height is inset inline by the panel. */
 #filesPanelContent {
@@ -2729,4 +2924,62 @@ tr.filterHidden {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Experimental: New Graph Visual */
+body.newGraphVisual #commitTable tr.commit {
+  transition: background-color 100ms ease;
+}
+
+body.newGraphVisual #commitTable tr.commit:hover {
+  background-color: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+}
+
+body.newGraphVisual #commitTable tr.commit.selected {
+  background-color: color-mix(in srgb, var(--git-graph-color, var(--vscode-focusBorder)) 14%, transparent);
+}
+
+body.newGraphVisual .gitRef {
+  border-radius: 999px;
+  padding: 0 7px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+body.newGraphVisual .gitRef.head {
+  font-weight: 600;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
+}
+
+body.newGraphVisual #commitGraph svg circle {
+  stroke: var(--vscode-editor-background);
+  stroke-width: 1.5px;
+  paint-order: stroke;
+}
+
+body.newGraphVisual #commitTable td.date,
+body.newGraphVisual #commitTable td.commit {
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Diff panel line stats + uniform file row alignment */
+#fullDiffStats {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+}
+
+.changesFileName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -46,6 +46,8 @@ export interface BranchPanelRemoteInfo {
   remotes: Readonly<Record<string, string>>;
   /** `remote.pushDefault` (local config): the remote a plain push resolves to. */
   defaultRemote: string | null;
+  /** Remote name for each tag known to exist on a remote, by tag name. */
+  remoteTags?: Readonly<Record<string, string>>;
 }
 
 export const NO_REMOTE_INFO: BranchPanelRemoteInfo = { upstreams: {}, remotes: {}, defaultRemote: null };
@@ -63,6 +65,8 @@ export interface BranchPanelRenderModel {
   groupsFirst: boolean;
   /** Collapses a chain of single-child folders into one row. */
   flattenSingleChildGroups: boolean;
+  /** When true, the Default Branch shortcut targets the default remote's branch. */
+  defaultBranchUseRemote?: boolean;
 }
 
 /** Owns the branch sidebar layout; behavior is added separately. */
@@ -73,6 +77,7 @@ export class BranchPanel {
   private readonly bar: PanelBar;
   private readonly onLayoutChange: (state: BranchPanelState) => void;
   private readonly onSelect: (value: string, additive: boolean) => void;
+  private defaultBranchUseRemote = false;
   private readonly onAction: (
     value: string,
     kind: "doubleClick" | "contextMenu",
@@ -223,6 +228,15 @@ export class BranchPanel {
     this.sidebar.insertBefore(filter, this.list);
 
     this.list.addEventListener("click", (event) => {
+      const remoteToggle = (event.target as Element).closest<HTMLElement>(
+        ".branchPanelDefaultRemoteToggle"
+      );
+      if (remoteToggle !== null) {
+        event.stopPropagation();
+        this.defaultBranchUseRemote = !this.defaultBranchUseRemote;
+        this.render();
+        return;
+      }
       const folder = (event.target as Element).closest<HTMLElement>(".branchPanelFolder");
       if (folder?.dataset.folder !== undefined) {
         if (this.collapsedFolders.has(folder.dataset.folder)) {
@@ -286,7 +300,8 @@ export class BranchPanel {
       filter: this.filter,
       collapsedFolders: this.collapsedFolders,
       groupsFirst: viewState.branchPanelGroupsFirst,
-      flattenSingleChildGroups: viewState.branchPanelFlattenSingleChildGroups
+      flattenSingleChildGroups: viewState.branchPanelFlattenSingleChildGroups,
+      defaultBranchUseRemote: this.defaultBranchUseRemote
     });
     this.fitTracking();
   }

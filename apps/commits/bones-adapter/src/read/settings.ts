@@ -17,7 +17,8 @@ export type SettingSection =
   | "Graph"
   | "Status Bar"
   | "Blame"
-  | "Branches";
+  | "Branches"
+  | "Experimental";
 
 /** One setting declared by VSCode Commits' manifest. */
 export interface CoreSettingDefinition {
@@ -117,6 +118,8 @@ export const CORE_SETTING_DEFINITIONS: readonly CoreSettingDefinition[] = [
   setting("logLevel", "string", "General", "Minimum severity of log messages written to the output channel.", "Info", ["Debug", "Info", "Warning", "Error"]),
   setting("statusBarItem.dirtyIndicator", "string", "Status Bar", "How uncommitted changes are indicated on the status bar item.", "+N -M", ["+N -M", "*", "none"]),
   setting("branchPanel.groupsFirst", "boolean", "Branches", "Lists branch groups before individual branches in the branches panel.", true),
+  setting("commitPanel.autoTabHeight", "number", "General", "Panel height in pixels below which the Commit Panel automatically switches to tabbed cards.", 480),
+  setting("experimental.newGraphVisual", "boolean", "Experimental", "Enables the experimental modernized commit graph visual.", false),
   setting("branchPanel.flattenSingleChildGroups", "boolean", "Branches", "Collapses a branch group that contains only one branch into that branch.", true),
   setting("dialog.repoInProgress.confirmAbort", "boolean", "General", "Asks for confirmation before aborting an in-progress Git operation (merge, rebase, etc.).", true),
   setting("uiDensity", "string", "General", "Overall spacing and sizing of the interface.", "Normal", ["Big", "Normal", "Compact"]),

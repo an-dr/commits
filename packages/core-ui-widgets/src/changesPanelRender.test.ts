@@ -124,7 +124,7 @@ describe("renderChangesPanel", () => {
       null
     );
     expect(card).toContain('class="ncdChangesCard"');
-    expect(card).toContain(">ncdChanges<");
+    expect(card).toContain(">ncdFilesHeading<");
     expect(card).toContain('<span class="ncdChangesCount">2</span>');
 
     const clean = renderChangesCard([], null);
