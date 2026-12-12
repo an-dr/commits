@@ -2,7 +2,7 @@
 use bones_kernel::bus::{Envelope, Handler, Module, ModuleContext};
 use std::sync::OnceLock;
 
-use bones_kernel::upgrade::{AppIdentity, ReleaseSource, UpgradeConfig, UpgradeModule};
+use bones_kernel::install::{AppIdentity, InstallConfig, InstallModule, ReleaseSource};
 
 pub fn identity() -> AppIdentity {
     AppIdentity {
@@ -17,8 +17,8 @@ pub fn identity() -> AppIdentity {
 /// source is read from `settings.json` once, on first use, and fixed for the
 /// rest of the run, so a changed `app.updateManifestUrl` applies after a
 /// restart (docs/settings.md).
-pub fn config() -> UpgradeConfig {
-    UpgradeConfig::new(identity(), release_source(), env!("CARGO_PKG_VERSION"))
+pub fn config() -> InstallConfig {
+    InstallConfig::new(identity(), release_source(), env!("CARGO_PKG_VERSION"))
 }
 
 fn release_source() -> ReleaseSource {
@@ -80,7 +80,7 @@ impl Module for InstallationModule {
         if sender != "commits" {
             return None;
         }
-        let upgrade = UpgradeModule::new(config());
+        let upgrade = InstallModule::new(config());
         let installed = std::env::current_exe()
             .ok()
             .and_then(|path| path.parent().map(std::path::Path::to_path_buf))

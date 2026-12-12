@@ -170,8 +170,7 @@ export class CommitsCore {
     this.host.subscribe("repo-os/result");
     this.host.subscribe("os/prompt");
     this.host.subscribe("git/completed");
-    this.host.subscribe("upgrader/result");
-    this.host.subscribe("desktop/result");
+    this.host.subscribe("install/result");
     this.host.subscribe("launch/request");
     this.host.subscribe("repo/full-refresh");
     this.host.subscribe("repo/lightweight-refresh");
@@ -742,6 +741,8 @@ export class CommitsCore {
       this.send({ command: "githubSignIn", promptId: pending.promptId, signInStatus: "done" });
     } else if (pending.kind === "githubTokenStored") {
       if (!result.accepted && result.error) this.host.log("warn", result.error);
+    } else if (pending.kind === "runTool") {
+      this.send({ command: "runTool", status: result.accepted ? null : result.error || "Unable to launch tool." });
     } else {
       this.send({ command: "openExternalUrl", error: result.accepted ? null : result.error || "Unable to open URL" });
     }

@@ -64,10 +64,16 @@ function onMessage(
       core.receiveGitResult(decodeGitResult(payload));
     } else if (topic === "launch/request") {
       if (_sender === "launch") core.receiveLaunchRequest(decodeLaunchRequest(payload));
-    } else if (topic === "upgrader/result") {
-      core.receiveUpgradeResult(decodeUpgradeResult(payload));
-    } else if (topic === "desktop/result") {
-      core.receiveDesktopResult(decodeDesktopResult(payload));
+    } else if (topic === "install/result") {
+      if (payload[4] === 6) {
+        core.receiveDesktopResult(decodeDesktopResult(payload));
+      } else {
+        const result = decodeUpgradeResult(payload);
+        core.receiveUpgradeResult(result);
+        if (!result.ok) {
+          core.receiveDesktopResult({ requestId: result.requestId, ok: false, error: result.error });
+        }
+      }
     } else if (topic === "os/prompt") {
       core.receivePrompt(new TextDecoder().decode(payload));
     } else if (topic === "repo/full-refresh" || topic === "repo/lightweight-refresh") {

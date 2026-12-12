@@ -13,7 +13,7 @@ use crate::{parse_options, Result};
 pub const OUTPUT: &str = "ipc/ts/bones-messages.ts";
 const SPEC: &str = "vendor/bones/wit/wire-format.json";
 /// Topic families and direct-send endpoints the app's codec covers.
-const TOPIC_PREFIXES: [&str; 4] = ["web/", "desktop/", "os/", "upgrader/"];
+const TOPIC_PREFIXES: [&str; 3] = ["web/", "install/", "os/"];
 const ENDPOINTS: [&str; 1] = ["web"];
 
 pub fn run(args: &[String]) -> Result {

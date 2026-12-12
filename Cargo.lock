@@ -368,34 +368,40 @@ dependencies = [
 
 [[package]]
 name = "bones-build"
-version = "3.1.0"
+version = "6.1.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
+name = "bones-execs"
+version = "6.1.0"
+dependencies = [
+ "bones-versioning",
+]
+
+[[package]]
 name = "bones-kernel"
-version = "3.1.0"
+version = "6.1.0"
 dependencies = [
  "anyhow",
  "bones-kernel-infra",
  "bones-kernel-launch",
  "bones-kernel-watch",
  "bones-messages",
- "bones-module-desktop",
  "bones-module-devtools",
+ "bones-module-install",
  "bones-module-os",
  "bones-module-renderer",
  "bones-module-single-instance",
  "bones-module-ui",
- "bones-module-upgrade",
  "bones-module-wasm",
  "bones-module-web",
 ]
 
 [[package]]
 name = "bones-kernel-infra"
-version = "3.1.0"
+version = "6.1.0"
 dependencies = [
  "bones-messages",
  "pubsub-bus",
@@ -404,43 +410,25 @@ dependencies = [
 
 [[package]]
 name = "bones-kernel-launch"
-version = "3.1.0"
+version = "6.1.0"
 dependencies = [
  "dirs",
 ]
 
 [[package]]
 name = "bones-kernel-watch"
-version = "3.1.0"
+version = "6.1.0"
 dependencies = [
  "notify",
 ]
 
 [[package]]
-name = "bones-launcher"
-version = "3.1.0"
-dependencies = [
- "bones-versioning",
- "winresource",
-]
-
-[[package]]
 name = "bones-messages"
-version = "1.3.0"
-
-[[package]]
-name = "bones-module-desktop"
-version = "3.1.0"
-dependencies = [
- "bones-kernel-infra",
- "bones-messages",
- "dirs",
- "windows",
-]
+version = "3.0.0"
 
 [[package]]
 name = "bones-module-devtools"
-version = "3.1.0"
+version = "6.1.0"
 dependencies = [
  "bones-kernel-infra",
  "bones-messages",
@@ -448,8 +436,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "bones-module-install"
+version = "6.1.0"
+dependencies = [
+ "base64",
+ "bones-kernel-infra",
+ "bones-messages",
+ "bones-versioning",
+ "dirs",
+ "native-tls",
+ "serde_json",
+ "sha2",
+ "ureq",
+ "windows",
+ "zip",
+]
+
+[[package]]
 name = "bones-module-os"
-version = "3.1.0"
+version = "6.1.0"
 dependencies = [
  "arboard",
  "base64",
@@ -463,7 +468,7 @@ dependencies = [
 
 [[package]]
 name = "bones-module-renderer"
-version = "3.1.0"
+version = "6.1.0"
 dependencies = [
  "ab_glyph",
  "bones-kernel-infra",
@@ -479,7 +484,7 @@ dependencies = [
 
 [[package]]
 name = "bones-module-single-instance"
-version = "3.1.0"
+version = "6.1.0"
 dependencies = [
  "bones-kernel-infra",
  "bones-messages",
@@ -489,33 +494,21 @@ dependencies = [
 
 [[package]]
 name = "bones-module-ui"
-version = "3.1.0"
+version = "6.1.0"
 dependencies = [
+ "arboard",
  "bones-kernel-infra",
  "bones-messages",
- "egui",
- "sdl3",
-]
-
-[[package]]
-name = "bones-module-upgrade"
-version = "3.1.0"
-dependencies = [
- "base64",
- "bones-kernel-infra",
- "bones-messages",
- "bones-versioning",
  "dirs",
- "native-tls",
- "serde_json",
- "sha2",
- "ureq",
- "zip",
+ "egui",
+ "open",
+ "sdl3",
+ "winreg",
 ]
 
 [[package]]
 name = "bones-module-wasm"
-version = "3.1.0"
+version = "6.1.0"
 dependencies = [
  "bones-kernel-infra",
  "bones-messages",
@@ -525,7 +518,7 @@ dependencies = [
 
 [[package]]
 name = "bones-module-web"
-version = "3.1.0"
+version = "6.1.0"
 dependencies = [
  "bones-kernel-infra",
  "bones-messages",
@@ -539,7 +532,7 @@ dependencies = [
 
 [[package]]
 name = "bones-test"
-version = "3.1.0"
+version = "6.1.0"
 dependencies = [
  "bones-build",
  "bones-kernel",
@@ -548,7 +541,7 @@ dependencies = [
 
 [[package]]
 name = "bones-versioning"
-version = "3.1.0"
+version = "6.1.0"
 dependencies = [
  "semver",
 ]
@@ -739,8 +732,8 @@ dependencies = [
 name = "commits-app"
 version = "2.0.0"
 dependencies = [
+ "bones-execs",
  "bones-kernel",
- "bones-launcher",
  "bones-messages",
  "bones-module-os",
  "bones-module-wasm",
@@ -5473,6 +5466,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "23b97319f7b8343df12cc98938e5c3eb436064524c8d2b4e30a1d3a36eecdf81"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "winreg"
+version = "0.55.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cb5a765337c50e9ec252c2069be9bf91c7df47afb103b642ba3a53bf8101be97"
+dependencies = [
+ "cfg-if",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

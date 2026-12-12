@@ -23,22 +23,6 @@ export interface WebPageMessage {
   readonly json: string;
 }
 
-export interface DesktopRequest {
-  readonly request_id: number;
-  readonly action: number;
-}
-
-export const DesktopRequestAction = {
-  register: 0,
-  unregister: 1,
-  status: 2,
-} as const;
-
-export const DesktopResultTag = {
-  registered: 0,
-  failed: 1,
-} as const;
-
 export interface OsRequest {
   readonly request_id: number;
   readonly action: number;
@@ -62,25 +46,37 @@ export interface OsResult {
   readonly error: string;
 }
 
-export interface UpgraderRequest {
+export interface OsReply {
+  readonly requester: string;
+  readonly request_id: number;
+  readonly accepted: boolean;
+  readonly value: string;
+  readonly error: string;
+}
+
+export interface InstallRequest {
   readonly request_id: number;
   readonly action: number;
 }
 
-export const UpgraderRequestAction = {
+export const InstallRequestAction = {
   check: 0,
   stage: 1,
   install: 2,
   lastApplied: 3,
+  register: 4,
+  unregister: 5,
+  registrationStatus: 6,
 } as const;
 
-export const UpgraderResultTag = {
+export const InstallResultTag = {
   available: 0,
   upToDate: 1,
   staged: 2,
   installed: 3,
   lastApplied: 4,
   failed: 5,
+  registered: 6,
 } as const;
 
 export const WebSendSourceKind = {

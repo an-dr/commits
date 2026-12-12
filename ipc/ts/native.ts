@@ -1,4 +1,4 @@
-import { DesktopRequestAction, DesktopResultTag, OsRequestAction, UpgraderRequestAction, UpgraderResultTag } from "./bones-messages";
+import { InstallRequestAction, InstallResultTag, OsRequestAction } from "./bones-messages";
 import { Reader, Writer } from "./codec";
 
 export interface LaunchOptions {
@@ -30,26 +30,26 @@ export function decodeLaunchRequest(bytes: Uint8Array): LaunchRequest {
 
 /** `lastApplied` asks which version ran before this one, for the Updated notice. */
 export function encodeUpgraderRequest(requestId: number, action: UpdaterAction | "lastApplied"): Uint8Array {
-  return new Writer().u32(requestId).u8(UpgraderRequestAction[action]).finish();
+  return new Writer().u32(requestId).u8(InstallRequestAction[action]).finish();
 }
 
 export function encodeDesktopRequest(requestId: number, action: DesktopAction): Uint8Array {
-  return new Writer().u32(requestId).u8(DesktopRequestAction[action]).finish();
+  return new Writer().u32(requestId).u8(InstallRequestAction[action]).finish();
 }
 
-/** Bones owns the update and desktop vocabularies; normalize outcomes for the app menu. */
+/** Bones owns the install/update/desktop vocabulary; normalize outcomes for the app menu. */
 export function decodeUpgradeResult(bytes: Uint8Array): UpdaterResult & { previous?: string | null } {
   const reader = new Reader(bytes);
   const requestId = reader.u32();
   const tag = reader.u8();
-  const result: UpdaterResult & { previous?: string | null } = { requestId, ok: tag !== UpgraderResultTag.failed, available: tag === UpgraderResultTag.available, fresh: false, version: "", error: "" };
+  const result: UpdaterResult & { previous?: string | null } = { requestId, ok: tag !== InstallResultTag.failed, available: tag === InstallResultTag.available, fresh: false, version: "", error: "" };
   const rest = (): string => reader.stringRest();
   switch (tag) {
-    case UpgraderResultTag.available: case UpgraderResultTag.staged: result.version = rest(); return result;
-    case UpgraderResultTag.upToDate: reader.finish(); return result;
-    case UpgraderResultTag.installed: result.fresh = reader.u8() !== 0; reader.finish(); return result;
-    case UpgraderResultTag.lastApplied: { const present = reader.u8() !== 0; const previous = reader.string(); result.previous = present ? previous : null; result.version = rest(); return result; }
-    case UpgraderResultTag.failed: result.error = rest(); return result;
+    case InstallResultTag.available: case InstallResultTag.staged: result.version = rest(); return result;
+    case InstallResultTag.upToDate: reader.finish(); return result;
+    case InstallResultTag.installed: result.fresh = reader.u8() !== 0; reader.finish(); return result;
+    case InstallResultTag.lastApplied: { const present = reader.u8() !== 0; const previous = reader.string(); result.previous = present ? previous : null; result.version = rest(); return result; }
+    case InstallResultTag.failed: result.error = rest(); return result;
     default: throw new Error("unknown upgrade result");
   }
 }
@@ -58,8 +58,8 @@ export function decodeDesktopResult(bytes: Uint8Array): DesktopResult {
   const reader = new Reader(bytes);
   const requestId = reader.u32();
   const tag = reader.u8();
-  if (tag === DesktopResultTag.registered) { reader.u8(); reader.finish(); return { requestId, ok: true, error: "" }; }
-  if (tag !== DesktopResultTag.failed) throw new Error("unknown desktop result");
+  if (tag === InstallResultTag.registered) { reader.u8(); reader.finish(); return { requestId, ok: true, error: "" }; }
+  if (tag !== InstallResultTag.failed) throw new Error("unknown desktop result");
   return { requestId, ok: false, error: new TextDecoder().decode(bytes.slice(5)) };
 }
 

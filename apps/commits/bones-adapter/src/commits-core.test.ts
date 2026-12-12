@@ -190,8 +190,7 @@ describe("CommitsCore shared webview host", () => {
       "repo-os/result",
       "os/prompt",
       "git/completed",
-      "upgrader/result",
-      "desktop/result",
+      "install/result",
       "launch/request",
       "repo/full-refresh",
       "repo/lightweight-refresh",
@@ -1790,6 +1789,8 @@ describe("CommitsCore shared webview host", () => {
       "origin\thttps://github.com/an-dr/commits (fetch)\norigin\tssh://git@github.com/an-dr/commits (push)\n");
     completeGitAt(host, core, 4, "origin\n");
     completeGitAt(host, core, 5, "v1.0.0\nv1.1.0\n");
+    completeGitAt(host, core, 6, "abc123\trefs/tags/v1.0.0\n");
+    completeGitAt(host, core, 7, "2\t1\n");
 
     expect(host.sent).toContainEqual(["main", expect.objectContaining({
       command: "loadBranches",
@@ -1797,6 +1798,8 @@ describe("CommitsCore shared webview host", () => {
       remotes: { origin: "https://github.com/an-dr/commits" },
       defaultRemote: "origin",
       tags: ["v1.0.0", "v1.1.0"],
+      remoteTags: { "v1.0.0": "origin" },
+      aheadBehind: { ahead: 2, behind: 1 },
     })]);
   });
 
@@ -1816,6 +1819,8 @@ describe("CommitsCore shared webview host", () => {
     completeGitAt(host, core, 3, "");
     completeGitAt(host, core, 4, "", 1);
     completeGitAt(host, core, 5, "");
+    completeGitAt(host, core, 6, "", 1);
+    completeGitAt(host, core, 7, "", 1);
 
     expect(host.sent).toContainEqual(["main", expect.objectContaining({
       command: "loadBranches",

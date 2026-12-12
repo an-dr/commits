@@ -36,13 +36,13 @@ serde_json = "1.0"
 # features off because this app draws its interface in a web panel -- it
 # needs `web` (which pulls in the window and the presentation stack) but
 # never the audio or game-core native modules.
-bones-kernel = { path = "../../../vendor/bones/crates/bones-kernel", default-features = false, features = ["wasm", "web", "os", "instance", "desktop", "upgrade", "devtools"] }
+bones-kernel = { path = "../../../vendor/bones/crates/bones-kernel", default-features = false, features = ["wasm", "web", "os", "instance", "install-download", "devtools"] }
 bones-messages = { path = "../../../vendor/bones/crates/bones-messages" }
 commits-git = { path = "../../../crates/git" }
 commits-ipc = { path = "../../../ipc/rust" }
 bones-module-os = { path = "../../../vendor/bones/crates/bones-kernel/bones-module-os" }
 commits-os = { path = "../../../crates/os" }
-bones-launcher = { path = "../../../vendor/bones/crates/bones-launcher" }
+bones-execs = { path = "../../../vendor/bones/crates/bones-execs" }
 bones-versioning = { path = "../../../vendor/bones/crates/bones-versioning" }
 commits-watcher = { path = "../../../crates/watcher" }
 dirs = "6.0.0"

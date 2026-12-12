@@ -32,7 +32,7 @@ import {
  * checked or listed in `UNUSED` with the reason Commits never sends it.
  */
 const VECTORS = fileURLToPath(new URL("../../vendor/bones/wit/vectors/vectors.txt", import.meta.url));
-const SURFACES = /^(web|web\/.+|desktop\/.+|os\/.+|upgrader\/.+)$/;
+const SURFACES = /^(web|web\/.+|install\/.+|os\/.+)$/;
 
 type Fields = Record<string, string>;
 interface Vector {
@@ -56,7 +56,8 @@ const DESKTOP_ACTIONS: readonly DesktopAction[] = ["register", "unregister"];
 
 /** Vectors for surfaces Commits shares but values it never sends. */
 const UNUSED: Record<string, string> = {
-  "desktop/request 0200000002": "Commits never asks for the registration status",
+  "os/reply 0600656469746f7205000000010600636f706965640000": "Commits listens to os/result rather than os/reply",
+  "os/reply 060076696577657205000000000000040062757379": "Commits listens to os/result rather than os/reply",
 };
 
 /** Checks one vector, or returns false when no codec covers it. */
@@ -79,11 +80,22 @@ function check(vector: Vector): boolean {
     case "web":
       expect(hex(encodeWeb(fields))).toBe(hex(bytes));
       return true;
-    case "desktop/request":
-      expect(hex(encodeDesktopRequest(id, DESKTOP_ACTIONS[Number(fields.action)]))).toBe(hex(bytes));
+    case "install/request": {
+      const actionNum = Number(fields.action);
+      if (actionNum >= 4) {
+        expect(hex(encodeDesktopRequest(id, DESKTOP_ACTIONS[actionNum - 4]))).toBe(hex(bytes));
+      } else {
+        const action = UPGRADER_ACTIONS[actionNum] as UpdaterAction | "lastApplied";
+        expect(hex(encodeUpgraderRequest(id, action))).toBe(hex(bytes));
+      }
       return true;
-    case "desktop/result":
-      expect(decodeDesktopResult(bytes)).toEqual({ requestId: id, ok: fields.tag === "0", error: fields.reason ?? "" });
+    }
+    case "install/result":
+      if (fields.tag === "6") {
+        expect(decodeDesktopResult(bytes)).toEqual({ requestId: id, ok: true, error: "" });
+      } else {
+        expect(decodeUpgradeResult(bytes)).toMatchObject(expectedUpgrade(fields));
+      }
       return true;
     case "os/request":
       expect(hex(encodeOsRequest(id, OS_ACTIONS[Number(fields.action)], fields.value))).toBe(hex(bytes));
@@ -95,14 +107,6 @@ function check(vector: Vector): boolean {
         value: fields.value,
         error: fields.error,
       });
-      return true;
-    case "upgrader/request": {
-      const action = UPGRADER_ACTIONS[Number(fields.action)] as UpdaterAction | "lastApplied";
-      expect(hex(encodeUpgraderRequest(id, action))).toBe(hex(bytes));
-      return true;
-    }
-    case "upgrader/result":
-      expect(decodeUpgradeResult(bytes)).toMatchObject(expectedUpgrade(fields));
       return true;
     default:
       return false;
@@ -184,7 +188,7 @@ describe("bones conformance vectors", () => {
 
   it("cover every surface Commits shares with bones", () => {
     expect(new Set(vectors.map((vector) => vector.target.split("/")[0]))).toEqual(
-      new Set(["web", "desktop", "os", "upgrader"]),
+      new Set(["web", "install", "os"]),
     );
   });
 

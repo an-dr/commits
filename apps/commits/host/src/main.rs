@@ -103,12 +103,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         // reason, which `main` shows, instead of leaving a blank window.
         .required_extension("commits")
         .saves_dir(shared_data_dir("state"))
-        .window("commits", 1200, 1000)
-        .min_window_size(1200, 800)
+        .window("commits", 1440, 960)
+        .min_window_size(1000, 700)
+        .window_decorations(false)
         .web()
         .single_instance(primary)
-        .desktop(desktop::integration()?)
-        .upgrade(installation::config())
+        .install(installation::config().integration(desktop::integration()?))
         // Modules init in registration order, so these two come first: the
         // page server has to be listening before the splash can ask it for a
         // URL, and the loading page wants to be up before the slower modules
@@ -140,7 +140,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 /// relative name (the engine's own default behavior) if the running
 /// executable's path cannot be resolved at all.
 fn shared_data_dir(name: &str) -> std::path::PathBuf {
-    bones_kernel::upgrade::UpgradeModule::new(installation::config())
+    bones_kernel::install::InstallModule::new(installation::config())
         .shared_path(name)
         .unwrap_or_else(|| std::path::PathBuf::from(name))
 }
@@ -180,7 +180,7 @@ fn satisfy_legacy_launcher() {
 /// point that was already there, which is a worse launcher rather than a
 /// broken app, and refusing to open over it would be the larger failure.
 fn refresh_launcher(logger: &bones_kernel::logging::Logger) {
-    match bones_kernel::upgrade::UpgradeModule::new(installation::config()).refresh_launcher() {
+    match bones_kernel::install::InstallModule::new(installation::config()).refresh_launcher() {
         Ok(true) => logger.log(
             bones_kernel::logging::Level::Info,
             "updater",

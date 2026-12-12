@@ -26,7 +26,7 @@ const PREVIOUS_LOG_FILE: &str = "commits.prev.log";
 /// installed version folder, so `commits.log` survives across updates
 /// instead of starting over in each new version folder.
 pub fn log_path() -> Option<PathBuf> {
-    bones_kernel::upgrade::UpgradeModule::new(crate::installation::config()).shared_path(LOG_FILE)
+    bones_kernel::install::InstallModule::new(crate::installation::config()).shared_path(LOG_FILE)
 }
 
 /// Installs the file logger.

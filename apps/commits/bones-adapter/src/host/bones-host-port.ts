@@ -153,11 +153,11 @@ export class BonesHostPort implements HostPort {
   }
 
   requestUpdate(requestId: number, action: UpdaterAction): void {
-    publish("upgrader/request", encodeUpgraderRequest(requestId, action));
+    publish("install/request", encodeUpgraderRequest(requestId, action));
   }
 
   requestDesktop(requestId: number, action: DesktopAction): void {
-    publish("desktop/request", encodeDesktopRequest(requestId, action));
+    publish("install/request", encodeDesktopRequest(requestId, action));
   }
 
   watchRepository(requestId: number, action: "start" | "stop", repository: string): void {
@@ -187,7 +187,7 @@ export class BonesHostPort implements HostPort {
   }
 
   requestLastApplied(requestId: number): void {
-    publish("upgrader/request", encodeUpgraderRequest(requestId, "lastApplied"));
+    publish("install/request", encodeUpgraderRequest(requestId, "lastApplied"));
   }
 
   sendPageMessage(panel: string, message: unknown): void {

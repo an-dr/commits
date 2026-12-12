@@ -2,14 +2,14 @@
 //! point Bones’ desktop module writes. The mechanism is upstream;
 //! everything here is what makes it this application.
 
-use bones_kernel::desktop::{Integration, Locations};
+use bones_kernel::install::{Integration, Locations};
 
 const ICON_PNG: &[u8] = include_bytes!("../assets/icon.png");
 
 /// Whether the installed entry point is fully registered.
 pub fn is_registered() -> bool {
     resolve().is_ok_and(|(integration, locations)| {
-        bones_kernel::desktop::is_registered(&integration, &locations)
+        bones_kernel::install::is_registered(&integration, &locations)
     })
 }
 
@@ -17,7 +17,7 @@ pub fn is_registered() -> bool {
 /// survives updates, so a registration keeps working across versions.
 fn resolve() -> Result<(Integration<'static>, Locations), String> {
     let identity = crate::installation::identity();
-    let install_dir = bones_kernel::upgrade::UpgradeModule::new(crate::installation::config())
+    let install_dir = bones_kernel::install::InstallModule::new(crate::installation::config())
         .install_dir()
         .ok_or_else(|| String::from("could not resolve the install directory"))?;
     let locations = Locations::for_current_user()
@@ -26,7 +26,7 @@ fn resolve() -> Result<(Integration<'static>, Locations), String> {
         id: "commits",
         name: "Commits",
         comment: "Git client",
-        open_label: "Open in Commits",
+        open_label: Some("Open in Commits"),
         executable: install_dir.join(identity.launcher_exe()),
         icon_png: ICON_PNG,
         categories: "Development;RevisionControl;",

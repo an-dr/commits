@@ -14,7 +14,7 @@
 
 use std::path::Path;
 
-use bones_launcher::report_error;
+use bones_execs::launcher::report_error;
 
 fn main() {
     let Some(install_dir) = std::env::current_exe()
@@ -65,7 +65,7 @@ fn main() {
         print_response(&text);
         return;
     }
-    if let Err(error) = bones_launcher::run(
+    if let Err(error) = bones_execs::launcher::run(
         if cfg!(windows) {
             "commits-app.exe"
         } else {

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use bones_messages::web::{
     ClosePanel, Command, Navigate, OpenPanel, PageMessage, PanelFailed, PanelSource, SendJson,
 };
-use bones_messages::{desktop, upgrader, EncodeMessage};
+use bones_messages::{install, EncodeMessage};
 use native::{GitResult, GitRun, OsRequest, WatchRequest};
 
 /// Renders a payload as lowercase hex, the form the checked-in fixtures record
@@ -104,14 +104,14 @@ pub fn native_fixtures() -> BTreeMap<&'static str, String> {
     // Bones owns these vocabularies; the fixtures pin the bytes the
     // TypeScript encoders and decoders must agree with.
     for (name, action) in [
-        ("upgrader_check", upgrader::Action::Check),
-        ("upgrader_stage", upgrader::Action::Stage),
-        ("upgrader_install", upgrader::Action::Install),
-        ("upgrader_last_applied", upgrader::Action::LastApplied),
+        ("upgrader_check", install::Action::Check),
+        ("upgrader_stage", install::Action::Stage),
+        ("upgrader_install", install::Action::Install),
+        ("upgrader_last_applied", install::Action::LastApplied),
     ] {
         fixtures.insert(
             name,
-            hex(&upgrader::Request {
+            hex(&install::Request {
                 request_id: 70_001,
                 action,
             }
@@ -119,12 +119,12 @@ pub fn native_fixtures() -> BTreeMap<&'static str, String> {
         );
     }
     for (name, action) in [
-        ("desktop_register", desktop::Action::Register),
-        ("desktop_unregister", desktop::Action::Unregister),
+        ("desktop_register", install::Action::Register),
+        ("desktop_unregister", install::Action::Unregister),
     ] {
         fixtures.insert(
             name,
-            hex(&desktop::Request {
+            hex(&install::Request {
                 request_id: 70_002,
                 action,
             }
@@ -132,20 +132,20 @@ pub fn native_fixtures() -> BTreeMap<&'static str, String> {
         );
     }
     for (name, outcome) in [
-        ("upgrader_available", upgrader::Outcome::Available { version: "1.9.0" }),
-        ("upgrader_installed", upgrader::Outcome::Installed { fresh: true }),
+        ("upgrader_available", install::Outcome::Available { version: "1.9.0" }),
+        ("upgrader_installed", install::Outcome::Installed { fresh: true }),
         (
             "upgrader_last_applied_result",
-            upgrader::Outcome::LastApplied {
+            install::Outcome::LastApplied {
                 previous: Some("1.8.1"),
                 current: "1.9.0",
             },
         ),
-        ("upgrader_failed", upgrader::Outcome::Failed { reason: "offline" }),
+        ("upgrader_failed", install::Outcome::Failed { reason: "offline" }),
     ] {
         fixtures.insert(
             name,
-            hex(&upgrader::Result {
+            hex(&install::Result {
                 request_id: 7,
                 outcome,
             }
@@ -153,12 +153,12 @@ pub fn native_fixtures() -> BTreeMap<&'static str, String> {
         );
     }
     for (name, outcome) in [
-        ("desktop_registered", desktop::Outcome::Registered(true)),
-        ("desktop_failed", desktop::Outcome::Failed("denied")),
+        ("desktop_registered", install::Outcome::Registered { registered: true }),
+        ("desktop_failed", install::Outcome::Failed { reason: "denied" }),
     ] {
         fixtures.insert(
             name,
-            hex(&desktop::Result {
+            hex(&install::Result {
                 request_id: 9,
                 outcome,
             }
