@@ -173,7 +173,7 @@ async function boot(): Promise<void> {
     settingsEditor.open(activeSettings, loadSettingsError);
   });
   document.getElementById("standaloneTitlebarUpdate")!.addEventListener("click", () => {
-    post({ command: "standaloneUpdate" });
+    post({ command: "standaloneStartUpdate" });
   });
 
   // Request settings before the shared view reads its global view state.

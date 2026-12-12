@@ -4,6 +4,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-12
+
 ### Added
 
 - A themed custom desktop title bar for standalone controls (app menu, external tool launcher, settings, and update notice).
@@ -273,7 +275,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - The first standalone build: the shared repository graph and commit table in a bones window, native Git, file-backed settings and state, repository discovery, and credential prompts.
 
-[Unreleased]: https://github.com/an-dr/commits/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/an-dr/commits/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/an-dr/commits/compare/v1.14.0...v2.0.0
 [1.14.0]: https://github.com/an-dr/commits/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/an-dr/commits/compare/v1.12.0...v1.13.0
