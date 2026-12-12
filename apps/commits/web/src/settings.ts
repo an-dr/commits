@@ -22,6 +22,8 @@ export function createViewState(settings: SettingsDocument = DEFAULT_SETTINGS): 
     uiDensity: value("uiDensity"),
     refreshShortcutKey: shortcut === "UNASSIGNED" ? null : shortcut.slice(-1).toLowerCase(),
     branchPanelGroupsFirst: value("branchPanel.groupsFirst"),
+    commitPanelAutoTabHeight: value("commitPanel.autoTabHeight"),
+    experimentalNewGraphVisual: value("experimental.newGraphVisual"),
     branchPanelFlattenSingleChildGroups: value("branchPanel.flattenSingleChildGroups"),
     confirmAbortRepoInProgress: value("dialog.repoInProgress.confirmAbort"),
     columnVisibility: value("repository.commits.columnVisibility"),

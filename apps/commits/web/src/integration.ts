@@ -58,15 +58,11 @@ export function wireIntegration(appearance: { override(session: SessionAppearanc
   const observer = new MutationObserver(() => { renderHealth(); });
   observer.observe(document.getElementById(WEBVIEW.controlsId) ?? document.body, { childList: true, subtree: true });
   window.addEventListener("focus", () => post("standaloneFocus"));
-  document.addEventListener("click", (event) => {
-    if ((event.target as Element | null)?.closest(WEBVIEW.sourceRefreshTriggers)) post("standaloneSources");
-  });
   window.addEventListener("bones-message", (event) => {
     let data: Record<string, unknown>;
     try { data = JSON.parse((event as CustomEvent<string>).detail); } catch { return; }
     switch (data.command) {
       case "repoHealth": health = data as unknown as RepositoryHealth; renderHealth(); break;
-      case "standaloneSources": renderSources(data.sources as RepositorySource[]); break;
       case "standaloneNotice": showNotice(String(data.message)); break;
       case "standaloneSessionAppearance": {
         const session: SessionAppearance = {};
@@ -100,30 +96,4 @@ function showNotice(message: string): void {
   if (!notice) { notice = document.createElement("div"); notice.id = "standaloneNotice"; notice.setAttribute("role", "status"); document.body.append(notice); }
   notice.textContent = message;
   notice.title = message;
-}
-
-function renderSources(sources: readonly RepositorySource[]): void {
-  let container = document.getElementById("standaloneSources");
-  const recent = document.getElementById(WEBVIEW.recentRepositoriesId);
-  if (!recent) return;
-  if (!container) { container = document.createElement("div"); container.id = "standaloneSources"; recent.after(container); }
-  populateSources(container, sources);
-}
-
-function populateSources(container: HTMLElement, sources: readonly RepositorySource[]): void {
-  container.replaceChildren();
-  for (const source of sources) {
-    const heading = document.createElement("h2"); heading.textContent = source.name; container.append(heading);
-    for (const group of sourceGroups(source)) {
-      if (group.name) { const heading = document.createElement("h3"); heading.textContent = group.name; container.append(heading); }
-      for (const repository of group.repositories) {
-        const button = document.createElement("button"); button.type = "button"; button.className = "standaloneSourceRepo";
-        const name = document.createElement("span"); name.textContent = repository.name;
-        const path = document.createElement("small"); path.textContent = repository.path;
-        button.append(name, path); button.disabled = !repository.available; button.title = repository.path;
-        button.addEventListener("click", () => { window.ipc.postMessage(JSON.stringify({ command: "standaloneOpenRepository", path: repository.path })); });
-        container.append(button);
-      }
-    }
-  }
 }

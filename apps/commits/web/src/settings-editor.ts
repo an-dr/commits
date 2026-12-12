@@ -14,7 +14,7 @@ import { DARK_THEMES, LIGHT_THEMES } from "./themes";
 type SettingControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLFieldSetElement;
 
 /** Display order for CoreSettingDefinition.section groups; the app-only Appearance fields render before all of these. */
-const SECTION_ORDER: readonly SettingSection[] = ["General", "Toolbar", "Commits Table", "Graph", "Status Bar", "Blame", "Branches"];
+const SECTION_ORDER: readonly SettingSection[] = ["General", "Toolbar", "Commits Table", "Graph", "Status Bar", "Blame", "Branches", "Experimental"];
 
 /** Modal editor generated from the catalog shared with VSCode Commits. */
 export class SettingsEditor {
@@ -88,31 +88,83 @@ export class SettingsEditor {
     form.innerHTML = `<header><div><h1 id="standaloneSettingsTitle">Settings</h1>
       <p>Compatible with VSCode Commits</p></div>
       <button type="button" class="standaloneSettingsClose" aria-label="Close settings">×</button></header>`;
-    const fields = document.createElement("div");
-    fields.className = "standaloneSettingsFields";
-    fields.append(
-      createSection("Appearance", [
-        createAppearanceField("Mode", this.mode),
-        createAppearanceField("Light theme", this.lightTheme),
-        createAppearanceField("Dark theme", this.darkTheme),
-        createAppearanceField("Commit time format", this.timeFormat),
-        createAppearanceField("Update manifest URL", this.updateManifestUrl),
-      ]),
-      this.createToolsSection(),
-    );
+    const sections: { name: string; element: HTMLElement }[] = [
+      {
+        name: "Appearance",
+        element: createSection("Appearance", [
+          createAppearanceField("Mode", this.mode),
+          createAppearanceField("Light theme", this.lightTheme),
+          createAppearanceField("Dark theme", this.darkTheme),
+          createAppearanceField("Commit time format", this.timeFormat),
+          createAppearanceField("Update manifest URL", this.updateManifestUrl),
+        ]),
+      },
+      { name: "External tools", element: this.createToolsSection() },
+    ];
     for (const section of SECTION_ORDER) {
       const definitions = CORE_SETTING_DEFINITIONS.filter((definition) => definition.section === section && definition.standalone);
       if (definitions.length === 0) continue;
-      fields.append(createSection(section, definitions.map((definition) => this.createField(definition))));
+      sections.push({
+        name: section,
+        element: createSection(section, definitions.map((definition) => this.createField(definition))),
+      });
     }
+
+    const body = document.createElement("div");
+    body.className = "standaloneSettingsBody";
+    const tabs = document.createElement("nav");
+    tabs.className = "standaloneSettingsTabs";
+    tabs.setAttribute("role", "tablist");
+    const fields = document.createElement("div");
+    fields.className = "standaloneSettingsFields";
+
+    const tabButtons: HTMLButtonElement[] = [];
+    const selectTab = (index: number): void => {
+      sections.forEach(({ element }, i) => {
+        element.hidden = i !== index;
+      });
+      tabButtons.forEach((button, i) => {
+        const active = i === index;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-selected", String(active));
+      });
+      fields.scrollTop = 0;
+    };
+
+    sections.forEach(({ name, element }, index) => {
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.className = "standaloneSettingsTab";
+      tab.setAttribute("role", "tab");
+      tab.textContent = name;
+      tab.addEventListener("click", () => selectTab(index));
+      tabButtons.push(tab);
+      tabs.append(tab);
+      fields.append(element);
+    });
+    selectTab(0);
+    body.append(tabs, fields);
+
     const footer = document.createElement("footer");
     this.status.className = "standaloneSettingsStatus";
     this.status.setAttribute("aria-live", "polite");
     this.saveButton.type = "submit";
     this.saveButton.textContent = "Save settings";
     footer.append(this.status, this.saveButton);
-    form.append(fields, footer);
-    form.querySelector(".standaloneSettingsClose")!.addEventListener("click", () => this.dialog.close());
+    form.append(body, footer);
+    const closeAnimated = (): void => {
+      if (!this.dialog.open || this.dialog.classList.contains("closing")) return;
+      this.dialog.classList.add("closing");
+      window.setTimeout(() => {
+        this.dialog.classList.remove("closing");
+        this.dialog.close();
+      }, 130);
+    };
+    form.querySelector(".standaloneSettingsClose")!.addEventListener("click", closeAnimated);
+    this.dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      closeAnimated();
+    });
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const settings = this.collect();

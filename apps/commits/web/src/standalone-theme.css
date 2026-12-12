@@ -345,10 +345,21 @@ body.repoOverlayOpen #controlsBtns > *:not(#appMenuSlot) {
 }
 
 .standaloneAppearanceField {
-  padding: 10px;
-  border: 1px solid var(--vscode-focusBorder);
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--vscode-focusBorder) 8%, transparent);
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--vscode-foreground) 3%, transparent);
+}
+
+.standaloneSettingField input[type="text"],
+.standaloneSettingField input[type="number"],
+.standaloneSettingField input[type="url"],
+.standaloneSettingField input:not([type]),
+.standaloneSettingField select,
+.standaloneSettingField textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
 }
 
 /* `hidden` has to win over the grid display these set, or a hidden list would
@@ -683,4 +694,430 @@ body.repoOverlayOpen #controlsBtns > *:not(#appMenuSlot) {
 #contextMenu li.contextMenuDivider {
   margin: 3px 2px;
   opacity: 1;
+}
+
+
+/* Custom themed desktop titlebar / window decorator */
+#standaloneTitlebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 32px;
+  z-index: 20000;
+  display: flex;
+  align-items: center;
+  padding: 0 0 0 10px;
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  color: var(--vscode-foreground);
+  border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+  user-select: none;
+  box-sizing: border-box;
+}
+
+body.repoOverlayOpen #standaloneTitlebarToolsSlot {
+  display: none;
+}
+
+body.hasStandaloneTitlebar #standaloneRepoOverlay,
+body.hasStandaloneTitlebar #standaloneCredentialOverlay,
+body.hasStandaloneTitlebar #standaloneSettingsOverlay {
+  top: 32px;
+}
+
+#standaloneTitlebarLeft,
+#standaloneTitlebarRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+#standaloneTitlebarDrag {
+  flex: 1 1 auto;
+  height: 100%;
+  min-width: 24px;
+}
+
+#standaloneTitlebarBrand {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.85;
+  padding-right: 4px;
+}
+
+#standaloneTitlebarToolsSlot {
+  display: flex;
+  align-items: center;
+}
+
+#standaloneTitlebar .standaloneMenuList {
+  left: 0;
+  right: auto;
+}
+
+#standaloneTitlebar .standaloneMenuSubList {
+  left: 100%;
+  right: auto;
+}
+
+#standaloneTitlebarUpdate {
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--git-graph-color, var(--vscode-focusBorder)) 50%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--git-graph-color, var(--vscode-focusBorder)) 18%, transparent);
+  color: var(--vscode-foreground);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#standaloneTitlebarUpdate:hover {
+  background: color-mix(in srgb, var(--git-graph-color, var(--vscode-focusBorder)) 28%, transparent);
+}
+
+#standaloneTitlebarUpdate[hidden] {
+  display: none;
+}
+
+.titlebarIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--vscode-foreground);
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.titlebarIconBtn:hover {
+  background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+  opacity: 1;
+}
+
+#standaloneWindowControls {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  margin-left: 4px;
+}
+
+.titlebarWinBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--vscode-foreground);
+  opacity: 0.85;
+  cursor: pointer;
+}
+
+.titlebarWinBtn:hover {
+  background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+  opacity: 1;
+}
+
+.titlebarWinClose:hover {
+  background: #e81123;
+  color: #ffffff;
+}
+
+body.hasStandaloneTitlebar #topBar {
+  top: 32px !important;
+}
+
+body.hasStandaloneTitlebar #branchPanelSidebar,
+body.hasStandaloneTitlebar #filesPanel,
+body.hasStandaloneTitlebar #findWidget {
+  top: calc(var(--top-bar-height, 36px) + 32px) !important;
+}
+
+body.hasStandaloneTitlebar #view {
+  top: calc(var(--top-bar-height, 36px) + 32px) !important;
+}
+
+/* Frameless window resize edges */
+.winResizeEdge {
+  position: fixed;
+  z-index: 20001;
+}
+.winResizeEdge[data-edge="n"]  { top: 0; left: 6px; right: 6px; height: 4px; cursor: ns-resize; }
+.winResizeEdge[data-edge="s"]  { bottom: 0; left: 6px; right: 6px; height: 5px; cursor: ns-resize; }
+.winResizeEdge[data-edge="w"]  { left: 0; top: 6px; bottom: 6px; width: 5px; cursor: ew-resize; }
+.winResizeEdge[data-edge="e"]  { right: 0; top: 6px; bottom: 6px; width: 5px; cursor: ew-resize; }
+.winResizeEdge[data-edge="nw"] { top: 0; left: 0; width: 8px; height: 8px; cursor: nwse-resize; }
+.winResizeEdge[data-edge="ne"] { top: 0; right: 0; width: 8px; height: 8px; cursor: nesw-resize; }
+.winResizeEdge[data-edge="sw"] { bottom: 0; left: 0; width: 8px; height: 8px; cursor: nesw-resize; }
+.winResizeEdge[data-edge="se"] { bottom: 0; right: 0; width: 8px; height: 8px; cursor: nwse-resize; }
+
+/* VS Code-style titlebar icon & menu buttons */
+#standaloneTitlebarIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 4px;
+}
+
+.titlebarMenuBtn {
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--vscode-foreground);
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.titlebarMenuBtn:hover {
+  background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+}
+
+/* Dedicated About modal dialog */
+#standaloneAboutDialog {
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+  border-radius: 10px;
+  background: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  width: min(420px, calc(100vw - 32px));
+}
+
+#standaloneAboutDialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.standaloneAboutCard {
+  display: flex;
+  flex-direction: column;
+}
+
+.standaloneAboutHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+}
+
+.standaloneAboutIdentity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.standaloneAboutIdentity h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.standaloneAboutMeta {
+  margin: 2px 0 0;
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.standaloneAboutBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px 18px;
+}
+
+.standaloneAboutLink {
+  color: var(--git-graph-color, var(--vscode-textLink-foreground));
+  text-decoration: none;
+  font-size: 12.5px;
+}
+
+.standaloneAboutLink:hover {
+  text-decoration: underline;
+}
+
+.standaloneAboutActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.standaloneAboutActions button {
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+  color: var(--vscode-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.standaloneAboutActions button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+}
+
+.standaloneAboutActions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.standaloneAboutActions button[hidden] {
+  display: none;
+}
+
+/* Inline Recent list in File menu + plain default-tool button on right */
+.standaloneMenuSectionLabel {
+  padding: 4px 10px 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.standaloneMenuRecentInlineWrap {
+  padding: 0;
+}
+
+.standaloneMenuRecentInline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+#standaloneTitlebarToolsSlot .splitBtnMenu {
+  display: none;
+}
+
+/* Tabbed Settings layout */
+.standaloneSettingsBody {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.standaloneSettingsTabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  border-right: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+  background: color-mix(in srgb, var(--vscode-sideBar-background, var(--vscode-editor-background)) 75%, var(--vscode-editor-background));
+  overflow-y: auto;
+}
+
+.standaloneSettingsTab {
+  text-align: left;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: color-mix(in srgb, var(--vscode-foreground) 76%, transparent);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.standaloneSettingsTab:hover {
+  background: color-mix(in srgb, var(--vscode-foreground) 7%, transparent);
+  color: var(--vscode-foreground);
+}
+
+.standaloneSettingsTab.active {
+  background: color-mix(in srgb, var(--vscode-foreground) 13%, transparent);
+  color: var(--vscode-foreground);
+}
+
+.standaloneSettingsSection[hidden] {
+  display: none;
+}
+
+.standaloneSettingsSection + .standaloneSettingsSection {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Modal open animations (About, Settings, Open Repo, Credentials) */
+@keyframes standaloneModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes standaloneBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+#standaloneAboutDialog[open],
+#standaloneSettingsDialog[open],
+#standaloneRepoOverlay:not([hidden]) #standaloneRepoForm,
+#standaloneCredentialOverlay:not([hidden]) #standaloneCredentialForm {
+  animation: standaloneModalIn 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#standaloneAboutDialog[open]::backdrop,
+#standaloneSettingsDialog[open]::backdrop {
+  animation: standaloneBackdropIn 140ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #standaloneAboutDialog[open],
+  #standaloneSettingsDialog[open],
+  #standaloneRepoOverlay:not([hidden]) #standaloneRepoForm,
+  #standaloneCredentialOverlay:not([hidden]) #standaloneCredentialForm,
+  #standaloneAboutDialog[open]::backdrop,
+  #standaloneSettingsDialog[open]::backdrop {
+    animation: none;
+  }
+}
+
+@keyframes standaloneModalOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+@keyframes standaloneBackdropOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+#standaloneAboutDialog.closing,
+#standaloneSettingsDialog.closing {
+  animation: standaloneModalOut 130ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+#standaloneAboutDialog.closing::backdrop,
+#standaloneSettingsDialog.closing::backdrop {
+  animation: standaloneBackdropOut 130ms ease forwards;
 }

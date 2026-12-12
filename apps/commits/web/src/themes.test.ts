@@ -29,7 +29,7 @@ describe("standalone appearance", () => {
     expect(sessionAfterSettingsChange(session, DEFAULT_SETTINGS, DEFAULT_SETTINGS)).toEqual(session);
   });
   it("ships separate light and dark theme catalogs", () => {
-    expect(LIGHT_THEMES.map(({ id }) => id)).toEqual(["paper", "solarized-light", "high-contrast-light"]);
+    expect(LIGHT_THEMES.map(({ id }) => id)).toEqual(["silver", "paper", "solarized-light", "high-contrast-light"]);
     expect(DARK_THEMES.map(({ id }) => id)).toEqual(["graphite", "midnight", "high-contrast-dark"]);
   });
 

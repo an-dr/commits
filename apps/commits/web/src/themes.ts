@@ -45,6 +45,8 @@ export interface ThemePreset {
 }
 
 export const LIGHT_THEMES: readonly ThemePreset[] = [
+  preset("silver", "Silver", "light", ["#f3f3f4", "#e6e6e8", "#f8f8f9", "#24292f", "#d0d0d4", "#ffffff", "#dcdce0", "#d4e4f7", "#111111", "#0066cc", "#1a7f37", "#cf222e", "#9a6700", "rgba(0,0,0,.18)"],
+    ["#0000ff", "#a31515", "#008000", "#098658", "#795e26", "#267f99", "#001080", "#0070c1", "#af00db", "#800000"]),
   preset("paper", "Paper", "light", ["#f3f3f3", "#eeeeee", "#ffffff", "#24292f", "#c8c8c8", "#ffffff", "#e8e8e8", "#d7e7ff", "#111111", "#007fd4", "#1a7f37", "#cf222e", "#9a6700", "rgba(0,0,0,.25)"],
     ["#0000ff", "#a31515", "#008000", "#098658", "#795e26", "#267f99", "#001080", "#0070c1", "#af00db", "#800000"]),
   preset("solarized-light", "Solarized Light", "light", ["#fdf6e3", "#eee8d5", "#fffaf0", "#586e75", "#d4cbb7", "#fffaf0", "#e8dfca", "#d5e5e8", "#073642", "#268bd2", "#859900", "#dc322f", "#b58900", "rgba(7,54,66,.22)"],

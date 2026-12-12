@@ -4,6 +4,7 @@ import "@an-dr/commits-webview-shell/assets/main.css";
 import "@an-dr/commits-webview-shell/assets/dropdown.css";
 import { createLocalizedStrings } from "@an-dr/commits-webview-shell/l10n";
 import { buildGraphShell } from "@an-dr/commits-webview-shell/shell";
+import { commitsIconLarge, commitsIconSmall } from "../../../../packages/webview-shell/src/brandIcons";
 import { DEFAULT_SETTINGS, type SettingsDocument } from "@commits/adapter/read/settings";
 import { toolbarIcons } from "@an-dr/commits-core-ui-widgets/utils/icons";
 import "./standalone-theme.css";
@@ -80,8 +81,14 @@ async function boot(): Promise<void> {
   const translate = (message: string) => message;
   globalThis.l10n = createLocalizedStrings(translate);
   document.body.innerHTML =
-    `${buildGraphShell(translate)}${repositoryOverlayHtml()}${credentialPromptHtml()}`;
-  document.getElementById("appMenuSlot")!.innerHTML = appMenuHtml();
+    `${titlebarHtml()}${buildGraphShell(translate)}${repositoryOverlayHtml()}${credentialPromptHtml()}${aboutDialogHtml()}`;
+  document.getElementById("standaloneTitlebarMenuSlot")!.innerHTML = appMenuHtml();
+  const openInBtn = document.getElementById("openInBtn");
+  if (openInBtn !== null) {
+    document.getElementById("standaloneTitlebarToolsSlot")!.append(openInBtn);
+  }
+  document.body.classList.add("hasStandaloneTitlebar");
+  wireTitlebar();
 
   let settingsSettled = false;
   let resolveSettings = (_settings: SettingsDocument): void => undefined;
@@ -124,6 +131,7 @@ async function boot(): Promise<void> {
         if (!data.error) {
           appearance.update(activeSettings);
           globalThis.viewState = createViewState(activeSettings);
+          document.body.classList.toggle("newGraphVisual", Boolean(globalThis.viewState.experimentalNewGraphVisual));
           applyLiveSettings?.();
         }
         settingsEditor.finishSave(activeSettings, data.error ?? "");
@@ -161,12 +169,19 @@ async function boot(): Promise<void> {
   document.getElementById("standaloneSettingsButton")!.addEventListener("click", () => {
     settingsEditor.open(activeSettings, loadSettingsError);
   });
+  document.getElementById("standaloneTitlebarSettings")!.addEventListener("click", () => {
+    settingsEditor.open(activeSettings, loadSettingsError);
+  });
+  document.getElementById("standaloneTitlebarUpdate")!.addEventListener("click", () => {
+    post({ command: "standaloneUpdate" });
+  });
 
   // Request settings before the shared view reads its global view state.
   post({ command: "standaloneReady" });
   const initialSettings = await settingsReady;
   appearance.update(initialSettings);
   globalThis.viewState = createViewState(initialSettings);
+  document.body.classList.toggle("newGraphVisual", Boolean(globalThis.viewState.experimentalNewGraphVisual));
   // The shared graph reads viewState while its module is evaluated, so these
   // imports must not begin until the settings-backed global exists.
   const [{ setWebviewHost }, { startCommitsView, applyLiveSettings: applyLive }] = await Promise.all([
@@ -192,40 +207,222 @@ async function boot(): Promise<void> {
   post({ command: "standaloneViewReady" });
 }
 
+function titlebarHtml(): string {
+  return `<header id="standaloneTitlebar" role="banner">
+    <div id="standaloneTitlebarLeft">
+      <span id="standaloneTitlebarIcon" title="Commits">${commitsIconSmall(18)}</span>
+      <div id="standaloneTitlebarMenuSlot"></div>
+      <div class="standaloneMenu" id="standaloneToolsMenu">
+        <button type="button" id="standaloneToolsMenuBtn" class="titlebarMenuBtn" aria-haspopup="true" aria-expanded="false">Tools</button>
+        <ul class="standaloneMenuList" id="standaloneToolsMenuList" hidden></ul>
+      </div>
+      <div class="standaloneMenu" id="standaloneHelpMenu">
+        <button type="button" id="standaloneHelpMenuBtn" class="titlebarMenuBtn" aria-haspopup="true" aria-expanded="false">Help</button>
+        <ul class="standaloneMenuList" id="standaloneHelpMenuList" hidden>
+          <li><button type="button" id="standaloneMenuCloneCommitsRepo">Clone Commits Repo</button></li>
+          <li><button type="button" id="standaloneMenuOpenCommitsRepo" disabled>Open Commits Repo</button></li>
+          <li><button type="button" id="standaloneMenuOpenCommitsRepoFolder" disabled>Open Commits Repo Folder</button></li>
+          <li class="standaloneMenuSeparator" role="separator"></li>
+          <li><button type="button" id="standaloneMenuInstall" hidden>Install and register</button></li>
+          <li><button type="button" id="standaloneMenuRegister" hidden></button></li>
+          <li><button type="button" id="standaloneMenuUpdate" hidden></button></li>
+          <li class="standaloneMenuSeparator" role="separator"></li>
+          <li><button type="button" id="standaloneTitlebarAbout">About Commits</button></li>
+        </ul>
+      </div>
+    </div>
+    <div id="standaloneTitlebarDrag"></div>
+    <div id="standaloneTitlebarRight">
+      <div id="standaloneTitlebarToolsSlot"></div>
+      <button type="button" id="standaloneTitlebarUpdate" hidden></button>
+      <button type="button" id="standaloneTitlebarSettings" class="titlebarIconBtn" title="Settings" aria-label="Settings">
+        <svg viewBox="-1 -1 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.2"/><path d="M13.2 9.8a1.2 1.2 0 0 0 .24 1.32l.04.04a1.45 1.45 0 1 1-2.05 2.05l-.04-.04a1.2 1.2 0 0 0-1.32-.24 1.2 1.2 0 0 0-.73 1.1v.12a1.45 1.45 0 1 1-2.9 0v-.06a1.2 1.2 0 0 0-.78-1.1 1.2 1.2 0 0 0-1.32.24l-.04.04a1.45 1.45 0 1 1-2.05-2.05l.04-.04a1.2 1.2 0 0 0 .24-1.32 1.2 1.2 0 0 0-1.1-.73h-.12a1.45 1.45 0 1 1 0-2.9h.06a1.2 1.2 0 0 0 1.1-.78 1.2 1.2 0 0 0-.24-1.32l-.04-.04a1.45 1.45 0 1 1 2.05-2.05l.04.04a1.2 1.2 0 0 0 1.32.24h.06a1.2 1.2 0 0 0 .73-1.1v-.12a1.45 1.45 0 1 1 2.9 0v.06a1.2 1.2 0 0 0 .73 1.1 1.2 1.2 0 0 0 1.32-.24l.04-.04a1.45 1.45 0 1 1 2.05 2.05l-.04.04a1.2 1.2 0 0 0-.24 1.32v.06a1.2 1.2 0 0 0 1.1.73h.12a1.45 1.45 0 1 1 0 2.9h-.06a1.2 1.2 0 0 0-1.1.73Z"/></svg>
+      </button>
+      <div id="standaloneWindowControls">
+        <button type="button" id="standaloneWinMin" class="titlebarWinBtn" title="Minimize" aria-label="Minimize">
+          <svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 6h8" stroke="currentColor" stroke-width="1.2"/></svg>
+        </button>
+        <button type="button" id="standaloneWinMax" class="titlebarWinBtn" title="Maximize" aria-label="Maximize">
+          <svg viewBox="0 0 12 12" width="11" height="11"><rect x="2" y="2" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+        </button>
+        <button type="button" id="standaloneWinClose" class="titlebarWinBtn titlebarWinClose" title="Close" aria-label="Close">
+          <svg viewBox="0 0 12 12" width="11" height="11"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <div class="winResizeEdge" data-edge="n"></div>
+  <div class="winResizeEdge" data-edge="s"></div>
+  <div class="winResizeEdge" data-edge="e"></div>
+  <div class="winResizeEdge" data-edge="w"></div>
+  <div class="winResizeEdge" data-edge="nw"></div>
+  <div class="winResizeEdge" data-edge="ne"></div>
+  <div class="winResizeEdge" data-edge="sw"></div>
+  <div class="winResizeEdge" data-edge="se"></div>`;
+}
+
+function aboutDialogHtml(): string {
+  return `<dialog id="standaloneAboutDialog">
+    <div class="standaloneAboutCard">
+      <header class="standaloneAboutHeader">
+        <div class="standaloneAboutIdentity">
+          ${commitsIconLarge(48)}
+          <div>
+            <h2>Commits</h2>
+            <p id="standaloneMenuVersion" class="standaloneAboutMeta"></p>
+          </div>
+        </div>
+        <button type="button" id="standaloneAboutClose" class="standaloneSettingsClose" aria-label="Close">×</button>
+      </header>
+      <div class="standaloneAboutBody">
+        <p class="standaloneAboutMeta">Dev: an-dr, 2026</p>
+        <p><a href="https://github.com/an-dr/commits" id="standaloneMenuRepoLink" class="standaloneAboutLink">github.com/an-dr/commits</a></p>
+      </div>
+    </div>
+  </dialog>`;
+}
+
+function wireTitlebar(): void {
+  const sendWinAction = (action: string) => {
+    window.ipc.postMessage(JSON.stringify({ __bonesWindowAction: action }));
+  };
+  document.getElementById("standaloneWinMin")?.addEventListener("click", () => sendWinAction("minimize"));
+  document.getElementById("standaloneWinMax")?.addEventListener("click", () => sendWinAction("toggleMaximize"));
+  document.getElementById("standaloneWinClose")?.addEventListener("click", () => sendWinAction("close"));
+  const aboutDialog = document.getElementById("standaloneAboutDialog") as HTMLDialogElement | null;
+  const closeAboutAnimated = () => {
+    if (!aboutDialog || !aboutDialog.open || aboutDialog.classList.contains("closing")) return;
+    aboutDialog.classList.add("closing");
+    window.setTimeout(() => {
+      aboutDialog.classList.remove("closing");
+      aboutDialog.close();
+    }, 130);
+  };
+  document.getElementById("standaloneTitlebarAbout")?.addEventListener("click", () => {
+    document.getElementById("standaloneHelpMenuList")!.hidden = true;
+    aboutDialog?.showModal();
+  });
+  document.getElementById("standaloneAboutClose")?.addEventListener("click", closeAboutAnimated);
+  aboutDialog?.addEventListener("click", (e) => {
+    if (e.target === aboutDialog) closeAboutAnimated();
+  });
+  aboutDialog?.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    closeAboutAnimated();
+  });
+
+  const wireDropdownMenu = (btnId: string, listId: string, onBeforeOpen?: () => void) => {
+    const btn = document.getElementById(btnId) as HTMLButtonElement | null;
+    const list = document.getElementById(listId) as HTMLUListElement | null;
+    if (!btn || !list) return;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = list.hidden;
+      closeAppMenu();
+      for (const other of Array.from(document.querySelectorAll<HTMLElement>("#standaloneTitlebar .standaloneMenuList"))) {
+        other.hidden = true;
+      }
+      for (const otherBtn of Array.from(document.querySelectorAll<HTMLElement>("#standaloneTitlebar .titlebarMenuBtn"))) {
+        otherBtn.setAttribute("aria-expanded", "false");
+      }
+      if (willOpen) {
+        onBeforeOpen?.();
+        list.hidden = false;
+      }
+      btn.setAttribute("aria-expanded", String(willOpen));
+    });
+    document.addEventListener("click", (e) => {
+      if (!list.hidden && !btn.parentElement?.contains(e.target as Node)) {
+        list.hidden = true;
+        btn.setAttribute("aria-expanded", "false");
+      }
+    });
+  };
+
+  wireDropdownMenu("standaloneToolsMenuBtn", "standaloneToolsMenuList", () => {
+    const list = document.getElementById("standaloneToolsMenuList")!;
+    list.replaceChildren();
+    const tools = globalThis.viewState?.tools ?? [];
+    for (const tool of tools) {
+      if (!tool.command || tool.openArgs.length === 0) continue;
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = `Open in ${tool.name}`;
+      btn.addEventListener("click", () => {
+        list.hidden = true;
+        const repo = lastActiveRepository;
+        if (repo) {
+          post({
+            command: "runTool",
+            repo,
+            program: tool.command,
+            args: tool.openArgs.map((arg) => arg.replace("{repo}", repo)),
+          });
+        }
+      });
+      li.append(btn);
+      list.append(li);
+    }
+    if (list.childElementCount > 0) {
+      const sep = document.createElement("li");
+      sep.className = "standaloneMenuSeparator";
+      sep.setAttribute("role", "separator");
+      list.append(sep);
+    }
+    const cfgLi = document.createElement("li");
+    const cfgBtn = document.createElement("button");
+    cfgBtn.type = "button";
+    cfgBtn.textContent = "Configure Tools…";
+    cfgBtn.addEventListener("click", () => {
+      list.hidden = true;
+      document.getElementById("standaloneTitlebarSettings")?.click();
+    });
+    cfgLi.append(cfgBtn);
+    list.append(cfgLi);
+  });
+
+  wireDropdownMenu("standaloneHelpMenuBtn", "standaloneHelpMenuList");
+
+  const anyTitlebarMenuOpen = (): boolean =>
+    document.querySelector("#standaloneTitlebar .standaloneMenuList:not([hidden])") !== null;
+  for (const btnId of ["standaloneMenuButton", "standaloneToolsMenuBtn", "standaloneHelpMenuBtn"]) {
+    const btn = document.getElementById(btnId);
+    btn?.addEventListener("mouseenter", () => {
+      if (!anyTitlebarMenuOpen()) return;
+      const ownList = btn.parentElement?.querySelector<HTMLElement>(".standaloneMenuList");
+      if (ownList?.hidden) {
+        btn.click();
+      }
+    });
+  }
+
+  const drag = document.getElementById("standaloneTitlebarDrag");
+  drag?.addEventListener("mousedown", (e) => {
+    if (e.button === 0) sendWinAction("drag");
+  });
+  drag?.addEventListener("dblclick", () => sendWinAction("toggleMaximize"));
+  for (const edge of Array.from(document.querySelectorAll<HTMLElement>(".winResizeEdge"))) {
+    edge.addEventListener("mousedown", (e) => {
+      if (e.button === 0 && edge.dataset.edge) {
+        e.preventDefault();
+        sendWinAction(`resize:${edge.dataset.edge}`);
+      }
+    });
+  }
+}
+
 function appMenuHtml(): string {
   return `<div id="standaloneMenuWrap">
     <div class="standaloneMenu">
-      <button type="button" id="standaloneMenuButton" class="iconBtn" aria-haspopup="true" aria-expanded="false" title="Menu">${toolbarIcons.menu}</button>
+      <button type="button" id="standaloneMenuButton" class="titlebarMenuBtn" aria-haspopup="true" aria-expanded="false" title="File">File</button>
       <ul class="standaloneMenuList" hidden>
         <li><button type="button" id="standaloneMenuOpenRepo">Open&hellip;</button></li>
-        <li class="standaloneMenuGroup" id="standaloneMenuRecentGroup" hidden>
-          <button type="button" class="standaloneMenuTitle" aria-haspopup="true">
-            <span>Recent</span>
-            <span class="standaloneMenuChevron" aria-hidden="true">&rsaquo;</span>
-          </button>
-          <ul class="standaloneMenuSubList" id="standaloneMenuRecentList"></ul>
-        </li>
+        <li class="standaloneMenuSeparator" id="standaloneMenuRecentGroup" hidden></li>
+        <li class="standaloneMenuSectionLabel" id="standaloneMenuRecentLabel" hidden>Recent</li>
+        <li class="standaloneMenuRecentInlineWrap"><ul class="standaloneMenuRecentInline" id="standaloneMenuRecentList"></ul></li>
         <li class="standaloneMenuSeparator" role="separator"></li>
         <li><button type="button" id="standaloneSettingsButton" disabled>Settings</button></li>
-        <li class="standaloneMenuGroup">
-          <button type="button" class="standaloneMenuTitle" aria-haspopup="true">
-            <span>About</span>
-            <span class="standaloneMenuChevron" aria-hidden="true">&rsaquo;</span>
-          </button>
-          <ul class="standaloneMenuSubList">
-            <li class="standaloneMenuVersion" id="standaloneMenuVersion"></li>
-            <li class="standaloneMenuVersion">Dev: an-dr, 2026</li>
-            <li><a href="https://github.com/an-dr/commits" id="standaloneMenuRepoLink" class="standaloneMenuLink">Repo: github.com/an-dr/commits</a></li>
-            <li class="standaloneMenuSeparator" role="separator"></li>
-            <li><button type="button" id="standaloneMenuCloneCommitsRepo">Clone Commits Repo</button></li>
-            <li><button type="button" id="standaloneMenuOpenCommitsRepo" disabled>Open Commits Repo</button></li>
-            <li><button type="button" id="standaloneMenuOpenCommitsRepoFolder" disabled>Open Commits Repo Folder</button></li>
-            <li class="standaloneMenuSeparator" role="separator"></li>
-            <li><button type="button" id="standaloneMenuInstall" hidden>Install and register</button></li>
-            <li><button type="button" id="standaloneMenuRegister" hidden></button></li>
-            <li><button type="button" id="standaloneMenuUpdate" hidden></button></li>
-          </ul>
-        </li>
       </ul>
     </div>
     <span id="standaloneMenuStatus" aria-live="polite"></span>
@@ -322,6 +519,14 @@ function wireAppMenu(): void {
   });
 
   const setMenuOpen = (open: boolean): void => {
+    if (open) {
+      for (const other of Array.from(document.querySelectorAll<HTMLElement>("#standaloneTitlebar .standaloneMenuList"))) {
+        if (other !== list) other.hidden = true;
+      }
+      for (const otherBtn of Array.from(document.querySelectorAll<HTMLElement>("#standaloneTitlebar .titlebarMenuBtn"))) {
+        if (otherBtn !== menuButton) otherBtn.setAttribute("aria-expanded", "false");
+      }
+    }
     list.hidden = !open;
     menuButton.setAttribute("aria-expanded", String(open));
     // A flyout left open would reappear with the menu next time it opens.
@@ -397,6 +602,11 @@ function updateUpdateStatus(available: boolean, version: string, ready: boolean,
   if (button) {
     button.hidden = !available;
     button.textContent = ready ? "Restart to update" : `Update to ${version}`;
+  }
+  const titlebarUpdate = document.getElementById("standaloneTitlebarUpdate") as HTMLButtonElement | null;
+  if (titlebarUpdate) {
+    titlebarUpdate.hidden = !available;
+    titlebarUpdate.textContent = ready ? "Restart to update" : `Update ${version} available`;
   }
   showMenuStatus(message);
 }
@@ -660,8 +870,10 @@ function rememberRecentRepositories(recent: readonly string[], lastActive: strin
  */
 function renderRecentMenu(recent: readonly string[]): void {
   const group = document.getElementById("standaloneMenuRecentGroup")!;
+  const label = document.getElementById("standaloneMenuRecentLabel");
   const list = document.getElementById("standaloneMenuRecentList")!;
   group.hidden = recent.length === 0;
+  if (label) label.hidden = recent.length === 0;
   list.replaceChildren();
   for (const path of recent) {
     const item = document.createElement("li");
