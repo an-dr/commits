@@ -137,7 +137,9 @@ export function attachGraphSurface(
 
   // One repository selection for the whole extension: the status monitor holds
   // it, every view's selector and the status bar picker set it, and each view
-  // switches to it when it changes elsewhere.
+  // switches to it when it changes elsewhere. A view's own selection is never
+  // echoed back to it: by the time the echo arrived the view may have moved on,
+  // and it would switch back, so two selections could chase each other.
   let followedRepo = services.gitStatusMonitor.getStatus().repo;
   disposables.push(
     services.gitStatusMonitor.onDidChangeStatus((status) => {
@@ -161,7 +163,10 @@ export function attachGraphSurface(
     avatarManager,
     repoFileWatcher,
     runRemoteOperation: services.runRemoteOperation,
-    credentialGit: services.credentialGit
+    credentialGit: services.credentialGit,
+    onViewSelectedRepo: (repo) => {
+      followedRepo = repo;
+    }
   });
 
   function render() {
@@ -200,7 +205,7 @@ export function attachGraphSurface(
         // The page switches between the graph and the "no repository" notice.
         render();
       } else {
-        post({ command: "loadRepos", repos, lastActiveRepo: extensionState.getLastActiveRepo() });
+        post({ command: "loadRepos", repos, lastActiveRepo: followedRepo });
       }
     }),
     vscodeConfigPort.onDidChange((event) => {

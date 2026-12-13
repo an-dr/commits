@@ -19,6 +19,7 @@
 
 - The packaged extension includes its Activity Bar icon
 - A remembered repository whose folder was deleted no longer stops the repository list and the status bar from updating
+- The sidebar no longer switches between two repositories forever when the open file belongs to a different repository than the first one listed
 
 ### Changed
 
