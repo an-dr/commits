@@ -23,6 +23,10 @@
 - **Multi-repo**: Work with multiple repositories in one workspace
 - **Devcontainer ready**: Works in remote and container environments
 
+## Desktop app
+
+The same graph, Git actions, and settings run outside VS Code as [Commits](https://github.com/an-dr/commits), a standalone desktop app for Windows and Linux built from the same core. Download it from the [latest release](https://github.com/an-dr/commits/releases/latest). A `settings.json` entry copies between the two unchanged.
+
 ## Configuration
 
 Settings shared with the Commits desktop app are named `commits.<name>`, and settings only this extension reads `commits-vsc.<name>`, so an entry copies between VS Code's `settings.json` and the app's unchanged. The main ones:
