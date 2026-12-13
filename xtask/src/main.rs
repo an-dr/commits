@@ -4,6 +4,7 @@ mod dist;
 mod native;
 mod package;
 mod process;
+mod vscode;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -27,6 +28,9 @@ fn run() -> Result {
         Some("ci") => ci::run(&args[1..]),
         Some("package-release") => package::run(&args[1..]),
         Some("test") => test(&args[1..]),
+        Some("install-vscode") if args.len() == 1 => {
+            vscode::install(Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap())
+        }
         Some("doctor") if args.len() == 1 => {
             process::run(
                 "Rust toolchain",
@@ -35,17 +39,21 @@ fn run() -> Result {
             native::doctor()
         }
         _ => Err(
-            "usage: cargo xtask doctor | test [cargo test args, default --workspace] | dist [--part web|host|all] [--target <triple>] | package-release --platform <platform> [--tag <tag>] [--repository <owner/name>] | ci --platform <platform> [--tag <tag>]"
+            "usage: cargo xtask doctor | test [--part vscode | cargo test args, default --workspace] | dist [--part web|host|all|vscode] [--target <triple>] | install-vscode | package-release --platform <platform> [--tag <tag>] [--repository <owner/name>] | ci --platform <platform> [--tag <tag>]"
                 .into(),
         ),
     }
 }
 
 /// Workspace tests, with the MSVC environment native crates need on Windows.
-/// Arguments replace the default `--workspace`, so `-p <crate>` narrows the run.
+/// Arguments replace the default `--workspace`, so `-p <crate>` narrows the run;
+/// `--part vscode` runs the VS Code extension's checks instead.
 fn test(args: &[String]) -> Result {
-    native::configure()?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    if args == ["--part", "vscode"] {
+        return vscode::test(root);
+    }
+    native::configure()?;
     let mut command = process::cargo(root);
     command.arg("test");
     if args.is_empty() {

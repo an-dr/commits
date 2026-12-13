@@ -51,6 +51,21 @@ test:
 test-rust:
     cargo xtask test
 
+# Run the VS Code extension's checks and tests
+[group('vscode')]
+test-vscode:
+    cargo xtask test --part vscode
+
+# Package the VS Code extension into dist/vscode
+[group('vscode')]
+dist-vscode:
+    cargo xtask dist --part vscode
+
+# Package the VS Code extension and install it into VS Code
+[group('vscode')]
+install-vscode:
+    cargo xtask install-vscode
+
 # Build, type-check, and run every test before a pull request
 [group('develop')]
 verify:

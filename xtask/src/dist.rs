@@ -2,13 +2,21 @@
 use std::fs;
 use std::path::Path;
 
-use crate::{native, parse_options, process, App, Result};
+use crate::{native, parse_options, process, vscode, App, Result};
 
 pub fn run(args: &[String]) -> Result {
     let options = parse_options(args, &["--part", "--target"])?;
     let part = options.get("--part").copied().unwrap_or("all");
-    if !["all", "web", "host"].contains(&part) {
+    if !["all", "web", "host", "vscode"].contains(&part) {
         return Err(format!("unknown build part: {part}").into());
+    }
+    // The extension is a separate product; "all" means the desktop app.
+    if part == "vscode" {
+        if options.contains_key("--target") {
+            return Err("--target does not apply to --part vscode".into());
+        }
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        return vscode::dist(root);
     }
     let target = options.get("--target").copied();
     let windows = target.map_or(cfg!(windows), |triple| triple.contains("-windows-"));
