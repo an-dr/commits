@@ -6,6 +6,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ### Fixed
 
+- The repository dropdown lists the open repository's submodules again, nested under their parent, as it did before 2.2.0.
 - On Linux with fractional display scaling, the toolbar no longer folds every button and the filter box into the More menu while there is room for them.
 
 ### Removed
