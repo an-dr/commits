@@ -36,16 +36,30 @@ describe("createBranch", () => {
 
   it("throws when the branch already exists", async () => {
     await expect(
-      createBranch(simpleGit(repo), { branchName: "main", commitHash, force: false })
+      createBranch(simpleGit(repo), {
+        branchName: "main",
+        commitHash,
+        force: false
+      })
     ).rejects.toThrow();
   });
 
   it("moves an existing branch when forced", async () => {
-    await createBranch(simpleGit(repo), { branchName: "moved", commitHash, force: false });
-    cp.execFileSync("git", ["commit", "--allow-empty", "-m", "next"], { cwd: repo });
+    await createBranch(simpleGit(repo), {
+      branchName: "moved",
+      commitHash,
+      force: false
+    });
+    cp.execFileSync("git", ["commit", "--allow-empty", "-m", "next"], {
+      cwd: repo
+    });
     const next = cp.execFileSync("git", ["rev-parse", "HEAD"], { cwd: repo }).toString().trim();
 
-    await createBranch(simpleGit(repo), { branchName: "moved", commitHash: next, force: true });
+    await createBranch(simpleGit(repo), {
+      branchName: "moved",
+      commitHash: next,
+      force: true
+    });
 
     const moved = cp.execFileSync("git", ["rev-parse", "moved"], { cwd: repo }).toString().trim();
     expect(moved).toBe(next);

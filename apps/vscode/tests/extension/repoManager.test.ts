@@ -30,7 +30,11 @@ describe("nestRepos", () => {
     expect(nestRepos(repos, submodules)).toEqual({
       "C:/suite": { columnWidths: null, depth: 0 },
       "C:/suite/app": { columnWidths: null, depth: 1, submodule: "upToDate" },
-      "C:/suite/app/vendor/lib": { columnWidths: null, depth: 2, submodule: "outOfDate" },
+      "C:/suite/app/vendor/lib": {
+        columnWidths: null,
+        depth: 2,
+        submodule: "outOfDate"
+      },
       "C:/suite/clone": { columnWidths: null, depth: 0 }
     });
   });
@@ -46,7 +50,10 @@ describe("nestRepos", () => {
 
 /** Runs Git in a folder, allowing local file:// submodules for the fixture. */
 function git(cwd: string, ...args: string[]) {
-  return execFileSync("git", ["-c", "protocol.file.allow=always", ...args], { cwd, stdio: "pipe" });
+  return execFileSync("git", ["-c", "protocol.file.allow=always", ...args], {
+    cwd,
+    stdio: "pipe"
+  });
 }
 
 describe("createRepoManager", () => {
@@ -75,7 +82,10 @@ describe("createRepoManager", () => {
 
     let stored = {};
     const manager = createRepoManager(
-      { getRepos: () => stored, saveRepos: (repos: object) => (stored = repos) } as never,
+      {
+        getRepos: () => stored,
+        saveRepos: (repos: object) => (stored = repos)
+      } as never,
       { setNumRepos: () => {} } as never,
       { gitPath: () => "git" } as never
     );

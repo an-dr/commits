@@ -4,6 +4,10 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Removed
+
+- The `commits-vsc.tabIconColourTheme` setting, which the VS Code extension no longer reads.
+
 ## [2.2.0] - 2026-12-13
 
 ### Changed

@@ -59,7 +59,12 @@ describe("getAuthorVisual", () => {
 describe("renderAuthorVisualHtml", () => {
   it("renders an escaped initials badge instead of an image when configured", () => {
     const html = renderAuthorVisualHtml(
-      { ...baseConfig, committedVisual: "Initials", avatarSize: "Small", avatarShape: "Square" },
+      {
+        ...baseConfig,
+        committedVisual: "Initials",
+        avatarSize: "Small",
+        avatarShape: "Square"
+      },
       '<img src=x onerror="alert(1)">',
       "ada@example.com",
       null

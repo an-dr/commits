@@ -91,7 +91,9 @@ describe("extension utilities", () => {
     expect(dataSource.findRenamedPath).toHaveBeenCalledWith("C:/repo", "abc123", "src/original.ts");
     expect(mock.executeCommand).toHaveBeenCalledWith(
       "vscode.open",
-      expect.objectContaining({ fsPath: expect.stringMatching(/src[\\/]renamed\.ts$/) }),
+      expect.objectContaining({
+        fsPath: expect.stringMatching(/src[\\/]renamed\.ts$/)
+      }),
       { preview: true, viewColumn: 1 }
     );
   });

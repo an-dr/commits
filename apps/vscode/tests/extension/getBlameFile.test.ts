@@ -10,7 +10,10 @@ import { DataSource } from "@/dataSource";
 import { git, makeRepo } from "@tests/backend/helpers";
 
 const cleanup: string[] = [];
-const DEFAULT_OPTIONS = { ignoreWhitespace: false, detectMoveOrCopyFromOtherFiles: 0 };
+const DEFAULT_OPTIONS = {
+  ignoreWhitespace: false,
+  detectMoveOrCopyFromOtherFiles: 0
+};
 
 afterEach(() => {
   while (cleanup.length > 0) {

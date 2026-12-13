@@ -1,14 +1,32 @@
-/** Extension identifier used while the replacement and current extension coexist. */
-export const STAGING_EXTENSION_ID = "an-dr-com-mit-s";
+/** Identifier shared by commands, views, settings shared with the app, and virtual documents. */
+export const EXTENSION_ID = "commits";
 
-/** Extension identifier adopted only during the final cutover. */
-export const TARGET_EXTENSION_ID = "an-dr-commits";
+/** Settings prefix for settings that exist only in VS Code (ADR-014). */
+export const VSCODE_SETTINGS_ID = "commits-vsc";
 
-/** Active identifier shared by commands, configuration, and virtual documents. */
-export const EXTENSION_ID = STAGING_EXTENSION_ID;
+/** Top-level setting groups that exist only in VS Code and live under `commits-vsc.`. */
+const VSCODE_ONLY_SETTINGS = new Set([
+  "scmButtons",
+  "dateType",
+  "maxDepthOfRepoSearch",
+  "showStatusBarItem",
+  "statusBarIconOnly",
+  "showUncommittedChanges",
+  "tabIconColourTheme",
+  "blame",
+  "inlineBlame",
+  "logLevel",
+  "statusBarItem"
+]);
 
 /** Human-readable name displayed by the VS Code user interface. */
-export const EXTENSION_NAME = "an-dr: Commits";
+export const EXTENSION_NAME = "Commits";
+
+/** Returns the settings prefix a key lives under: `commits-vsc` for VS Code-only keys, else `commits`. */
+export function getSettingNamespace(key: string) {
+  const group = key.split(".")[0];
+  return VSCODE_ONLY_SETTINGS.has(group) ? VSCODE_SETTINGS_ID : EXTENSION_ID;
+}
 
 /** Returns an extension-scoped command identifier. */
 export function getCommandId(command: string, extensionId = EXTENSION_ID) {
@@ -16,8 +34,8 @@ export function getCommandId(command: string, extensionId = EXTENSION_ID) {
 }
 
 /** Returns an extension-scoped configuration key. */
-export function getConfigKey(key: string, extensionId = EXTENSION_ID) {
-  return `${extensionId}.${key}`;
+export function getConfigKey(key: string) {
+  return `${getSettingNamespace(key)}.${key}`;
 }
 
 /** Returns the virtual-document scheme for an extension identity. */
@@ -28,9 +46,4 @@ export function getVirtualDocumentScheme(extensionId = EXTENSION_ID) {
 /** Returns a state key isolated from the legacy extension state shape. */
 export function getVersionedStateKey(key: string) {
   return `v2.${key}`;
-}
-
-/** Returns whether unversioned workspace state belongs to the active staging identity. */
-export function shouldReadStagingLegacyState(extensionId = EXTENSION_ID) {
-  return extensionId === STAGING_EXTENSION_ID;
 }

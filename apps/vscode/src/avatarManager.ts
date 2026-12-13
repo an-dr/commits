@@ -153,7 +153,7 @@ export class AvatarManager {
         {
           hostname: "api.github.com",
           path: "/repos/" + owner + "/" + repo + "/commits/" + avatarRequest.commits[commitIndex],
-          headers: { "User-Agent": "an-dr-com-mit-s" },
+          headers: { "User-Agent": "commits-vscode" },
           agent: false,
           timeout: 15000
         },
@@ -224,7 +224,7 @@ export class AvatarManager {
         {
           hostname: "gitlab.com",
           path: "/api/v4/users?search=" + avatarRequest.email,
-          headers: { "User-Agent": "an-dr-com-mit-s" },
+          headers: { "User-Agent": "commits-vscode" },
           agent: false,
           timeout: 15000
         },
@@ -299,7 +299,7 @@ export class AvatarManager {
           {
             hostname: imgUrl.hostname,
             path: imgUrl.path,
-            headers: { "User-Agent": "an-dr-com-mit-s" },
+            headers: { "User-Agent": "commits-vscode" },
             agent: false,
             timeout: 15000
           },

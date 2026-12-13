@@ -6,11 +6,16 @@ import type {
 import * as vscode from "vscode";
 
 import { createConfig } from "@/config";
+import { EXTENSION_ID, getSettingNamespace } from "@/constant/const";
+
+/** Maps the extension namespace onto `commits.` or `commits-vsc.` per key. */
+const section = (namespace: string, key: string) =>
+  namespace === EXTENSION_ID ? getSettingNamespace(key) : namespace;
 
 /** Resolves the core's settings against VS Code's configuration. */
 export const vscodeConfigPort: ConfigPort = {
   get<T>(namespace: string, key: string, fallback: T): T {
-    return vscode.workspace.getConfiguration(namespace).get<T>(key, fallback);
+    return vscode.workspace.getConfiguration(section(namespace, key)).get<T>(key, fallback);
   },
 
   /**
@@ -18,7 +23,7 @@ export const vscodeConfigPort: ConfigPort = {
    * the explicit ones, and the compatibility reader has to tell them apart.
    */
   getExplicit<T>(namespace: string, key: string): T | undefined {
-    const inspected = vscode.workspace.getConfiguration(namespace).inspect?.<T>(key);
+    const inspected = vscode.workspace.getConfiguration(section(namespace, key)).inspect?.<T>(key);
     if (inspected === undefined) {
       return undefined;
     }
@@ -31,7 +36,9 @@ export const vscodeConfigPort: ConfigPort = {
     return vscode.workspace.onDidChangeConfiguration((event) =>
       listener({
         affects: (namespace, key) =>
-          event.affectsConfiguration(key === undefined ? namespace : `${namespace}.${key}`)
+          event.affectsConfiguration(
+            key === undefined ? namespace : `${section(namespace, key)}.${key}`
+          )
       })
     );
   }

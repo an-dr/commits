@@ -47,9 +47,14 @@ describe("working-tree actions", () => {
     expect(await rows()).toEqual(["W:M:f"]);
 
     await stageFiles(simpleGit(repo), { files: ["f"] });
-    await commitChanges(simpleGit(repo), { message: "  update f  ", amend: false });
+    await commitChanges(simpleGit(repo), {
+      message: "  update f  ",
+      amend: false
+    });
     expect(await rows()).toEqual([]);
-    const subject = cp.execFileSync("git", ["log", "-1", "--format=%s"], { cwd: repo });
+    const subject = cp.execFileSync("git", ["log", "-1", "--format=%s"], {
+      cwd: repo
+    });
     expect(subject.toString().trim()).toBe("update f");
   });
 
@@ -59,7 +64,10 @@ describe("working-tree actions", () => {
     expect(await rows()).toEqual(["W:M:f", "W:U:new.txt"]);
 
     await discardFiles(simpleGit(repo), { files: ["f"], untracked: false });
-    await discardFiles(simpleGit(repo), { files: ["new.txt"], untracked: true });
+    await discardFiles(simpleGit(repo), {
+      files: ["new.txt"],
+      untracked: true
+    });
 
     expect(await rows()).toEqual([]);
     expect(fs.readFileSync(path.join(repo, "f"), "utf8")).toBe("x");

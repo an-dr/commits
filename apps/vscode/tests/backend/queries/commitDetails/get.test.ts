@@ -42,7 +42,10 @@ describe("commitDetails", () => {
   });
 
   it("returns file changes for the initial commit", async () => {
-    const result = await commitDetails(simpleGit(repo), { commitHash, dateType: "Author Date" });
+    const result = await commitDetails(simpleGit(repo), {
+      commitHash,
+      dateType: "Author Date"
+    });
     expect(result.commitDetails).not.toBeNull();
     expect(result.commitDetails!.fileChanges.length).toBeGreaterThan(0);
   });
@@ -78,7 +81,10 @@ describe("commitDetails", () => {
   });
 
   it("uses commit date when dateType is Commit Date", async () => {
-    const result = await commitDetails(simpleGit(repo), { commitHash, dateType: "Commit Date" });
+    const result = await commitDetails(simpleGit(repo), {
+      commitHash,
+      dateType: "Commit Date"
+    });
     expect(result).toEqual({
       commitDetails: {
         hash: commitHash,
@@ -95,7 +101,10 @@ describe("commitDetails", () => {
   });
 
   it("body contains the commit message", async () => {
-    const result = await commitDetails(simpleGit(repo), { commitHash, dateType: "Author Date" });
+    const result = await commitDetails(simpleGit(repo), {
+      commitHash,
+      dateType: "Author Date"
+    });
     expect(result.commitDetails!.body).toContain("init");
   });
 });

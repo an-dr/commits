@@ -3,20 +3,17 @@ import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { build } from "esbuild";
 
-const extensionDirectory = process.argv[2] ?? process.env.COMMITS_VSC_EXTENSION;
-if (!extensionDirectory) {
-  throw new Error("usage: npm run check:settings-compat -- <VSCode Commits directory>");
-}
+const extensionDirectory = process.argv[2] ?? "apps/vscode";
 
 const manifest = JSON.parse(await readFile(path.join(extensionDirectory, "package.json"), "utf8"));
 const declared = manifest?.contributes?.configuration?.properties;
 if (typeof declared !== "object" || declared === null) {
   throw new Error("extension package.json has no contributes.configuration.properties");
 }
-// Settings are matched by name: the extension may still publish them under
-// its old an-dr-com-mit-s prefix, while Commits uses commits and commits-vsc.
-const settingName = (key) => key.replace(/^(an-dr-com-mit-s|commits|commits-vsc)\./, "");
-const properties = Object.fromEntries(Object.entries(declared).map(([key, value]) => [settingName(key), value]));
+// The desktop app keeps its hour cycle in its own settings (app.timeFormat),
+// so the extension's commits.timeFormat has no catalog entry.
+const EXTENSION_ONLY_KEYS = new Set(["commits.timeFormat"]);
+const properties = Object.fromEntries(Object.entries(declared).filter(([key]) => !EXTENSION_ONLY_KEYS.has(key)));
 
 const entry = path.resolve("apps/commits/web/src/settings-schema.ts");
 const bundle = await build({ entryPoints: [entry], bundle: true, format: "esm", platform: "node", write: false });
@@ -30,7 +27,7 @@ if (catalog.length !== Object.keys(properties).length) {
   failures.push(`setting count differs: standalone ${catalog.length}, extension ${Object.keys(properties).length}`);
 }
 for (const definition of catalog) {
-  const property = properties[settingName(definition.key)];
+  const property = properties[definition.key];
   if (property === undefined) {
     failures.push(`${definition.key}: missing from extension`);
     continue;
@@ -47,16 +44,16 @@ for (const definition of catalog) {
   }
 }
 for (const name of Object.keys(properties)) {
-  if (!catalog.some((definition) => settingName(definition.key) === name)) failures.push(`${name}: missing from standalone`);
+  if (!catalog.some((definition) => definition.key === name)) failures.push(`${name}: missing from standalone`);
 }
 
-const colours = properties.graphColours;
+const colours = properties["commits.graphColours"];
 const colourPattern = "^\\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|rgb[a]?\\s*\\(\\d{1,3},\\s*\\d{1,3},\\s*\\d{1,3}\\))\\s*$";
 if (colours?.items?.type !== "string" || colours.items.pattern !== colourPattern) {
   failures.push("graphColours: item schema differs");
 }
 
-const columns = properties["repository.commits.columnVisibility"];
+const columns = properties["commits.repository.commits.columnVisibility"];
 const columnNames = Object.keys(columns?.properties ?? {}).sort();
 const booleanColumns = columnNames.every((name) => columns.properties[name]?.type === "boolean");
 if (JSON.stringify(columnNames) !== JSON.stringify(["Committed", "ID"])

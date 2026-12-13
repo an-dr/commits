@@ -18,7 +18,7 @@ function createMemento(initial: Record<string, unknown>) {
   };
 }
 
-describe("ExtensionState compatibility", () => {
+describe("ExtensionState", () => {
   let storagePath: string;
 
   beforeEach(() => {
@@ -30,19 +30,15 @@ describe("ExtensionState compatibility", () => {
     fs.rmSync(storagePath, { recursive: true, force: true });
   });
 
-  it("reads legacy staging state but writes only versioned keys", () => {
-    const workspaceState = createMemento({
-      repoStates: { "C:/legacy": { columnWidths: null } },
-      lastActiveRepo: "C:/legacy"
-    });
+  it("writes only versioned keys", () => {
+    const workspaceState = createMemento({ repoStates: { "C:/legacy": { columnWidths: null } } });
     const state = new ExtensionState({
       global: createMemento({}),
       workspace: workspaceState,
       globalStoragePath: storagePath
     });
 
-    expect(state.getRepos()).toEqual({ "C:/legacy": { columnWidths: null } });
-    expect(state.getLastActiveRepo()).toBe("C:/legacy");
+    expect(state.getRepos()).toEqual({});
     state.saveRepos({ "C:/new": { columnWidths: null } });
     state.setLastActiveRepo("C:/new");
 
@@ -52,7 +48,7 @@ describe("ExtensionState compatibility", () => {
     expect(workspaceState.update).toHaveBeenCalledWith("v2.lastActiveRepo", "C:/new");
   });
 
-  it("prefers versioned state when both shapes exist", () => {
+  it("reads versioned state and ignores unversioned keys", () => {
     const state = new ExtensionState({
       global: createMemento({}),
       workspace: createMemento({
@@ -64,7 +60,9 @@ describe("ExtensionState compatibility", () => {
       globalStoragePath: storagePath
     });
 
-    expect(state.getRepos()).toEqual({ "C:/versioned": { columnWidths: null } });
+    expect(state.getRepos()).toEqual({
+      "C:/versioned": { columnWidths: null }
+    });
     expect(state.getLastActiveRepo()).toBe("C:/versioned");
   });
 });

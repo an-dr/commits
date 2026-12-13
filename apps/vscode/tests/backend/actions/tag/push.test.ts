@@ -38,7 +38,10 @@ describe("pushTag", () => {
 
   it("throws when the tag does not exist locally", async () => {
     await expect(
-      pushTag(simpleGit(repo), { tagName: "v99.0-nonexistent", remote: "origin" })
+      pushTag(simpleGit(repo), {
+        tagName: "v99.0-nonexistent",
+        remote: "origin"
+      })
     ).rejects.toThrow();
   });
 });

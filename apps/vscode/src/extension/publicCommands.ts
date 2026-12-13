@@ -42,7 +42,7 @@ export function registerPublicCommands(
 
 async function showVersion(context: vscode.ExtensionContext) {
   const version = String(context.extension.packageJSON.version);
-  await vscode.window.showInformationMessage(vscode.l10n.t("an-dr: Commits version {0}", version), {
+  await vscode.window.showInformationMessage(vscode.l10n.t("Commits version {0}", version), {
     modal: true
   });
 }
@@ -54,7 +54,7 @@ async function openDiffFile(uri: unknown, dataSource: DataSource | null) {
       : vscode.window.activeTextEditor?.document.uri;
   if (target?.scheme !== DiffDocProvider.scheme || dataSource === null) {
     await showErrorMessage(
-      vscode.l10n.t("Unable to open file: the command requires an an-dr: Commits diff editor.")
+      vscode.l10n.t("Unable to open file: the command requires a Commits diff editor.")
     );
     return;
   }

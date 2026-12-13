@@ -18,7 +18,6 @@ const VSCODE_ONLY_KEYS: &[&str] = &[
     "showStatusBarItem",
     "statusBarIconOnly",
     "showUncommittedChanges",
-    "tabIconColourTheme",
     "blame.inlineMessageEnabled",
     "inlineBlame.enabled",
     "blame.inlineMessageFormat",
@@ -73,7 +72,6 @@ fn default_core_settings() -> Map<String, Value> {
     insert("showStatusBarItem", json!(true));
     insert("statusBarIconOnly", json!(true));
     insert("showUncommittedChanges", json!(true));
-    insert("tabIconColourTheme", json!("colour"));
     insert("blame.inlineMessageEnabled", json!(false));
     insert("inlineBlame.enabled", json!(false));
     insert(

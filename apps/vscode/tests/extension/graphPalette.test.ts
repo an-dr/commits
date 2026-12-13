@@ -21,8 +21,7 @@ describe("graph palette", () => {
     const manifest = JSON.parse(
       fs.readFileSync(path.join(__dirname, "..", "..", "package.json"), "utf8")
     );
-    const declared =
-      manifest.contributes.configuration.properties["an-dr-com-mit-s.graphColours"].default;
+    const declared = manifest.contributes.configuration.properties["commits.graphColours"].default;
     expect(declared).toEqual(EXPECTED);
   });
 });

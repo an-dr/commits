@@ -34,7 +34,10 @@ function makeConfig(overrides: Partial<WebviewHtmlConfig> = {}): WebviewHtmlConf
 }
 
 function build(
-  options: { repos?: Record<string, unknown>; config?: Partial<WebviewHtmlConfig> } = {}
+  options: {
+    repos?: Record<string, unknown>;
+    config?: Partial<WebviewHtmlConfig>;
+  } = {}
 ) {
   const repos = options.repos ?? { "/ws/a": { columnWidths: null } };
   return buildWebviewHtml({
@@ -112,7 +115,9 @@ describe("buildWebviewHtml", () => {
   });
 
   it("escapes angle brackets in embedded state so a repo name cannot close the script tag", () => {
-    const { html } = build({ repos: { "/ws/</script><script>alert(1)</script>": {} } });
+    const { html } = build({
+      repos: { "/ws/</script><script>alert(1)</script>": {} }
+    });
 
     expect(html).not.toContain("</script><script>alert(1)");
     expect(html).toContain("\\u003c");
@@ -134,7 +139,9 @@ describe("buildWebviewHtml", () => {
   });
 
   it("emits a CSS variable and selector for each graph colour", () => {
-    const { html } = build({ config: { graphColours: () => ["#111111", "#222222", "#333333"] } });
+    const { html } = build({
+      config: { graphColours: () => ["#111111", "#222222", "#333333"] }
+    });
 
     expect(html).toContain("--git-graph-color0:#111111");
     expect(html).toContain("--git-graph-color2:#333333");

@@ -14,7 +14,10 @@ describe("webviewBridgeFactory", () => {
 
     await webview.receiveMessage({ command: "selectRepo", repo: "/repo" });
 
-    expect(handler).toHaveBeenCalledWith({ command: "selectRepo", repo: "/repo" });
+    expect(handler).toHaveBeenCalledWith({
+      command: "selectRepo",
+      repo: "/repo"
+    });
     expect(watcher.mute).toHaveBeenCalledOnce();
     expect(watcher.unmute).toHaveBeenCalledOnce();
   });

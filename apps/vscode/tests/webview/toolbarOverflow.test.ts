@@ -24,8 +24,14 @@ function makeButtons(overrides: Record<string, boolean> = {}) {
  */
 function setWidths(options: { controls: number; leftRight: number; groupLeft: number }) {
   const controls = document.getElementById("controls")!;
-  Object.defineProperty(controls, "clientWidth", { value: options.controls, configurable: true });
-  Object.defineProperty(controls, "scrollWidth", { value: options.controls, configurable: true });
+  Object.defineProperty(controls, "clientWidth", {
+    value: options.controls,
+    configurable: true
+  });
+  Object.defineProperty(controls, "scrollWidth", {
+    value: options.controls,
+    configurable: true
+  });
   document.getElementById("controlsLeft")!.getBoundingClientRect = () =>
     ({ right: options.leftRight }) as DOMRect;
   document.getElementById("controlsBtns")!.getBoundingClientRect = () =>
