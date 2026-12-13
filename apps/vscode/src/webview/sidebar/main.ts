@@ -237,7 +237,12 @@ function getChangesCard(): ChangesCard {
       // An editor host opens the file itself, where it can be edited.
       open: (change) => {
         if (currentRepo !== null) {
-          sendMessage({ command: "openFile", repo: currentRepo, filePath: change.path, hash: null });
+          sendMessage({
+            command: "openFile",
+            repo: currentRepo,
+            filePath: change.path,
+            hash: null
+          });
         }
       },
       layoutChanged: (layout) => {
@@ -262,7 +267,12 @@ function renderChanges(next: GitWorkingTreeChange[], error: string | null) {
 /** The commit form; it keeps its draft in this page's saved state. */
 const composer = new CommitComposer(
   {
-    context: () => ({ repo: currentRepo, branch: branchHead, head: headCommit?.hash ?? null, changes }),
+    context: () => ({
+      repo: currentRepo,
+      branch: branchHead,
+      head: headCommit?.hash ?? null,
+      changes
+    }),
     paint: (html) => {
       el("sbCommitForm").innerHTML = html;
     },
@@ -277,7 +287,10 @@ const composer = new CommitComposer(
 
 // The author window is the only overlay here; a backdrop click or Escape closes it.
 document.addEventListener("click", (e) => {
-  if ((e.target as HTMLElement).id === "ncdOverlay" || (e.target as Element).closest?.("[data-ncd-action=closeModal]")) {
+  if (
+    (e.target as HTMLElement).id === "ncdOverlay" ||
+    (e.target as Element).closest?.("[data-ncd-action=closeModal]")
+  ) {
     closeOverlay();
   }
 });
