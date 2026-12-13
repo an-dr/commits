@@ -209,9 +209,13 @@ export class Toolbar {
     }
     const leftEdge = this.left.getBoundingClientRect().right;
     const groupEdge = this.group.getBoundingClientRect().left;
+    // `scrollWidth` and `clientWidth` are rounded separately, so with
+    // fractional display scaling (WebKitGTK on Linux) a row that fits can
+    // read one pixel wider than its box. Treating that pixel as overflow
+    // folded every button into the more menu, so only a real overflow counts.
     return (
-      this.controls.scrollWidth > this.controls.clientWidth ||
-      this.left.scrollWidth > this.left.clientWidth ||
+      this.controls.scrollWidth > this.controls.clientWidth + 1 ||
+      this.left.scrollWidth > this.left.clientWidth + 1 ||
       leftEdge >= groupEdge - 1
     );
   }
