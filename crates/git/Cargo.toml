@@ -5,9 +5,7 @@ edition = "2021"
 license = "MIT"
 
 [dependencies]
-# A native module joins the engine through the same facade an embedder
-# uses (bones ADR-030); default features off so this crate never drags
-# in the presentation stack the host composes for itself.
+# Logging comes through the engine facade (bones ADR-030); default features off
+# so this crate never drags in the presentation stack.
 bones-kernel = { path = "../../vendor/bones/crates/bones-kernel", default-features = false }
-commits-ipc = { path = "../../ipc/rust" }
 

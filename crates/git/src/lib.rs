@@ -1,192 +1,155 @@
-use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex};
-use std::thread;
+use std::sync::Arc;
 
-use bones_kernel::bus::{Bus, Envelope, Handler, Module, ModuleContext};
 use bones_kernel::logging::Logger;
-use commits_ipc::native::{GitRequest, GitRun};
 
 mod limiter;
 pub mod process_runner;
 
-use process_runner::ProcessRunner;
+pub use process_runner::{Cancellation, ProcessRunner};
 
-pub const REQUEST_TOPIC: &str = "git/request";
-pub const COMPLETED_TOPIC: &str = "git/completed";
+/// Status codes returned in [`GitResult::status`].
+pub const STATUS_OK: u8 = 0;
+pub const STATUS_CANCELLED: u8 = 1;
+pub const STATUS_ERROR: u8 = 2;
+pub const STATUS_TIMED_OUT: u8 = 3;
 
-pub struct GitModule {
-    bus: Option<Bus>,
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GitRun {
+    pub request_id: u32,
+    pub cwd: String,
+    pub args: Vec<String>,
+    pub env: Vec<(String, String)>,
+    pub timeout_ms: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GitResult {
+    pub request_id: u32,
+    pub status: u8,
+    pub exit_code: i32,
+    pub stdout: Vec<u8>,
+    pub stderr: Vec<u8>,
+}
+
+impl GitResult {
+    pub fn is_ok(&self) -> bool {
+        self.status == STATUS_OK && self.exit_code == 0
+    }
+
+    pub fn stdout_lossy(&self) -> String {
+        String::from_utf8_lossy(&self.stdout).into_owned()
+    }
+
+    pub fn stderr_lossy(&self) -> String {
+        String::from_utf8_lossy(&self.stderr).into_owned()
+    }
+
+    /// Human-readable error message when a Git command fails, times out, or is cancelled.
+    pub fn error_message(&self) -> String {
+        if self.status == STATUS_TIMED_OUT {
+            return String::from("Git command timed out.");
+        }
+        if self.status == STATUS_CANCELLED {
+            return String::from("Git command was cancelled.");
+        }
+        let stderr = self.stderr_lossy();
+        let trimmed = stderr.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+        let stdout = self.stdout_lossy();
+        let trimmed_out = stdout.trim();
+        if !trimmed_out.is_empty() {
+            return trimmed_out.to_string();
+        }
+        format!("Git exited with code {}.", self.exit_code)
+    }
+}
+
+/// Bounded Git process runner with optional structured logging.
+#[derive(Clone)]
+pub struct GitRunner {
     runner: Arc<ProcessRunner>,
-    cancellations: Arc<Mutex<HashMap<u32, Arc<AtomicBool>>>>,
-    /// Absent in tests, which construct the module directly.
     logger: Option<Logger>,
 }
 
-impl GitModule {
+impl GitRunner {
     pub fn new(concurrency: usize) -> Self {
         Self {
-            bus: None,
             runner: Arc::new(ProcessRunner::git(concurrency)),
-            cancellations: Arc::new(Mutex::new(HashMap::new())),
             logger: None,
         }
     }
 
-    /// Records every command this module runs.
-    ///
-    /// Git is where the app spends its time and where it fails, and until
-    /// this existed a command that never ran and a command that failed
-    /// looked identical from the outside: the window simply did nothing.
     pub fn with_logger(mut self, logger: Logger) -> Self {
         self.logger = Some(logger);
         self
     }
 
-    fn log(&self, message: &str) {
+    pub fn run(&self, request: &GitRun, cancelled: &AtomicBool) -> GitResult {
         if let Some(logger) = &self.logger {
-            logger.info("git", message);
+            logger.info(
+                "git",
+                &format!(
+                    "#{} run: git {} (in {})",
+                    request.request_id,
+                    request.args.join(" "),
+                    request.cwd
+                ),
+            );
         }
-    }
-
-    fn start(&self, request: GitRun) {
-        self.log(&format!(
-            "#{} run: git {} (in {})",
-            request.request_id,
-            request.args.join(" "),
-            request.cwd
-        ));
-        let Some(bus) = self.bus.clone() else {
-            self.log(&format!("#{}: no bus, dropped", request.request_id));
-            return;
-        };
-        let cancellation = Arc::new(AtomicBool::new(false));
-        if let Some(previous) = self
-            .cancellations
-            .lock()
-            .unwrap()
-            .insert(request.request_id, cancellation.clone())
-        {
-            previous.store(true, std::sync::atomic::Ordering::Release);
-        }
-        let cancellations = self.cancellations.clone();
-        let runner = self.runner.clone();
-        let logger = self.logger.clone();
-        thread::spawn(move || {
-            let request_id = request.request_id;
-            let started = std::time::Instant::now();
-            let result = runner.run(&request, &cancellation);
-            if let Some(logger) = &logger {
-                let elapsed = started.elapsed().as_millis();
-                let summary = format!(
-                    "#{request_id} done: exit {} in {elapsed}ms ({} bytes out)",
-                    result.exit_code,
-                    result.stdout.len()
-                );
-                match result.exit_code == 0 && result.status == 0 {
-                    true => logger.info("git", &summary),
-                    // A command that fails is the thing worth finding in the
-                    // log, so it carries the reason git gave for it.
-                    false => logger.error(
-                        "git",
-                        &format!(
-                            "{summary}: {}",
-                            String::from_utf8_lossy(&result.stderr)
-                                .lines()
-                                .next()
-                                .unwrap_or("no stderr")
-                        ),
+        let started = std::time::Instant::now();
+        let result = self.runner.run(request, cancelled);
+        if let Some(logger) = &self.logger {
+            let elapsed = started.elapsed().as_millis();
+            let summary = format!(
+                "#{} done: exit {} in {elapsed}ms ({} bytes out)",
+                request.request_id,
+                result.exit_code,
+                result.stdout.len()
+            );
+            if result.is_ok() {
+                logger.info("git", &summary);
+            } else {
+                logger.error(
+                    "git",
+                    &format!(
+                        "{summary}: {}",
+                        String::from_utf8_lossy(&result.stderr)
+                            .lines()
+                            .next()
+                            .unwrap_or("no stderr")
                     ),
-                }
+                );
             }
-            let mut active = cancellations.lock().unwrap();
-            if active
-                .get(&request_id)
-                .is_some_and(|current| Arc::ptr_eq(current, &cancellation))
-            {
-                active.remove(&request_id);
-            }
-            drop(active);
-            if let Ok(payload) = result.encode() {
-                bus.publish(Envelope {
-                    topic: COMPLETED_TOPIC.into(),
-                    sender: "git".into(),
-                    correlation: Some(u64::from(request_id)),
-                    payload,
-                });
-            }
-        });
+        }
+        result
     }
 
-    fn cancel(&self, request_id: u32) {
-        self.log(&format!("#{request_id}: cancel requested"));
-        if let Some(cancellation) = self.cancellations.lock().unwrap().get(&request_id) {
-            cancellation.store(true, std::sync::atomic::Ordering::Release);
-        }
+    pub fn run_simple(
+        &self,
+        cwd: impl Into<String>,
+        args: Vec<String>,
+        env: Vec<(String, String)>,
+        timeout_ms: u32,
+    ) -> GitResult {
+        let request = GitRun {
+            request_id: 0,
+            cwd: cwd.into(),
+            args,
+            env,
+            timeout_ms,
+        };
+        self.run(&request, &AtomicBool::new(false))
     }
 }
 
-impl Default for GitModule {
+impl Default for GitRunner {
     fn default() -> Self {
         Self::new(4)
     }
 }
 
-impl Handler for GitModule {
-    fn handle(&mut self, envelope: &Envelope) {
-        if envelope.topic != REQUEST_TOPIC {
-            return;
-        }
-        match GitRequest::decode(&envelope.payload) {
-            Ok(GitRequest::Run(request)) => self.start(request),
-            Ok(GitRequest::Cancel(request_id)) => self.cancel(request_id),
-            Err(_) => {}
-        }
-    }
-}
-
-impl Module for GitModule {
-    fn name(&self) -> &str {
-        "git"
-    }
-
-    fn init(&mut self, context: &mut ModuleContext) -> Result<(), String> {
-        context.subscribe(REQUEST_TOPIC);
-        self.bus = context.get_service::<Bus>().cloned();
-        self.bus
-            .as_ref()
-            .map(|_| ())
-            .ok_or_else(|| "no Bus service available".into())
-    }
-
-    fn respond(&mut self, _sender: &str, payload: &[u8]) -> Option<Vec<u8>> {
-        if payload != [0] {
-            return None;
-        }
-        let cwd = std::env::current_dir().ok()?.to_string_lossy().into_owned();
-        self.runner
-            .run(
-                &GitRun {
-                    request_id: 0,
-                    cwd,
-                    args: vec!["--version".into()],
-                    env: Vec::new(),
-                    timeout_ms: 2_000,
-                },
-                &AtomicBool::new(false),
-            )
-            .encode()
-            .ok()
-    }
-
-    fn shutdown(&mut self) {
-        for cancellation in self.cancellations.lock().unwrap().values() {
-            cancellation.store(true, std::sync::atomic::Ordering::Release);
-        }
-    }
-}
-
-#[cfg(test)]
-mod module_tests;
 #[cfg(test)]
 mod process_runner_tests;

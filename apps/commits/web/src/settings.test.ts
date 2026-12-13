@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS } from "@commits/adapter/read/settings";
+import { DEFAULT_SETTINGS } from "./settings-schema";
 import { createViewState } from "./settings";
 
 describe("standalone settings bridge", () => {

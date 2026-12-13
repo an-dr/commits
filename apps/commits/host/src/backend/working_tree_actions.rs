@@ -1,0 +1,348 @@
+//! All Git mutation actions routed from the shared webview protocol.
+
+use commits_git::GitRunner;
+use serde_json::{json, Value};
+
+use super::git_parsers::author_identity_args;
+
+const DEFAULT_TIMEOUT_MS: u32 = 30_000;
+const LONG_TIMEOUT_MS: u32 = 120_000;
+/// Outlasts `commits-askpass` (20 minutes) so interactive auth never times out prematurely.
+const NETWORK_TIMEOUT_MS: u32 = 1_200_000;
+
+/// Executes a Git mutation command on `repo` and returns the JSON response
+/// message (`{ command, status, ... }`).
+pub fn run_action(runner: &GitRunner, repo: &str, command: &str, message: &Value) -> Option<Value> {
+    let run = |args: Vec<String>, timeout_ms: u32| -> Option<String> {
+        if repo.is_empty() {
+            return Some("No repository is open.".into());
+        }
+        let res = runner.run_simple(repo, args, Vec::new(), timeout_ms);
+        if res.is_ok() {
+            None
+        } else {
+            Some(res.error_message())
+        }
+    };
+
+    let str_field = |key: &str| message.get(key).and_then(Value::as_str).unwrap_or("");
+    let bool_field = |key: &str| message.get(key).and_then(Value::as_bool).unwrap_or(false);
+    let str_array = |key: &str| -> Vec<String> {
+        message
+            .get(key)
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+
+    let status = match command {
+        "stageFiles" => {
+            let files = str_array("files");
+            if files.is_empty() {
+                None
+            } else {
+                let mut args = vec!["add".into(), "--".into()];
+                args.extend(files);
+                run(args, DEFAULT_TIMEOUT_MS)
+            }
+        }
+        "unstageFiles" => {
+            let files = str_array("files");
+            if files.is_empty() {
+                None
+            } else {
+                let mut args = vec!["reset".into(), "--quiet".into(), "HEAD".into(), "--".into()];
+                args.extend(files);
+                run(args, DEFAULT_TIMEOUT_MS)
+            }
+        }
+        "discardFiles" => {
+            let files = str_array("files");
+            if files.is_empty() {
+                None
+            } else {
+                let mut args = if bool_field("untracked") {
+                    vec!["clean".into(), "--quiet".into(), "--force".into(), "--".into()]
+                } else {
+                    vec!["checkout".into(), "--quiet".into(), "--".into()]
+                };
+                args.extend(files);
+                run(args, DEFAULT_TIMEOUT_MS)
+            }
+        }
+        "commitChanges" => {
+            let mut args = vec!["commit".into()];
+            if bool_field("amend") {
+                args.push("--amend".into());
+            }
+            let author = str_field("author").trim();
+            if !author.is_empty() {
+                args.push("--author".into());
+                args.push(author.into());
+            }
+            args.push("--message".into());
+            args.push(str_field("message").into());
+            run(args, DEFAULT_TIMEOUT_MS)
+        }
+        "remoteOperation" => {
+            let op = str_field("operation");
+            let args = match op {
+                "fetch" => vec!["fetch".into(), "--all".into()],
+                "pull" => vec!["pull".into()],
+                "push" => vec!["push".into()],
+                _ => return Some(json!({ "command": "remoteOperation", "operation": op, "status": "Unknown remote operation." })),
+            };
+            let status = run(args, NETWORK_TIMEOUT_MS);
+            return Some(json!({ "command": "remoteOperation", "operation": op, "status": status }));
+        }
+        "pullBranch" => {
+            let remote = str_field("remote");
+            let branch = str_field("branchName");
+            run(vec!["pull".into(), remote.into(), branch.into()], NETWORK_TIMEOUT_MS)
+        }
+        "deleteRemoteBranch" => {
+            let remote = str_field("remote");
+            let branch = str_field("branchName");
+            run(
+                vec!["push".into(), remote.into(), "--delete".into(), branch.into()],
+                NETWORK_TIMEOUT_MS,
+            )
+        }
+        "checkoutBranch" => {
+            let branch = str_field("branchName");
+            let remote_branch = message.get("remoteBranch").and_then(Value::as_str);
+            let args = match remote_branch {
+                Some(rb) if !rb.is_empty() => {
+                    vec!["checkout".into(), "-b".into(), branch.into(), rb.into()]
+                }
+                _ => vec!["checkout".into(), branch.into()],
+            };
+            run(args, DEFAULT_TIMEOUT_MS)
+        }
+        "renameBranch" => run(
+            vec![
+                "branch".into(),
+                "-m".into(),
+                str_field("oldName").into(),
+                str_field("newName").into(),
+            ],
+            DEFAULT_TIMEOUT_MS,
+        ),
+        "deleteBranch" => run(
+            vec![
+                "branch".into(),
+                if bool_field("forceDelete") { "-D" } else { "-d" }.into(),
+                str_field("branchName").into(),
+            ],
+            DEFAULT_TIMEOUT_MS,
+        ),
+        "mergeBranch" => {
+            let mut args = vec!["merge".into(), str_field("branchName").into()];
+            if bool_field("createNewCommit") {
+                args.push("--no-ff".into());
+            }
+            run(args, DEFAULT_TIMEOUT_MS)
+        }
+        "mergeCommit" => {
+            let mut args = vec!["merge".into(), str_field("commitHash").into()];
+            if bool_field("createNewCommit") {
+                args.push("--no-ff".into());
+            }
+            run(args, DEFAULT_TIMEOUT_MS)
+        }
+        "createBranch" => {
+            let name = str_field("branchName");
+            let hash = str_field("commitHash");
+            let args = if bool_field("checkout") {
+                vec!["checkout".into(), "-b".into(), name.into(), hash.into()]
+            } else if bool_field("force") {
+                vec!["branch".into(), "-f".into(), name.into(), hash.into()]
+            } else {
+                vec!["branch".into(), name.into(), hash.into()]
+            };
+            run(args, DEFAULT_TIMEOUT_MS)
+        }
+        "rebase" => {
+            let mut args = vec!["rebase".into(), str_field("commitHash").into()];
+            if bool_field("ignoreDate") {
+                args.push("--ignore-date".into());
+            }
+            run(args, LONG_TIMEOUT_MS)
+        }
+        "inProgressAction" => {
+            let op = match str_field("operationType") {
+                "rebase" => "rebase",
+                "cherry-pick" => "cherry-pick",
+                "revert" => "revert",
+                _ => "merge",
+            };
+            let act = if str_field("action") == "abort" {
+                "--abort"
+            } else {
+                "--continue"
+            };
+            run(vec![op.into(), act.into()], LONG_TIMEOUT_MS)
+        }
+        "checkoutCommit" => run(
+            vec!["checkout".into(), str_field("commitHash").into()],
+            DEFAULT_TIMEOUT_MS,
+        ),
+        "cherrypickCommit" => {
+            let mut args = vec!["cherry-pick".into()];
+            let parent = message
+                .get("parentIndex")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            if parent > 0 {
+                args.push("-m".into());
+                args.push(parent.to_string());
+            }
+            args.push(str_field("commitHash").into());
+            run(args, DEFAULT_TIMEOUT_MS)
+        }
+        "revertCommit" => {
+            let mut args = vec!["revert".into(), "--no-edit".into()];
+            let parent = message
+                .get("parentIndex")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            if parent > 0 {
+                args.push("-m".into());
+                args.push(parent.to_string());
+            }
+            args.push(str_field("commitHash").into());
+            run(args, DEFAULT_TIMEOUT_MS)
+        }
+        "resetToCommit" => {
+            let mode = match str_field("resetMode") {
+                "soft" => "--soft",
+                "hard" => "--hard",
+                _ => "--mixed",
+            };
+            run(
+                vec!["reset".into(), mode.into(), str_field("commitHash").into()],
+                DEFAULT_TIMEOUT_MS,
+            )
+        }
+        "addTag" => {
+            let mut args = vec!["tag".into()];
+            if bool_field("force") {
+                args.push("-f".into());
+            }
+            if bool_field("lightweight") {
+                args.push(str_field("tagName").into());
+                args.push(str_field("commitHash").into());
+            } else {
+                args.push("-a".into());
+                args.push(str_field("tagName").into());
+                args.push(str_field("commitHash").into());
+                args.push("-m".into());
+                args.push(str_field("message").into());
+            }
+            run(args, DEFAULT_TIMEOUT_MS)
+        }
+        "deleteTag" => run(
+            vec!["tag".into(), "-d".into(), str_field("tagName").into()],
+            DEFAULT_TIMEOUT_MS,
+        ),
+        "pushTag" => run(
+            vec![
+                "push".into(),
+                str_field("remote").into(),
+                str_field("tagName").into(),
+            ],
+            NETWORK_TIMEOUT_MS,
+        ),
+        "pushBranch" => {
+            let mut args = vec!["push".into()];
+            if bool_field("force") {
+                args.push("--force-with-lease".into());
+            }
+            args.push(str_field("remote").into());
+            args.push(str_field("branchName").into());
+            run(args, NETWORK_TIMEOUT_MS)
+        }
+        "addRemote" => run(
+            vec![
+                "remote".into(),
+                "add".into(),
+                str_field("name").into(),
+                str_field("url").into(),
+            ],
+            DEFAULT_TIMEOUT_MS,
+        ),
+        "renameRemote" => run(
+            vec![
+                "remote".into(),
+                "rename".into(),
+                str_field("oldName").into(),
+                str_field("newName").into(),
+            ],
+            DEFAULT_TIMEOUT_MS,
+        ),
+        "removeRemote" => run(
+            vec!["remote".into(), "remove".into(), str_field("name").into()],
+            DEFAULT_TIMEOUT_MS,
+        ),
+        "setRemoteUrl" => run(
+            vec![
+                "remote".into(),
+                "set-url".into(),
+                str_field("name").into(),
+                str_field("url").into(),
+            ],
+            DEFAULT_TIMEOUT_MS,
+        ),
+        "setDefaultRemote" => run(
+            vec![
+                "config".into(),
+                "remote.pushDefault".into(),
+                str_field("name").into(),
+            ],
+            DEFAULT_TIMEOUT_MS,
+        ),
+        "setAuthorIdentity" => {
+            let scope = if str_field("scope") == "global" {
+                "global"
+            } else {
+                "local"
+            };
+            let [name_args, email_args] =
+                author_identity_args(str_field("name"), str_field("email"), scope);
+            if let Some(err) = run(name_args, DEFAULT_TIMEOUT_MS) {
+                Some(err)
+            } else {
+                run(email_args, DEFAULT_TIMEOUT_MS)
+            }
+        }
+        _ => return None,
+    };
+
+    Some(json!({ "command": command, "status": status }))
+}
+
+pub fn update_submodules(runner: &GitRunner, repo: &str) -> Option<String> {
+    if repo.is_empty() {
+        return Some("No repository is open.".into());
+    }
+    let res = runner.run_simple(
+        repo,
+        vec![
+            "submodule".into(),
+            "update".into(),
+            "--init".into(),
+            "--recursive".into(),
+        ],
+        Vec::new(),
+        NETWORK_TIMEOUT_MS,
+    );
+    if res.is_ok() {
+        None
+    } else {
+        Some(res.error_message())
+    }
+}

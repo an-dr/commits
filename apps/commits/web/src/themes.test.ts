@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS } from "@commits/adapter/read/settings";
+import { DEFAULT_SETTINGS } from "./settings-schema";
 import { DARK_THEMES, LIGHT_THEMES, resolveAppearance, parseThemeFile, sessionAfterSettingsChange } from "./themes";
 
 describe("standalone appearance", () => {

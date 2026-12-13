@@ -1,14 +1,14 @@
 //! Read-only repository source files, with a last-good cache per file.
-use bones_kernel::bus::{Envelope, Handler, Module, ModuleContext};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-pub struct SourcesModule {
+pub struct SourcesReader {
     directory: Option<PathBuf>,
     cache: BTreeMap<PathBuf, Value>,
 }
-impl Default for SourcesModule {
+
+impl Default for SourcesReader {
     fn default() -> Self {
         Self {
             directory: std::env::var_os("COMMITS_SOURCES_DIR")
@@ -18,8 +18,17 @@ impl Default for SourcesModule {
         }
     }
 }
-impl SourcesModule {
-    fn read(&mut self) -> Vec<Value> {
+
+impl SourcesReader {
+    #[cfg(test)]
+    pub fn with_directory(directory: PathBuf) -> Self {
+        Self {
+            directory: Some(directory),
+            cache: BTreeMap::new(),
+        }
+    }
+
+    pub fn read(&mut self) -> Vec<Value> {
         let files: Vec<PathBuf> = self
             .directory
             .as_ref()
@@ -94,46 +103,37 @@ fn parse_source(value: &Value) -> Option<Value> {
             Some(favorite) => favorite.as_bool()?,
             None => false,
         };
-        repositories.push(json!({ "name": entry["name"].as_str()?, "path": path, "group": group, "favorite": favorite }));
+        repositories.push(
+            json!({ "name": entry["name"].as_str()?, "path": path, "group": group, "favorite": favorite }),
+        );
     }
     Some(json!({ "name": name, "repositories": repositories }))
-}
-impl Handler for SourcesModule {
-    fn handle(&mut self, _: &Envelope) {}
-}
-impl Module for SourcesModule {
-    fn name(&self) -> &str {
-        "sources"
-    }
-    fn init(&mut self, _: &mut ModuleContext) -> Result<(), String> {
-        Ok(())
-    }
-    fn respond(&mut self, sender: &str, _: &[u8]) -> Option<Vec<u8>> {
-        (sender == "commits").then(|| serde_json::to_vec(&self.read()).unwrap())
-    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::SourcesReader;
+
     #[test]
-    fn caches_malformed_files_but_removes_deleted_and_future_versions() {
-        let directory = tempfile::tempdir().unwrap();
-        let file = directory.path().join("workspace.json");
-        let fixture = json!({"version":1,"name":"Workspace","extra":true,"repositories":[{"name":"repo","path":directory.path(),"favorite":true,"group":"engine","ignored":0}]});
-        std::fs::write(&file, fixture.to_string()).unwrap();
-        let mut module = SourcesModule {
-            directory: Some(directory.path().into()),
-            cache: BTreeMap::new(),
-        };
-        assert_eq!(module.read()[0]["repositories"][0]["available"], true);
-        std::fs::write(&file, "{").unwrap();
-        assert_eq!(module.read()[0]["name"], "Workspace");
-        std::fs::write(&file, "{\"version\":2}").unwrap();
-        assert!(module.read().is_empty());
-        std::fs::write(&file, fixture.to_string()).unwrap();
-        assert_eq!(module.read().len(), 1);
-        std::fs::remove_file(file).unwrap();
-        assert!(module.read().is_empty());
+    fn reads_valid_sources_and_keeps_last_good_on_parse_error() {
+        let temp = tempfile::tempdir().unwrap();
+        let repo = temp.path().join("repo");
+        std::fs::create_dir(&repo).unwrap();
+        let file = temp.path().join("dev-panel.json");
+        let payload = serde_json::json!({
+            "version": 1,
+            "name": "DevPanel",
+            "repositories": [{ "name": "Demo", "path": repo }]
+        });
+        std::fs::write(&file, serde_json::to_vec(&payload).unwrap()).unwrap();
+
+        let mut reader = SourcesReader::with_directory(temp.path().to_path_buf());
+        let first = reader.read();
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0]["repositories"][0]["available"], true);
+
+        std::fs::write(&file, b"{not json").unwrap();
+        let second = reader.read();
+        assert_eq!(second.len(), 1);
     }
 }

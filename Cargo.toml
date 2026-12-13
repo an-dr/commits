@@ -6,7 +6,6 @@ members = [
     "crates/git",
     "crates/os",
     "crates/watcher",
-    "ipc/rust",
 ]
 exclude = [
     "vendor/bones",

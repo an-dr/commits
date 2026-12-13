@@ -3,7 +3,7 @@ import {
   DEFAULT_SETTINGS,
   TOOLS_KEY,
   type SettingsDocument,
-} from "@commits/adapter/read/settings";
+} from "./settings-schema";
 
 /** Converts validated extension-compatible settings into shared view state. */
 export function createViewState(settings: SettingsDocument = DEFAULT_SETTINGS): GitGraphViewState {

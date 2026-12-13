@@ -2,6 +2,7 @@
 // the window. Debug builds keep the console, which is where their logs go.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod backend;
 mod commits_repo;
 mod desktop;
 mod diagnostics;
@@ -12,13 +13,9 @@ mod page;
 mod repository_state;
 mod settings;
 mod sources;
-mod splash;
-
 
 /// Opens bones' loopback devtools channel when it holds a port number.
 const CONTROL_PORT_VARIABLE: &str = "COMMITS_CONTROL_PORT";
-/// The channel's bus endpoint, which sends its runtime extension commands.
-const CONTROL_ENDPOINT: &str = "devtools";
 
 fn main() {
     if let Err(error) = run() {
@@ -51,94 +48,47 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Some(history) => logger.tee(std::sync::Arc::new(history.clone())),
         None => logger,
     };
-    let page = page::PageModule::new(logger.clone());
-    let splash = splash::SplashModule::new(logger.clone());
-    let git = commits_git::GitModule::default().with_logger(logger.clone());
-    let watcher = commits_watcher::WatcherModule::default().with_logger(logger.clone());
     refresh_launcher(&logger);
     let mut control = bones_kernel::devtools::Devtools::from_env(CONTROL_PORT_VARIABLE)
         .logger(logger.clone())
-        // Prompt answers, OS requests and page messages are recorded by topic
-        // only, since their payloads can carry credentials.
-        .redacting(|envelope| {
-            envelope.topic == "os/prompt-response"
-                || envelope.topic == "repo-os/request"
-                || envelope.topic == "web/page-message"
-        });
-    let mut kernel = bones_kernel::Kernel::new();
+        // Page messages can carry credentials, so record only their topic.
+        .redacting(|envelope| envelope.topic == "web/page-message");
     if let Some(history) = control_logs {
         control = control.log_history(history);
-        // Lets `/extensions` reload the component in a running app. Only
-        // with the channel open: runtime control stays off in normal use.
-        kernel = kernel.extension_controller(CONTROL_ENDPOINT);
     }
-    kernel
-        .logger(logger.clone())
-        // `commits.wasm` is ~12 MB carrying an embedded JavaScript engine, so
-        // `instantiate` + `init` needs far more than the engine's one second
-        // default. The budget is wall clock: a cold file, a virus scanner
-        // reading a freshly written binary, or a machine still busy from the
-        // build all spend it without the component doing anything wrong, and
-        // overrunning it traps `init` rather than retrying (BUG-002).
-        .extension_load_timeout(std::time::Duration::from_secs(30))
-        // Opening a repository reads and shapes its whole history inside a
-        // single `on-message`, which the engine's 50ms per-call default
-        // treats as a runaway: the extension traps, is quarantined, and the
-        // panel goes black mid-session. The work is real, so it gets a real
-        // budget -- still bounded, because a call this long does block the
-        // window (BUG-003).
-        .extension_call_timeout(std::time::Duration::from_secs(20))
-        // Components are versioned along with the rest of the app -- plain
-        // exe-relative resolution already means "inside my own version
-        // folder", where cargo xtask dist and install.ps1 place them. State is
-        // different: it must survive an update, so it resolves to the
-        // shared, install-wide location one level up (see
-        // UpgradeModule::shared_path) rather than being
-        // siloed inside whichever version folder happens to be running.
-        // Named "components"/"state" rather than bones' own
-        // "extensions"/"states" defaults -- this app's own vocabulary,
-        // distinct from the engine's.
-        .extensions_dir("components")
-        // Required, so a component that does not load fails `run` with the
-        // reason, which `main` shows, instead of leaving a blank window.
-        .required_extension("commits")
-        .saves_dir(shared_data_dir("state"))
+
+    let page_html = page::read_page_html()?;
+    let runner = commits_git::GitRunner::default().with_logger(logger.clone());
+    let watcher = commits_watcher::RepoWatcher::default().with_logger(logger.clone());
+    let state_dir = shared_data_dir("state");
+    let startup_launch = launch::LaunchData::from_env();
+    let core = backend::core::CommitsCore::new(
+        runner,
+        watcher,
+        state_dir.clone(),
+        startup_launch,
+        logger.clone(),
+    );
+    let commits_module = backend::module::CommitsModule::new(core, page_html, logger.clone());
+
+    bones_kernel::Kernel::new()
+        .logger(logger)
+        .saves_dir(state_dir)
         .window("commits", 1440, 960)
         .min_window_size(1000, 700)
         .window_decorations(false)
         .web()
+        .os()
         .single_instance(primary)
         .install(installation::config().integration(desktop::integration()?))
-        // Modules init in registration order, so these two come first: the
-        // page server has to be listening before the splash can ask it for a
-        // URL, and the loading page wants to be up before the slower modules
-        // and the component's own load run.
-        .module(page)
-        .module(splash)
-        .module(git)
-        .module(watcher)
-        // Two OS endpoints: the engine's generic desktop one, and ours for
-        // the actions that need a repository.
-        .os()
-        .module(commits_os::OsModule::default().with_logger(logger.clone()))
-        .module(settings::SettingsModule::default())
-        .module(commits_repo::CommitsRepoModule::default())
-        .module(launch::LaunchModule::default())
-        // Bones' development control channel: inert unless COMMITS_CONTROL_PORT
-        // is set (see docs/control-channel.md).
+        .module(commits_module)
         .module(control)
-        .module(installation::InstallationModule)
-        .module(sources::SourcesModule::default())
-        .module(repository_state::RepositoryStateModule)
         .run()?;
     Ok(())
 }
 
-/// Resolves `name` for the engine builder's `saves_dir`: see
-/// `UpgradeModule::shared_path` for why this needs to be
-/// install-wide rather than always exe-relative. Falls back to the plain
-/// relative name (the engine's own default behavior) if the running
-/// executable's path cannot be resolved at all.
+/// Resolves `name` for the install-wide shared state directory so user state
+/// survives self-updates instead of being siloed inside a version folder.
 fn shared_data_dir(name: &str) -> std::path::PathBuf {
     bones_kernel::install::InstallModule::new(installation::config())
         .shared_path(name)
@@ -146,22 +96,6 @@ fn shared_data_dir(name: &str) -> std::path::PathBuf {
 }
 
 /// Tells a launcher old enough to supervise that this process started.
-///
-/// Every launcher installed before this release waits up to 45 seconds for
-/// a file at `COMMITS_HEALTH_MARKER` and, not finding one, kills the app,
-/// **deletes the version folder it just launched**, and rolls back. This
-/// build no longer writes that marker as part of its own startup, so
-/// without this line the first launch of every update would destroy the
-/// update -- including the one carrying the launcher that stops doing this.
-///
-/// Written immediately rather than after a grace period: the old launcher
-/// polls, so an early marker simply ends its wait sooner. Nothing here
-/// claims the app is healthy; it claims the process exists, which is all
-/// the marker was ever able to prove.
-///
-/// Removable once no installed launcher predates the replaceable one -- and
-/// [`refresh_launcher`] is what eventually makes that true. Until then this
-/// is the bridge the whole migration crosses.
 fn satisfy_legacy_launcher() {
     let Ok(path) = std::env::var("COMMITS_HEALTH_MARKER") else {
         return;
@@ -173,12 +107,6 @@ fn satisfy_legacy_launcher() {
 
 /// Installs the launcher that shipped with this version as the entry point,
 /// when it differs from the one already there.
-///
-/// The app is the only process that can do this: the launcher cannot
-/// overwrite itself while it is the thing running. Every outcome is logged
-/// rather than surfaced -- a refresh that fails leaves exactly the entry
-/// point that was already there, which is a worse launcher rather than a
-/// broken app, and refusing to open over it would be the larger failure.
 fn refresh_launcher(logger: &bones_kernel::logging::Logger) {
     match bones_kernel::install::InstallModule::new(installation::config()).refresh_launcher() {
         Ok(true) => logger.log(
@@ -197,10 +125,6 @@ fn refresh_launcher(logger: &bones_kernel::logging::Logger) {
 
 /// Shows why startup failed. Release builds have no console, so without this
 /// the `eprintln!` in `main` reaches nobody and the app just vanishes.
-///
-/// The usual cause is the component missing its load budget on a busy or
-/// cold machine, which relaunching clears -- worth saying, because otherwise
-/// it looks like a broken build.
 fn report_fatal(error: &str) {
     let log = diagnostics::log_path()
         .map(|path| path.display().to_string())
@@ -210,9 +134,6 @@ fn report_fatal(error: &str) {
         .set_title("commits could not start")
         .set_description(format!(
             "{error}\n\n\
-             If this names the commits extension, the machine was usually too \
-             busy to load it in time, and starting commits again normally \
-             succeeds.\n\n\
              Details were written to:\n{log}"
         ))
         .show();
