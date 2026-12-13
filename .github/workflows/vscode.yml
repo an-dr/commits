@@ -1,0 +1,107 @@
+name: vscode
+
+# The VS Code extension in apps/vscode: checks, tests and the .vsix on every
+# change that can affect it, and a GitHub release for a vscode-v<version> tag.
+# App tags (v<digit>…) never match here, and build.yml never takes vscode-v
+# tags, so each tag series publishes only its own product. See docs/ci.md.
+#
+# The installed desktop app reads releases/latest for updates, so an
+# extension release is never marked latest.
+
+on:
+  push:
+    branches: [main]
+    tags: ["vscode-v*"]
+    paths:
+      - "apps/vscode/**"
+      - "packages/**"
+      - "apps/commits/web/src/settings-schema.ts"
+      - "apps/commits/scripts/check-settings-compat.mjs"
+      - "xtask/**"
+      - ".github/workflows/vscode.yml"
+  pull_request:
+    paths:
+      - "apps/vscode/**"
+      - "packages/**"
+      - "apps/commits/web/src/settings-schema.ts"
+      - "apps/commits/scripts/check-settings-compat.mjs"
+      - "xtask/**"
+      - ".github/workflows/vscode.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: test and package
+    runs-on: ubuntu-latest
+    steps:
+      # cargo resolves the whole workspace, bones included, to run xtask.
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # The settings catalog check bundles the app's catalog with the root's
+      # esbuild; the extension installs its own packages in xtask.
+      - name: Install root npm packages
+        run: npm ci --no-audit --no-fund
+
+      - name: Check and test the extension
+        run: cargo xtask test --part vscode
+
+      - name: Run the extension in VS Code
+        working-directory: apps/vscode
+        run: xvfb-run -a npm run test:ext
+
+      - name: Package the extension
+        run: cargo xtask dist --part vscode
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: commits-vscode-${{ github.sha }}
+          path: dist/vscode/*.vsix
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/vscode-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: commits-vscode-${{ github.sha }}
+          path: release
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#vscode-v}"
+          manifest_version="$(node -p 'require("./apps/vscode/package.json").version')"
+          test "$version" = "$manifest_version" || {
+            echo "tag $GITHUB_REF_NAME does not match apps/vscode version $manifest_version"
+            exit 1
+          }
+          ls -l release
+          test -f "release/commits-$version.vsix"
+          awk -v version="$version" '
+            found && /^## / { exit }
+            found { print; if (NF) has_notes = 1 }
+            index($0, "## [" version "] - ") == 1 { found = 1 }
+            END { if (!found || !has_notes) exit 1 }
+          ' apps/vscode/CHANGELOG.md > release-notes.md
+          gh release create "$GITHUB_REF_NAME" release/*.vsix \
+            --repo "${{ github.repository }}" \
+            --title "Commits for VS Code $version" \
+            --notes-file release-notes.md \
+            --latest=false

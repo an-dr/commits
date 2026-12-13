@@ -8,7 +8,7 @@ Every platform builds inside one Docker image, [`ci/Dockerfile`](../ci/Dockerfil
 scripts/ci-docker.sh linux-x64        # or windows-x64, windows-arm64
 ```
 
-It builds the image, then runs [`cargo xtask ci --platform <platform>`](../xtask/README.md) in a container with the repository mounted at `/work`, as your own user so every file it writes stays yours. The task installs the npm packages, builds the page and the wasm components, builds the host executables, runs the checks and tests (Linux only, see below), assembles `dist/app`, and packages the release ZIP and manifest into `release/`.
+It builds the image, then runs [`cargo xtask ci --platform <platform>`](../xtask/README.md) in a container with the repository mounted at `/work`, as your own user so every file it writes stays yours. The task installs the npm packages, builds the page and the host executables, runs the checks and tests (Linux only, see below), assembles `dist/app`, and packages the release ZIP and manifest into `release/`.
 
 A second argument names a release tag, exactly as CI passes it:
 
@@ -42,11 +42,10 @@ Two details of the image exist only for this:
 
 ## Tests
 
-The JavaScript and Rust tests run in the `linux-x64` container. A Windows
+The JavaScript and Rust tests, the VS Code extension's included, run in the `linux-x64` container. A Windows
 binary cannot run in a Linux container, so the cross-compiled builds are
 compiled but not executed there. One job outside Docker covers that gap: on a
-`windows-latest` runner it runs `cargo test --workspace` natively, against
-the wasm components the Linux job built, so Windows-only code is still
+`windows-latest` runner it runs `cargo test --workspace` natively, so Windows-only code is still
 exercised on every push.
 
 ## The workflow
@@ -57,5 +56,17 @@ jobs:
 | Job | Runs on | Does |
 | --- | --- | --- |
 | `build` | `ubuntu-latest`, once per platform | `scripts/ci-docker.sh <platform> <tag>` and uploads `release/` |
-| `windows-tests` | `windows-latest` | `cargo test --workspace` against the Linux job's components |
+| `windows-tests` | `windows-latest` | `cargo test --workspace` |
 | `release` | `ubuntu-latest`, `v[0-9]*` tags only (never `vscode-v*`) | publishes the three zips and manifests; see [`updating.md`](updating.md#publishing-a-release) |
+
+## The VS Code extension
+
+[`.github/workflows/vscode.yml`](../.github/workflows/vscode.yml) covers the extension in `apps/vscode`. It runs on pushes and pull requests that touch the extension, the shared `packages/`, the settings catalog, or `xtask/`, and on `vscode-v<version>` tags. It needs no Docker image.
+
+| Job | Runs on | Does |
+| --- | --- | --- |
+| `build` | `ubuntu-latest` | `cargo xtask test --part vscode`, the extension's integration tests in VS Code under `xvfb-run`, then `cargo xtask dist --part vscode`, and uploads the `.vsix` |
+| `release` | `ubuntu-latest`, `vscode-v*` tags only | checks that the tag matches `apps/vscode/package.json`, takes the notes from `apps/vscode/CHANGELOG.md`, and publishes the `.vsix` as a GitHub release that is not marked latest |
+
+The two tag series never cross: `build.yml` takes only `v[0-9]*` tags and `vscode.yml` only `vscode-v*`. An extension release is never marked latest because installed copies of the desktop app look for updates in `releases/latest`. Publishing to the Visual Studio Marketplace is not automated.
+
