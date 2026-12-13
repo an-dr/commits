@@ -4,6 +4,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-13
+
 ### Fixed
 
 - The repository dropdown lists the open repository's submodules again, nested under their parent, as it did before 2.2.0.
@@ -302,7 +304,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - The first standalone build: the shared repository graph and commit table in a bones window, native Git, file-backed settings and state, repository discovery, and credential prompts.
 
-[Unreleased]: https://github.com/an-dr/commits/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/an-dr/commits/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/an-dr/commits/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/an-dr/commits/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/an-dr/commits/compare/v1.14.0...v2.0.0
