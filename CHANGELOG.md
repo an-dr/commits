@@ -4,6 +4,10 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Fixed
+
+- On Linux with fractional display scaling, the toolbar no longer folds every button and the filter box into the More menu while there is room for them.
+
 ### Removed
 
 - The `commits-vsc.tabIconColourTheme` setting, which the VS Code extension no longer reads.
