@@ -53,11 +53,10 @@ All settings use the `an-dr-com-mit-s` prefix.
 
 ## Installation
 
-The view, its protocol, and the Git backend come from the [Commits](https://github.com/an-dr/commits) repository's shared packages, checked out at `vendor/commits` (see [ADR-004](docs/adr/ADR-004-take-the-shared-packages-from-the-commits-submodule.md)). The repository's `install.ps1` checks the submodule out and builds the extension. To build it by hand:
+The view, its protocol, and the Git backend come from the shared packages in this repository's [`packages/`](../../packages) folder, which the desktop app uses too. The extension takes them by path, so building it needs no other checkout:
 
 ```sh
-git submodule update --init vendor/commits
-npm install
+npm ci
 npm run compile
 npm test
 ```

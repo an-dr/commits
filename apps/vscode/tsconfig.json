@@ -14,12 +14,14 @@
     "esModuleInterop": true,
     "baseUrl": ".",
     "paths": {
-      "@an-dr/commits-core-protocol/*": ["vendor/commits/packages/core-protocol/src/*"],
-      "@an-dr/commits-core-backend/*": ["vendor/commits/packages/core-backend/src/*"],
-      "@an-dr/commits-core-ui-widgets/*": ["vendor/commits/packages/core-ui-widgets/src/*"],
-      "@an-dr/commits-core-ui-graph-view/*": ["vendor/commits/packages/core-ui-graph-view/src/*"],
-      "@an-dr/commits-webview-shell/assets/*": ["vendor/commits/packages/webview-shell/assets/*"],
-      "@an-dr/commits-webview-shell/*": ["vendor/commits/packages/webview-shell/src/*"],
+      "@an-dr/commits-core-protocol/*": ["../../packages/core-protocol/src/*"],
+      "@an-dr/commits-core-backend/*": ["../../packages/core-backend/src/*"],
+      "@an-dr/commits-core-ui-widgets/*": ["../../packages/core-ui-widgets/src/*"],
+      "@an-dr/commits-core-ui-graph-view/*": ["../../packages/core-ui-graph-view/src/*"],
+      "@an-dr/commits-webview-shell/assets/*": ["../../packages/webview-shell/assets/*"],
+      "@an-dr/commits-webview-shell/*": ["../../packages/webview-shell/src/*"],
+      "simple-git": ["node_modules/simple-git"],
+      "highlight.js/*": ["node_modules/highlight.js/*"],
       "@/*": ["src/*"],
       "@tests/*": ["tests/*"]
     }

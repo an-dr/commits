@@ -35,10 +35,16 @@ const esbuildProblemMatcherPlugin = {
 };
 
 /**
- * The shared packages come from the Commits app repository, checked out as the
- * vendor/commits submodule; their paths there are its integration contract.
+ * The shared packages live beside this extension in the Commits repository;
+ * their paths there are its integration contract.
  */
-const SHARED_PACKAGES = path.join(__dirname, "vendor", "commits", "packages");
+const SHARED_PACKAGES = path.join(__dirname, "..", "..", "packages");
+
+/**
+ * The shared packages sit outside this folder, so their own imports (simple-git,
+ * highlight.js) resolve from this extension's node_modules.
+ */
+const NODE_MODULES = path.join(__dirname, "node_modules");
 
 /** Package specifier prefix → the folder it resolves into. */
 const SHARED_ALIASES = [
@@ -115,20 +121,9 @@ const aliasPlugin = {
   }
 };
 
-/** Stops with the fix when the vendor/commits submodule was never checked out. */
-function requireSharedPackages() {
-  if (!fs.existsSync(path.join(SHARED_PACKAGES, "core-backend", "src"))) {
-    console.error(
-      "✘ vendor/commits is empty. Check out the shared packages first:\n" +
-        "    git submodule update --init extensions/an-dr-com-mit-s/vendor/commits"
-    );
-    process.exit(1);
-  }
-}
-
 async function main() {
-  requireSharedPackages();
   const extension = await esbuild.context({
+    nodePaths: [NODE_MODULES],
     entryPoints: ["src/extension/main.ts"],
     bundle: true,
     format: "cjs",
@@ -144,6 +139,7 @@ async function main() {
   });
 
   const webview = await esbuild.context({
+    nodePaths: [NODE_MODULES],
     entryPoints: ["src/webview/main.ts"],
     bundle: true,
     format: "iife",
@@ -157,6 +153,7 @@ async function main() {
   });
 
   const sidebar = await esbuild.context({
+    nodePaths: [NODE_MODULES],
     entryPoints: ["src/webview/sidebar/main.ts"],
     bundle: true,
     format: "iife",
@@ -172,6 +169,7 @@ async function main() {
   // Git spawns this one as its own process, so it is a separate entry point
   // rather than part of the extension bundle.
   const askpass = await esbuild.context({
+    nodePaths: [NODE_MODULES],
     entryPoints: ["src/askpass/askpassMain.ts"],
     bundle: true,
     format: "cjs",

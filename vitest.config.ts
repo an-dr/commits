@@ -30,6 +30,7 @@ export default defineConfig({
   test: {
     // The bones submodule carries its own examples and their tests; they
     // belong to the engine's suite, not to this one.
-    exclude: [...configDefaults.exclude, "vendor/**"],
+    // apps/vscode is its own npm project and runs its tests with its own config.
+    exclude: [...configDefaults.exclude, "vendor/**", "apps/vscode/**"],
   },
 });

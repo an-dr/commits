@@ -9,17 +9,7 @@ import { describe, expect, it } from "vitest";
  * assertions read the stylesheet itself.
  */
 const css = fs.readFileSync(
-  path.join(
-    __dirname,
-    "..",
-    "..",
-    "vendor",
-    "commits",
-    "packages",
-    "webview-shell",
-    "assets",
-    "main.css"
-  ),
+  path.join(__dirname, "..", "..", "..", "..", "packages", "webview-shell", "assets", "main.css"),
   "utf8"
 );
 
