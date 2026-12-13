@@ -82,14 +82,19 @@ just install  # build dist/app and install it to ~/.commits/app
 
 ## Understand the repository
 
-| Area | What belongs there |
-| --- | --- |
-| [`apps/commits/host`](apps/commits/host/README.md) | Native process, operating system integration, and app lifetime |
-| [`apps/commits/bones-adapter`](apps/commits/bones-adapter/README.md) | WebAssembly guest and bones bridge |
-| [`apps/commits/web`](apps/commits/web/README.md) | Desktop webview and styles |
-| [`packages/`](packages/README.md) | Shared core and webview shell |
-| [`crates/`](crates/README.md) | Reusable native capabilities |
-| [`docs/`](docs/index.md) | Architecture decisions and feature documentation |
+The repository holds two products, the desktop app and the VS Code extension, over one shared TypeScript core. The top-level folder tells the language and the tool that builds it ([ADR-017](docs/adr/ADR-017-keep-the-vs-code-extension-in-this-repository.md)):
+
+| Area | Language | Built by | What belongs there |
+| --- | --- | --- | --- |
+| [`apps/commits/host`](apps/commits/host/README.md) | Rust | Cargo | Desktop app: native process, backend module, operating system integration, and app lifetime |
+| [`apps/commits/web`](apps/commits/web/README.md) | TypeScript | npm (root) | Desktop app: page and styles around the shared view |
+| [`apps/vscode`](apps/vscode/README.md) | TypeScript | npm (its own) | VS Code extension, a self-contained npm project |
+| [`packages/`](packages/README.md) | TypeScript | npm | Shared core and webview shell, used by both products |
+| [`crates/`](crates/README.md) | Rust | Cargo | Reusable native capabilities of the desktop app |
+| [`xtask/`](xtask/README.md) | Rust | Cargo | Build automation for both products |
+| [`docs/`](docs/index.md) | — | — | Architecture decisions and feature documentation |
+
+`cargo xtask` is the entry point for both products; npm and esbuild do the TypeScript work underneath. Inside `apps/vscode`, plain `npm ci` and `npm test` work too.
 
 The [roadmap](ROADMAP.md) gives product direction. Please treat [`vendor/bones`](vendor/bones/README.md) as upstream code: changes to general engine behavior belong in the bones project, as described in [ADR-003](docs/adr/ADR-003-treat-vendored-bones-as-read-only-upstream.md).
 

@@ -8,7 +8,7 @@ A standalone desktop Git client for exploring and working with repositories on W
 
 ## Why Commits
 
-Open a repository to browse its commit graph, inspect changes, and use Git actions in one place. The desktop app shares its core and webview with the Git Graph extension while running independently of VS Code.
+Open a repository to browse its commit graph, inspect changes, and use Git actions in one place. The same repository builds a VS Code extension, [Commits – Git Graph](apps/vscode/README.md), from the same shared core and webview; the desktop app runs independently of VS Code.
 
 This is an **AI-driven project**: AI tools help develop and maintain it. People are welcome to contribute with or without AI. **A human reviews every contribution** before it is accepted; contributors should understand and verify the changes they submit. See [Contributing](CONTRIBUTING.md) for the review process.
 
@@ -55,6 +55,6 @@ Bug reports, documentation improvements, tests, and code are welcome. Start with
 
 ## License and status
 
-Commits is released under the [MIT license](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for upstream lineage and dependency terms.
+Commits is released under the [MIT license](LICENSE). Its graph view and Git backend derive from [neo-git-graph](https://github.com/asispts/neo-git-graph), the MIT-licensed fork of Git Graph. See [third-party notices](THIRD_PARTY_NOTICES.md) for the exact upstream revision and dependency terms.
 
 The project is under active development. Releases currently target Windows x64, Windows ARM64, and Linux x64; [CI](docs/ci.md) builds all three and runs tests on Linux x64 and Windows x64.

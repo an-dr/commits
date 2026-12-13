@@ -1,6 +1,6 @@
 # Architecture
 
-Commits is a desktop Git client built on the [bones](../vendor/bones/README.md) engine. Its interface is the shared Git Graph webview from `packages/` rendered in a bones web panel; its standalone backend is a single native Rust bones module (`CommitsModule`) that runs Git, file watching, and repository operations on worker threads ([ADR-016](adr/ADR-016-replace-wasm-component-with-native-bones-module.md)). The VS Code extension consumes the same `packages/*` workspace packages (`core-protocol`, `core-backend`, `core-ui-widgets`, `core-ui-graph-view`, `webview-shell`).
+Commits is a desktop Git client built on the [bones](../vendor/bones/README.md) engine. Its interface is the shared Git Graph webview from `packages/` rendered in a bones web panel; its standalone backend is a single native Rust bones module (`CommitsModule`) that runs Git, file watching, and repository operations on worker threads ([ADR-016](adr/ADR-016-replace-wasm-component-with-native-bones-module.md)). The VS Code extension in `apps/vscode` is the second product built from the same `packages/*` (`core-protocol`, `core-backend`, `core-ui-widgets`, `core-ui-graph-view`, `webview-shell`); it runs the TypeScript backend in `core-backend` inside VS Code's extension host ([ADR-017](adr/ADR-017-keep-the-vs-code-extension-in-this-repository.md)).
 
 ## Layers
 
@@ -46,8 +46,12 @@ apps/commits/
   host/            Rust desktop app: bones composition root + native CommitsModule backend
   web/             TypeScript page around the shared web view
   scripts/         page, icon, and compatibility build scripts
-crates/            native git, watcher, and repo-os crates
-packages/          code shared with VSCode Commits
+apps/vscode/       VS Code extension, a self-contained npm project
+crates/            native git, watcher, and repo-os crates (Rust)
+packages/          TypeScript shared by the desktop app and the extension
+xtask/             build automation for both products
 vendor/bones/      upstream engine submodule, read-only
 docs/              human documentation; docs/adr/ holds decisions
 ```
+
+Rust libraries live in `crates/` and TypeScript libraries in `packages/`; each app is laid out the way its own language expects. [CONTRIBUTING.md](../CONTRIBUTING.md#understand-the-repository) lists each folder with its language and build tool.
