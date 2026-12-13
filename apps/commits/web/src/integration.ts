@@ -1,5 +1,4 @@
-import type { RepositoryHealth } from "@commits/adapter/health/facts";
-import type { RepositorySource, SourceRepository } from "@commits/adapter/host/host-port";
+import type { RepositoryHealth, RepositorySource, SourceRepository } from "./standalone-types";
 import { parseThemeFile, type SessionAppearance } from "./themes";
 import { WEBVIEW } from "./webview-contract";
 

@@ -8,7 +8,7 @@ import {
   type SettingSection,
   type SettingsDocument,
   type ToolSetting,
-} from "@commits/adapter/read/settings";
+} from "./settings-schema";
 import { DARK_THEMES, LIGHT_THEMES } from "./themes";
 
 type SettingControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLFieldSetElement;

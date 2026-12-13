@@ -4,6 +4,16 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Changed
+
+- Replaced the TypeScript WebAssembly extension (`commits.wasm`) with a native Rust bones module (`CommitsModule`) that runs Git, watcher, health, and repository operations on background worker threads.
+- Served `page.html` directly through bones `PanelSource::Html` instead of a local TCP server and splash screen.
+
+### Fixed
+
+- On Linux, the frameless window can be moved by dragging its title bar.
+- Resolved slow WASM startup timeouts (BUG-002), UI-thread freezes on large repository loads (BUG-003), the local TCP page server workaround (BUG-005), and broken web-panel reload behavior (BUG-009).
+
 ## [2.1.0] - 2026-12-12
 
 ### Added

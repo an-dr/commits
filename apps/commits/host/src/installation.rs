@@ -1,5 +1,4 @@
 //! Commits' installation identity and read-only status; update work belongs to Bones.
-use bones_kernel::bus::{Envelope, Handler, Module, ModuleContext};
 use std::sync::OnceLock;
 
 use bones_kernel::install::{AppIdentity, InstallConfig, InstallModule, ReleaseSource};
@@ -19,6 +18,36 @@ pub fn identity() -> AppIdentity {
 /// restart (docs/settings.md).
 pub fn config() -> InstallConfig {
     InstallConfig::new(identity(), release_source(), env!("CARGO_PKG_VERSION"))
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstallStatus {
+    pub installed: bool,
+    pub registered: bool,
+    pub version: &'static str,
+}
+
+/// Reports whether this running build is installed at the canonical location,
+/// whether desktop integration is registered, and the app version.
+pub fn status() -> InstallStatus {
+    let upgrade = InstallModule::new(config());
+    let installed = std::env::current_exe()
+        .ok()
+        .and_then(|path| path.parent().map(std::path::Path::to_path_buf))
+        .zip(upgrade.install_dir())
+        .is_some_and(|(running, install)| {
+            running.parent() == Some(install.as_path())
+                && running
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .and_then(bones_versioning::parse_folder_name)
+                    .is_some()
+        });
+    InstallStatus {
+        installed,
+        registered: crate::desktop::is_registered(),
+        version: env!("CARGO_PKG_VERSION"),
+    }
 }
 
 fn release_source() -> ReleaseSource {
@@ -62,44 +91,5 @@ mod tests {
         assert!(
             matches!(source_from_settings(Some(&empty)), ReleaseSource::GitHub { owner, repo, app } if owner == "an-dr" && repo == "commits" && app == "commits")
         );
-    }
-}
-
-pub struct InstallationModule;
-impl Handler for InstallationModule {
-    fn handle(&mut self, _: &Envelope) {}
-}
-impl Module for InstallationModule {
-    fn name(&self) -> &str {
-        "installation"
-    }
-    fn init(&mut self, _: &mut ModuleContext) -> Result<(), String> {
-        Ok(())
-    }
-    fn respond(&mut self, sender: &str, _: &[u8]) -> Option<Vec<u8>> {
-        if sender != "commits" {
-            return None;
-        }
-        let upgrade = InstallModule::new(config());
-        let installed = std::env::current_exe()
-            .ok()
-            .and_then(|path| path.parent().map(std::path::Path::to_path_buf))
-            .zip(upgrade.install_dir())
-            .is_some_and(|(running, install)| {
-                running.parent() == Some(install.as_path())
-                    && running
-                        .file_name()
-                        .and_then(|name| name.to_str())
-                        .and_then(bones_versioning::parse_folder_name)
-                        .is_some()
-            });
-        let mut bytes = vec![
-            0,
-            u8::from(installed),
-            0,
-            u8::from(crate::desktop::is_registered()),
-        ];
-        bytes.extend(env!("CARGO_PKG_VERSION").as_bytes());
-        Some(bytes)
     }
 }

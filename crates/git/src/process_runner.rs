@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use commits_ipc::native::{GitResult, GitRun};
+use crate::{GitResult, GitRun};
 
 use crate::limiter::Limiter;
 

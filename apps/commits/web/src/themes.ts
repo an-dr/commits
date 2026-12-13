@@ -1,4 +1,4 @@
-import type { SettingsDocument } from "@commits/adapter/read/settings";
+import type { SettingsDocument } from "./settings-schema";
 
 export type ThemeMode = "light" | "dark";
 
