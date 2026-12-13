@@ -1,6 +1,6 @@
 # Shared core
 
-`packages/core` and `packages/webview-shell` come from VSCode Commits, the Commits extension for VS Code, whose repository is `an-dr-com-mit-s`. Older documents and ADRs call this code "MIT" because it was the MIT-licensed part of a GPL repository; since [ADR-011](adr/ADR-011-relicense-the-repository-to-mit.md) the whole repository is MIT, so the label no longer marks anything.
+`packages/core` and `packages/webview-shell` come from the Commits extension for VS Code, which lived in the `an-dr-com-mit-s` repository when they were imported. Since [ADR-017](adr/ADR-017-keep-the-vs-code-extension-in-this-repository.md) the extension lives here, in `apps/vscode`, and the packages are edited in place for both products, so this repository is their upstream; the rest of this page records how they diverged from the imported snapshot. Older documents and ADRs call this code "MIT" because it was the MIT-licensed part of a GPL repository; since [ADR-011](adr/ADR-011-relicense-the-repository-to-mit.md) the whole repository is MIT, so the label no longer marks anything.
 
 ## Source and license boundary
 
