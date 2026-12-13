@@ -4,6 +4,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-13
+
 ### Changed
 
 - Replaced the TypeScript WebAssembly extension (`commits.wasm`) with a native Rust bones module (`CommitsModule`) that runs Git, watcher, health, and repository operations on background worker threads.
@@ -291,7 +293,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - The first standalone build: the shared repository graph and commit table in a bones window, native Git, file-backed settings and state, repository discovery, and credential prompts.
 
-[Unreleased]: https://github.com/an-dr/commits/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/an-dr/commits/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/an-dr/commits/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/an-dr/commits/compare/v1.14.0...v2.0.0
 [1.14.0]: https://github.com/an-dr/commits/compare/v1.13.0...v1.14.0
