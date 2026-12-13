@@ -8,6 +8,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - Replaced the TypeScript WebAssembly extension (`commits.wasm`) with a native Rust bones module (`CommitsModule`) that runs Git, watcher, health, and repository operations on background worker threads.
 - Served `page.html` directly through bones `PanelSource::Html` instead of a local TCP server and splash screen.
+- On Linux, drags across the graph, lists, and window chrome no longer select text, so the window behaves like an app rather than a page. Commit titles, messages, hashes, authors, diffs, and input fields stay selectable.
 
 ### Removed
 
