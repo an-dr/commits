@@ -7,6 +7,10 @@ name: vscode
 #
 # The installed desktop app reads releases/latest for updates, so an
 # extension release is never marked latest.
+#
+# The same .vsix then goes to the Visual Studio Marketplace when the
+# VSCE_PAT secret is set, and to Open VSX when OVSX_PAT is set; a store
+# without its secret is skipped. See docs/ci.md.
 
 on:
   push:
@@ -74,6 +78,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    # Job-level so each publish step's condition can see whether its token
+    # is set; vsce and ovsx read these variables themselves.
+    env:
+      VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
     steps:
       - uses: actions/checkout@v4
 
@@ -105,3 +114,17 @@ jobs:
             --title "Commits for VS Code $version" \
             --notes-file release-notes.md \
             --latest=false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Both stores refuse a version they already have, so a re-run of a
+      # published tag fails here rather than replacing the release.
+      - name: Publish to the Visual Studio Marketplace
+        if: env.VSCE_PAT != ''
+        run: npx --yes @vscode/vsce@4.1.1 publish --packagePath "release/commits-${GITHUB_REF_NAME#vscode-v}.vsix"
+
+      - name: Publish to Open VSX
+        if: env.OVSX_PAT != ''
+        run: npx --yes ovsx@1.5.0 publish "release/commits-${GITHUB_REF_NAME#vscode-v}.vsix"
