@@ -14,6 +14,10 @@
 
 - `commits.commitPanel.autoTabHeight` and `commits.experimental.newGraphVisual`, declared so the extension's settings match the desktop app's catalog
 
+### Fixed
+
+- The packaged extension includes its Activity Bar icon
+
 ### Changed
 
 - Double-clicking a commit opens the files panel on it instead of unfolding the row; the unfolded view and the autoCenterCommitDetailsView setting are gone
