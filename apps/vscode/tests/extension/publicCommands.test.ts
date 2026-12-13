@@ -110,9 +110,7 @@ describe("public commands", () => {
 
     await mock.registered.get("commits.fetch")?.();
 
-    expect(mock.showErrorMessage).toHaveBeenCalledWith(
-      "The fetch command is not available yet in the MIT replacement."
-    );
+    expect(mock.showErrorMessage).toHaveBeenCalledWith("The fetch command is not available yet.");
   });
 });
 

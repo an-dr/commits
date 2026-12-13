@@ -66,7 +66,5 @@ async function openDiffFile(uri: unknown, dataSource: DataSource | null) {
 }
 
 function showUnavailableCommand(name: PublicCommandName) {
-  return showErrorMessage(
-    vscode.l10n.t("The {0} command is not available yet in the MIT replacement.", name)
-  );
+  return showErrorMessage(vscode.l10n.t("The {0} command is not available yet.", name));
 }

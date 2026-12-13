@@ -2,17 +2,9 @@
   <img src="./resources/icon.png" height="128"/>
   <samp>
     <h1>Commits – Git Graph for Visual Studio Code</h1>
-    <h3>An MIT-licensed Git graph with visual history, branch actions, and repository controls.</h3>
+    <h3>A Git graph with visual history, branch actions, and repository controls.</h3>
   </samp>
 </div>
-
-## Provenance
-
-This extension derives exclusively from the MIT-licensed
-[neo-git-graph](https://github.com/asispts/neo-git-graph) codebase. The exact
-upstream revision and copyright notices are recorded in [NOTICE.md](NOTICE.md).
-It is an independent extension and is not affiliated with the original
-Git Graph project.
 
 ## Features
 
@@ -73,8 +65,10 @@ npm test
 
 Open the graph with **Commits: View Git Graph** from the Command Palette or the **Commits** icon in the Activity Bar.
 
+## Credits
+
+Commits is built on [neo-git-graph](https://github.com/asispts/neo-git-graph) by asispts; [NOTICE.md](NOTICE.md) names the exact revision.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
-
-See [NOTICE.md](NOTICE.md) for the source baseline and attribution.
