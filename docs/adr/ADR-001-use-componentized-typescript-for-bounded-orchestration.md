@@ -1,5 +1,7 @@
 # ADR-001: Use componentized TypeScript for bounded orchestration
 
+> Superseded by [ADR-016](ADR-016-replace-wasm-component-with-native-bones-module.md).
+
 ## Problem
 
 The port needs TypeScript product logic inside a bones WebAssembly component,
