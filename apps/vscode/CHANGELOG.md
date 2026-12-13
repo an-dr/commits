@@ -17,6 +17,7 @@
 ### Fixed
 
 - The packaged extension includes its Activity Bar icon
+- A remembered repository whose folder was deleted no longer stops the repository list and the status bar from updating
 
 ### Changed
 

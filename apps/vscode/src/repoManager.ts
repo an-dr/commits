@@ -120,13 +120,18 @@ export function createRepoManager(
         continue;
       }
       scannedRoots.add(root);
-      void submoduleStatus(createGit(root, config.gitPath())).then((found) => {
-        const before = JSON.stringify(submodules.get(root) ?? []);
-        submodules.set(root, found);
-        if (JSON.stringify(found) !== before && repos[root] !== undefined) {
-          publish();
-        }
-      });
+      // createGit throws at once for a folder that no longer exists; a
+      // remembered repository can be deleted, so treat that as no submodules.
+      void Promise.resolve()
+        .then(() => submoduleStatus(createGit(root, config.gitPath())))
+        .catch(() => [])
+        .then((found) => {
+          const before = JSON.stringify(submodules.get(root) ?? []);
+          submodules.set(root, found);
+          if (JSON.stringify(found) !== before && repos[root] !== undefined) {
+            publish();
+          }
+        });
     }
   }
 
