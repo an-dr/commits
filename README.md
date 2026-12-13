@@ -45,7 +45,7 @@ The [documentation index](docs/index.md) links to architecture decisions, config
 
 | Area | Purpose |
 | --- | --- |
-| [Desktop app](apps/commits/README.md) | Native host, WebAssembly adapter, and webview |
+| [Desktop app](apps/commits/README.md) | Native Rust host, bones module, and webview |
 | [Shared packages](packages/README.md) | Core logic and webview shell |
 | [Native crates](crates/README.md) | Reusable operating system capabilities |
 
