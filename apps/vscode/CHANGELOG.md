@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-13
+
+### Fixed
+
+- On Linux with fractional display scaling, the toolbar no longer folds every button and the filter box into the More menu while there is room for them
+
+### Changed
+
+- The extension page shows a screenshot of the graph instead of the icon, and no longer claims dev container support
+
 ## [4.0.0] - 2026-12-13
 
 ### Breaking
@@ -148,7 +158,8 @@ progress in `docs/roadmap/compatibility/transition-plan.md`.
 
 Initial release
 
-[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v4.0.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v4.0.1...HEAD
+[4.0.1]: https://github.com/an-dr/commits/releases/tag/vscode-v4.0.1
 [4.0.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.0.0
 [0.5.0]: https://github.com/asispts/neo-git-graph/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/asispts/neo-git-graph/compare/v0.3.0...v0.4.0
