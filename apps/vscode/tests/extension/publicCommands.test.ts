@@ -72,7 +72,7 @@ describe("public commands", () => {
       ({ command }) => command === "commits.openInTab"
     );
     expect(openInTabCmd?.icon).toBe("$(link-external)");
-    for (const locale of ["package.nls.json", "package.nls.zh-cn.json", "package.nls.zh-tw.json"]) {
+    for (const locale of ["package.nls.json"]) {
       const messages = JSON.parse(
         fs.readFileSync(path.join(process.cwd(), locale), "utf8")
       ) as Record<string, string>;

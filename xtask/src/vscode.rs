@@ -86,12 +86,13 @@ fn package(root: &Path) -> Result<PathBuf> {
     Ok(vsix)
 }
 
-/// Type checks, lints, format checks and unit tests the extension, then
+/// Type checks, lints, format checks, checks the English string bundle and
+/// unit tests the extension, then
 /// checks its settings against the desktop app's catalog.
 pub fn test(root: &Path) -> Result {
     let extension = Extension::read(root)?;
     extension.install()?;
-    for script in ["typecheck", "lint", "format", "test"] {
+    for script in ["typecheck", "lint", "format", "l10n:check", "test"] {
         process::run(
             &format!("Extension {script}"),
             &mut process::npm(&extension.dir, &["run", script]),
