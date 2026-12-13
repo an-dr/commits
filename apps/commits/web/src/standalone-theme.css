@@ -1121,3 +1121,24 @@ body.hasStandaloneTitlebar #view {
 #standaloneSettingsDialog.closing::backdrop {
   animation: standaloneBackdropOut 130ms ease forwards;
 }
+
+/* An app, not a page: chrome, lists, and the graph don't take a text
+   selection on a stray drag. Only text worth copying stays selectable. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea,
+[contenteditable],
+#fullDiffContent,
+.ncdTitle,
+.ncdBody,
+.ncdHash,
+.ncdWho,
+.ncdKv,
+.ncdParents,
+.standaloneAboutBody {
+  -webkit-user-select: text;
+  user-select: text;
+}
