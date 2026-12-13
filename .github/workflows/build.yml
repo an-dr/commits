@@ -6,11 +6,15 @@ name: build
 # runs the Rust tests on real Windows. A v<version> tag also publishes the
 # builds as a GitHub release, where the installed app looks for updates.
 # See docs/ci.md and docs/updating.md.
+#
+# App tags are v<digit>…; the VS Code extension's tags are vscode-v<version>.
+# The trigger only takes app tags, and each tag check below also excludes
+# vscode-v, so an extension tag can never publish an app release.
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ["v[0-9]*"]
   pull_request:
   workflow_dispatch:
 
@@ -44,7 +48,7 @@ jobs:
       # Only a tag names the release; any other run packages against
       # v<version>, which checks the same files without publishing them.
       - name: Build in Docker
-        run: ./scripts/ci-docker.sh ${{ matrix.platform }} "${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}"
+        run: ./scripts/ci-docker.sh ${{ matrix.platform }} "${{ (startsWith(github.ref, 'refs/tags/v') && !startsWith(github.ref, 'refs/tags/vscode-v')) && github.ref_name || '' }}"
 
       # The zip is also the runnable build: unzip it and run commits-app, or
       # its Install menu entry, to try this commit.
@@ -74,7 +78,7 @@ jobs:
   release:
     name: publish release
     needs: [build, windows-tests]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: (startsWith(github.ref, 'refs/tags/v') && !startsWith(github.ref, 'refs/tags/vscode-v'))
     runs-on: ubuntu-latest
     permissions:
       contents: write

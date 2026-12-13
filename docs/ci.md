@@ -58,4 +58,4 @@ jobs:
 | --- | --- | --- |
 | `build` | `ubuntu-latest`, once per platform | `scripts/ci-docker.sh <platform> <tag>` and uploads `release/` |
 | `windows-tests` | `windows-latest` | `cargo test --workspace` against the Linux job's components |
-| `release` | `ubuntu-latest`, `v*` tags only | publishes the three zips and manifests; see [`updating.md`](updating.md#publishing-a-release) |
+| `release` | `ubuntu-latest`, `v[0-9]*` tags only (never `vscode-v*`) | publishes the three zips and manifests; see [`updating.md`](updating.md#publishing-a-release) |
