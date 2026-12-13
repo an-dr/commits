@@ -4,7 +4,7 @@ A standalone desktop Git client for exploring and working with repositories on W
 
 [![Build](https://github.com/an-dr/commits/actions/workflows/build.yml/badge.svg)](https://github.com/an-dr/commits/actions/workflows/build.yml) [![Latest release](https://img.shields.io/github/v/release/an-dr/commits)](https://github.com/an-dr/commits/releases/latest) [![MIT license](https://img.shields.io/github/license/an-dr/commits)](LICENSE) [![Powered by bones](https://img.shields.io/badge/powered%20by-bones-e8e2d4?labelColor=2b2b2b)](https://github.com/an-dr/bones) [![AI Level 3](https://ai-level.dev/badge/standard/3.svg)](https://ai-level.dev/level-3)
 
-![Commits browsing the VS Code repository with branches, a commit graph, and changed files](docs/README/screenshot.jpg)
+![Commits browsing the VS Code repository with branches, a commit graph, and changed files](docs/README/screenshot.png)
 
 ## Why Commits
 

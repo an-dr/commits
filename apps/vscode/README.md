@@ -1,10 +1,11 @@
 <div align="center">
-  <img src="./resources/icon.png" height="128"/>
   <samp>
     <h1>Commits – Git Graph for Visual Studio Code</h1>
     <h3>A Git graph with visual history, branch actions, and repository controls.</h3>
   </samp>
 </div>
+
+![Commits graph in a VS Code editor tab, with branches, the commit graph, and changed files](docs/README/screenshot.png)
 
 ## Features
 
@@ -21,7 +22,6 @@
 - **Sidebar**: A source-control panel behind its own **Commits** icon in the Activity Bar, built from the graph tab's own widgets. Top to bottom: the repository selector with submodules; the checked-out branch with its ahead/behind counts and fetch, pull, and push buttons; the current commit's short hash, title, author, and date; the changes tree with stage, unstage, discard, in a box of its own; and the commit form at the bottom, a title and a description (Ctrl+Enter commits, amend fills in the last message). Branches and the graph stay in the editor tab, which a title-bar button opens, and a badge on the icon counts uncommitted changes
 - **Status bar**: Like VS Code's Git items, the repository (click to switch), the branch or a detached HEAD's commit with the working-tree indicator (click to check out or create a branch)
 - **Multi-repo**: Work with multiple repositories in one workspace
-- **Devcontainer ready**: Works in remote and container environments
 
 ## Desktop app
 
