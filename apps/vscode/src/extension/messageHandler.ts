@@ -121,6 +121,11 @@ export function registerMessageHandlers(
      * every action that talks to a remote.
      */
     credentialGit: (repo: string) => SimpleGit;
+    /**
+     * Called before this view's own repository selection becomes the active
+     * repository, so the caller does not echo it back to the view.
+     */
+    onViewSelectedRepo?: (repo: string) => void;
     /** Test seam for the non-interactive Git operation runner. */
     runInProgressOperation?: (
       repo: string,
@@ -317,11 +322,13 @@ export function registerMessageHandlers(
   // --- Infrastructure handlers ---
 
   bridge.onMessage("selectRepo", (msg) => {
+    logger.debug(`selectRepo from a view: ${msg.repo} (this view had ${currentRepo})`);
     if (msg.repo === currentRepo) {
       return;
     }
     currentRepo = msg.repo;
     gitClient.setRepo(msg.repo);
+    deps.onViewSelectedRepo?.(msg.repo);
     gitStatusMonitor.selectRepo(msg.repo);
     repoFileWatcher.start(msg.repo);
   });

@@ -5,6 +5,7 @@ import type { GitChangeCounts } from "@an-dr/commits-core-protocol/models";
 
 import { DataSource } from "@/dataSource";
 import { ExtensionState } from "@/extensionState";
+import { logger } from "@/host/logger";
 import { vscodeWatcherPort } from "@/host/vscodeHostPorts";
 import { RepoFileWatcher } from "@/repoFileWatcher";
 import { RepoManager } from "@/repoManager";
@@ -50,7 +51,10 @@ export class GitStatusMonitor {
       new RepoFileWatcher(vscodeWatcherPort, onChange)
   ) {
     this.selectedRepo = extensionState.getLastActiveRepo();
-    this.watcher = createWatcher(() => void this.refresh());
+    this.watcher = createWatcher(() => {
+      logger.debug(`Status refresh: files changed in ${this.activeRepo}`);
+      void this.refresh();
+    });
     this.reposSubscription = repoManager.onDidChangeRepos(() => this.syncActiveRepo());
     this.editorSubscription = workspace.onDidChangeActiveRepoHint(() => this.syncActiveRepo());
     this.syncActiveRepo();
@@ -123,6 +127,9 @@ export class GitStatusMonitor {
       return;
     }
 
+    logger.debug(
+      `Active repository: ${this.activeRepo} -> ${next} (selected ${this.selectedRepo}, hint ${this.workspace.getActiveRepoHint()})`
+    );
     this.activeRepo = next;
     this.branchName = null;
     this.headHash = null;

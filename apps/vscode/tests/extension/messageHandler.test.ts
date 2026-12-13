@@ -26,7 +26,9 @@ function createHarness() {
     },
     post
   };
-  const gitStatusMonitor = { selectRepo: vi.fn() };
+  const order: string[] = [];
+  const gitStatusMonitor = { selectRepo: vi.fn(() => order.push("monitor")) };
+  const onViewSelectedRepo = vi.fn(() => order.push("view"));
   const raw = vi.fn(async () => "");
   const show = vi.fn(async () => "");
   const gitClient = { setRepo: vi.fn(), getInstance: () => ({ raw, show }) };
@@ -51,10 +53,13 @@ function createHarness() {
     repoFileWatcher: repoFileWatcher as never,
     runRemoteOperation,
     credentialGit: () => gitClient.getInstance() as never,
-    runInProgressOperation
+    runInProgressOperation,
+    onViewSelectedRepo
   });
   return {
     getRepoInProgress,
+    onViewSelectedRepo,
+    order,
     gitStatusMonitor,
     handlers,
     post,
@@ -148,6 +153,17 @@ describe("registerMessageHandlers utility actions", () => {
     });
 
     expect(gitStatusMonitor.selectRepo).toHaveBeenCalledWith("C:/repo");
+  });
+
+  it("tells its view's owner about a selection before the status monitor", async () => {
+    // The owner records the view's own choice first, so the status change the
+    // monitor then publishes is not echoed back to the view that made it.
+    const { handlers, onViewSelectedRepo, order } = createHarness();
+
+    await handlers.get("selectRepo")!({ command: "selectRepo", repo: "C:/repo" });
+
+    expect(onViewSelectedRepo).toHaveBeenCalledWith("C:/repo");
+    expect(order).toEqual(["view", "monitor"]);
   });
   it.each(["fetch", "pull", "push"])("runs the %s toolbar operation", async (operation) => {
     const { handlers, runRemoteOperation } = createHarness();
