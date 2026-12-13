@@ -104,7 +104,7 @@ npm run build:wasm
 cargo xtask test
 ```
 
-`cargo xtask test` runs `cargo test --workspace`; arguments such as `-p commits-app` replace `--workspace` and go to `cargo test`. On Windows it first loads the Visual Studio C++ environment, which native dependencies need to compile outside a Developer shell.
+`cargo xtask test` runs `cargo test --workspace`; arguments such as `-p commits-app` replace `--workspace` and go to `cargo test`. `cargo xtask test --part vscode` runs the VS Code extension's checks and tests instead, and `cargo xtask dist --part vscode` packages it into `dist/vscode`. On Windows it first loads the Visual Studio C++ environment, which native dependencies need to compile outside a Developer shell.
 
 For a full local build and verification, run `npm run verify`. On Linux, `scripts/ci-docker.sh linux-x64` is the supported way to run the full build and checks with CI's dependencies. A documentation-only change needs its links, commands, and claims checked against the files they describe; a full native build is not needed for prose alone.
 

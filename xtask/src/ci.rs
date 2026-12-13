@@ -44,6 +44,7 @@ pub fn run(args: &[String]) -> Result {
             process::run(script, &mut process::npm(&app.root, &["run", script]))?;
         }
         crate::test(&[])?;
+        crate::vscode::test(&app.root)?;
     }
     let mut package_args = vec!["--platform".into(), platform.into()];
     if let Some(tag) = tag {

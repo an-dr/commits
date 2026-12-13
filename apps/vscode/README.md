@@ -53,6 +53,16 @@ Settings shared with the Commits desktop app are named `commits.<name>`, and set
 
 ## Installation
 
+Each `vscode-v<version>` release of [an-dr/commits](https://github.com/an-dr/commits/releases) carries the extension as `commits-<version>.vsix`; install it with **Extensions: Install from VSIX...** or `code --install-extension commits-<version>.vsix`.
+
+To build and install it from a checkout, run from the repository root:
+
+```sh
+cargo xtask install-vscode
+```
+
+## Development
+
 The view, its protocol, and the Git backend come from the shared packages in this repository's [`packages/`](../../packages) folder, which the desktop app uses too. The extension takes them by path, so building it needs no other checkout:
 
 ```sh
