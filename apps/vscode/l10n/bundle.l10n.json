@@ -42,7 +42,7 @@
   "Commits version {0}": "Commits version {0}",
   "Unable to open file: the command requires a Commits diff editor.": "Unable to open file: the command requires a Commits diff editor.",
   "Unable to open file: {0}": "Unable to open file: {0}",
-  "The {0} command is not available yet in the MIT replacement.": "The {0} command is not available yet in the MIT replacement.",
+  "The {0} command is not available yet.": "The {0} command is not available yet.",
   "Added in {0}": "Added in {0}",
   "Deleted in {0}": "Deleted in {0}",
   "No repository is selected.": "No repository is selected.",

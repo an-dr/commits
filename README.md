@@ -1,6 +1,6 @@
 # Commits
 
-A standalone desktop Git client for exploring and working with repositories on Windows and Linux. Commits brings the Git Graph interface to a native app powered by [bones](vendor/bones/README.md).
+A standalone desktop Git client for exploring and working with repositories on Windows and Linux. Commits is a native app powered by [bones](vendor/bones/README.md).
 
 [![Build](https://github.com/an-dr/commits/actions/workflows/build.yml/badge.svg)](https://github.com/an-dr/commits/actions/workflows/build.yml) [![Latest release](https://img.shields.io/github/v/release/an-dr/commits)](https://github.com/an-dr/commits/releases/latest) [![MIT license](https://img.shields.io/github/license/an-dr/commits)](LICENSE) [![Powered by bones](https://img.shields.io/badge/powered%20by-bones-e8e2d4?labelColor=2b2b2b)](https://github.com/an-dr/bones) [![AI Level 3](https://ai-level.dev/badge/standard/3.svg)](https://ai-level.dev/level-3)
 
@@ -53,8 +53,12 @@ The [documentation index](docs/index.md) links to architecture decisions, config
 
 Bug reports, documentation improvements, tests, and code are welcome. Start with the [contribution guide](CONTRIBUTING.md), which covers setup, useful areas of the codebase, checks, and pull requests. You can browse [open issues](https://github.com/an-dr/commits/issues) or open an issue to discuss an idea before taking on a larger change.
 
+## Credits
+
+Commits is built on [neo-git-graph](https://github.com/asispts/neo-git-graph) by asispts.
+
 ## License and status
 
-Commits is released under the [MIT license](LICENSE). Its graph view and Git backend derive from [neo-git-graph](https://github.com/asispts/neo-git-graph), the MIT-licensed fork of Git Graph. See [third-party notices](THIRD_PARTY_NOTICES.md) for the exact upstream revision and dependency terms.
+Commits is released under the [MIT license](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for the exact upstream revision and dependency terms.
 
 The project is under active development. Releases currently target Windows x64, Windows ARM64, and Linux x64; [CI](docs/ci.md) builds all three and runs tests on Linux x64 and Windows x64.
