@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-13
+
 ### Breaking
 
 - English only: the Simplified and Traditional Chinese translations are removed
@@ -146,7 +148,8 @@ progress in `docs/roadmap/compatibility/transition-plan.md`.
 
 Initial release
 
-[Unreleased]: https://github.com/asispts/neo-git-graph/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v4.0.0...HEAD
+[4.0.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.0.0
 [0.5.0]: https://github.com/asispts/neo-git-graph/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/asispts/neo-git-graph/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/asispts/neo-git-graph/compare/v0.2.0...v0.3.0
