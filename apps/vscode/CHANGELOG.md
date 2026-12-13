@@ -4,6 +4,7 @@
 
 ### Breaking
 
+- English only: the Simplified and Traditional Chinese translations are removed
 - The extension is published as `an-dr.commits`, named Commits – Git Graph, and replaces `an-dr.an-dr-com-mit-s`; settings, commands, and views are not carried over
 - Settings shared with the Commits desktop app are named `commits.<name>`, and settings only the extension reads `commits-vsc.<name>`, so a settings entry copies between the two unchanged; the `an-dr-com-mit-s.<name>` and `an-dr-commits.<name>` settings are no longer read
 - Commands and views are named `commits.<name>` instead of `an-dr-com-mit-s.<name>`
