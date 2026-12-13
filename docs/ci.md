@@ -66,7 +66,14 @@ jobs:
 | Job | Runs on | Does |
 | --- | --- | --- |
 | `build` | `ubuntu-latest` | `cargo xtask test --part vscode`, the extension's integration tests in VS Code under `xvfb-run`, then `cargo xtask dist --part vscode`, and uploads the `.vsix` |
-| `release` | `ubuntu-latest`, `vscode-v*` tags only | checks that the tag matches `apps/vscode/package.json`, takes the notes from `apps/vscode/CHANGELOG.md`, and publishes the `.vsix` as a GitHub release that is not marked latest |
+| `release` | `ubuntu-latest`, `vscode-v*` tags only | checks that the tag matches `apps/vscode/package.json`, takes the notes from `apps/vscode/CHANGELOG.md`, publishes the `.vsix` as a GitHub release that is not marked latest, then to each store whose token is set |
 
-The two tag series never cross: `build.yml` takes only `v[0-9]*` tags and `vscode.yml` only `vscode-v*`. An extension release is never marked latest because installed copies of the desktop app look for updates in `releases/latest`. Publishing to the Visual Studio Marketplace is not automated.
+The two tag series never cross: `build.yml` takes only `v[0-9]*` tags and `vscode.yml` only `vscode-v*`. An extension release is never marked latest because installed copies of the desktop app look for updates in `releases/latest`. The same job publishes the `.vsix` to the stores whose token is set as a repository secret, and skips the others:
+
+| Secret | Store | Token |
+| --- | --- | --- |
+| `VSCE_PAT` | [Visual Studio Marketplace](https://marketplace.visualstudio.com/manage), publisher `an-dr` | Azure DevOps personal access token, organization "All accessible organizations", scope Marketplace → Manage |
+| `OVSX_PAT` | [Open VSX](https://open-vsx.org), namespace `an-dr` | Open VSX access token |
+
+Both stores refuse a version they already have, so every release needs a new version in `apps/vscode/package.json`, and re-running a published tag fails at the publish step.
 
