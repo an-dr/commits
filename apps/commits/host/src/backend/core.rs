@@ -1255,35 +1255,7 @@ impl CommitsCore {
                 self.scan_submodules(root);
             }
         }
-        let mut repos_obj = serde_json::Map::new();
-        for path in &all {
-            let norm = normalize_key(path);
-            let mut depth = 0usize;
-            let mut submodule_state: Option<&str> = None;
-            for other in &all {
-                let other_norm = normalize_key(other);
-                if other_norm != norm && norm.starts_with(&format!("{other_norm}/")) {
-                    depth += 1;
-                    if let Some(entries) = self.submodules.get(other) {
-                        let rel = &norm[other_norm.len() + 1..];
-                        if let Some(found) = entries
-                            .iter()
-                            .find(|e| normalize_key(&e.path) == rel)
-                        {
-                            submodule_state = Some(found.state);
-                        }
-                    }
-                }
-            }
-            let mut state = json!({
-                "columnWidths": null,
-                "depth": depth,
-            });
-            if let Some(sub) = submodule_state {
-                state["submodule"] = json!(sub);
-            }
-            repos_obj.insert(path.clone(), state);
-        }
+        let repos_obj = repository_rows(&all, &self.submodules);
         self.send_page(json!({
             "command": "loadRepos",
             "repos": Value::Object(repos_obj),
@@ -1665,9 +1637,100 @@ impl CommitsCore {
     fn queue_install(&mut self, action: InstallAction, kind: PendingInstallKind) {
         let request_id = self.next_bus_id();
         self.pending_install.insert(request_id, kind);
-        self.outbound_bus.push(BusCommand::Install {
-            request_id,
-            action,
-        });
+        self.outbound_bus
+            .push(BusCommand::Install { request_id, action });
+    }
+}
+
+/// The rows of the repository dropdown: every repository the user opened, at
+/// the left margin, plus every submodule a scan found, nested under its root.
+///
+/// Only submodules indent. A repository that merely sits inside another one
+/// -- a clone someone put there -- is its own project and stays at the left
+/// margin. Roots are walked outermost first and a row is placed once, because
+/// `--recursive` from the outermost root already knows every level, while a
+/// nested repository's own scan would restart its submodules at depth 1.
+/// A submodule that is also an opened repository keeps the opened path as its
+/// key, so it is listed once.
+fn repository_rows(
+    all: &[String],
+    submodules: &HashMap<String, Vec<SubmoduleView>>,
+) -> serde_json::Map<String, Value> {
+    let mut rows = serde_json::Map::new();
+    let mut key_for: HashMap<String, String> = HashMap::new();
+    for path in all {
+        rows.insert(path.clone(), json!({ "columnWidths": null, "depth": 0 }));
+        key_for.insert(normalize_key(path), path.clone());
+    }
+    let mut roots: Vec<&String> = submodules
+        .keys()
+        .filter(|root| key_for.contains_key(&normalize_key(root)))
+        .collect();
+    roots.sort_by_key(|root| root.len());
+    let mut placed: HashSet<String> = HashSet::new();
+    for root in roots {
+        if placed.contains(&normalize_key(root)) {
+            continue;
+        }
+        let entries = &submodules[root];
+        for entry in entries {
+            let joined = format!("{}/{}", root.trim_end_matches(['/', '\\']), entry.path);
+            let norm = normalize_key(&joined);
+            if !placed.insert(norm.clone()) {
+                continue;
+            }
+            let nesting = entries
+                .iter()
+                .filter(|other| {
+                    other.path != entry.path && entry.path.starts_with(&format!("{}/", other.path))
+                })
+                .count();
+            let key = key_for.get(&norm).cloned().unwrap_or(joined);
+            rows.insert(
+                key,
+                json!({ "columnWidths": null, "depth": nesting + 1, "submodule": entry.state }),
+            );
+        }
+    }
+    rows
+}
+
+#[cfg(test)]
+mod repository_rows_tests {
+    use super::*;
+
+    fn sub(path: &str) -> SubmoduleView {
+        SubmoduleView {
+            path: path.to_string(),
+            state: "current",
+        }
+    }
+
+    #[test]
+    fn lists_scanned_submodules_nested_under_their_root() {
+        let all = vec!["/r".to_string()];
+        let scans = HashMap::from([(
+            "/r".to_string(),
+            vec![sub("a"), sub("a/vendor/b"), sub("c")],
+        )]);
+        let rows = repository_rows(&all, &scans);
+        assert_eq!(rows["/r"]["depth"], 0);
+        assert_eq!(rows["/r/a"]["depth"], 1);
+        assert_eq!(rows["/r/a/vendor/b"]["depth"], 2);
+        assert_eq!(rows["/r/c"]["submodule"], "current");
+    }
+
+    #[test]
+    fn keeps_an_opened_submodule_once_and_a_plain_nested_clone_at_the_margin() {
+        let all = vec!["/r".to_string(), "/r/a".to_string(), "/r/clone".to_string()];
+        let scans = HashMap::from([
+            ("/r".to_string(), vec![sub("a"), sub("a/b")]),
+            ("/r/a".to_string(), vec![sub("b")]),
+        ]);
+        let rows = repository_rows(&all, &scans);
+        assert_eq!(rows.len(), 4);
+        assert_eq!(rows["/r/a"]["depth"], 1);
+        assert_eq!(rows["/r/a/b"]["depth"], 2);
+        assert_eq!(rows["/r/clone"]["depth"], 0);
     }
 }
