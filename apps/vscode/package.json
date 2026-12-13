@@ -31,13 +31,6 @@
     "url": "https://github.com/an-dr/an-dr-vscode-extensions.git"
   },
   "publisher": "an-dr",
-  "workspaces": [
-    "vendor/commits/packages/core-protocol",
-    "vendor/commits/packages/core-backend",
-    "vendor/commits/packages/core-ui-widgets",
-    "vendor/commits/packages/core-ui-graph-view",
-    "vendor/commits/packages/webview-shell"
-  ],
   "main": "./out/extension.js",
   "scripts": {
     "typecheck": "tsc -p ./src --noEmit && tsc -p ./src/webview --noEmit && tsc -p tests/tsconfig.json --noEmit && tsc -p tests-ext/tsconfig.json --noEmit",
@@ -58,11 +51,12 @@
     "l10n:check": "npm run l10n:export && git diff --exit-code ./l10n/bundle.l10n.json && node scripts/check-l10n.js"
   },
   "dependencies": {
-    "@an-dr/commits-core-backend": "*",
-    "@an-dr/commits-core-protocol": "*",
-    "@an-dr/commits-core-ui-graph-view": "*",
-    "@an-dr/commits-core-ui-widgets": "*",
-    "@an-dr/commits-webview-shell": "*",
+    "@an-dr/commits-core-backend": "file:../../packages/core-backend",
+    "@an-dr/commits-core-protocol": "file:../../packages/core-protocol",
+    "@an-dr/commits-core-ui-graph-view": "file:../../packages/core-ui-graph-view",
+    "@an-dr/commits-core-ui-widgets": "file:../../packages/core-ui-widgets",
+    "@an-dr/commits-webview-shell": "file:../../packages/webview-shell",
+    "highlight.js": "^11.12.0",
     "simple-git": "^3.36.0"
   },
   "devDependencies": {

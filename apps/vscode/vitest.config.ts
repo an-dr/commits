@@ -5,27 +5,34 @@ import { defineConfig } from "vitest/config";
 const alias = [
   {
     find: /^@an-dr\/commits-core-protocol\//,
-    replacement: path.resolve(__dirname, "vendor/commits/packages/core-protocol/src") + "/"
+    replacement: path.resolve(__dirname, "../../packages/core-protocol/src") + "/"
   },
   {
     find: /^@an-dr\/commits-core-backend\//,
-    replacement: path.resolve(__dirname, "vendor/commits/packages/core-backend/src") + "/"
+    replacement: path.resolve(__dirname, "../../packages/core-backend/src") + "/"
   },
   {
     find: /^@an-dr\/commits-core-ui-widgets\//,
-    replacement: path.resolve(__dirname, "vendor/commits/packages/core-ui-widgets/src") + "/"
+    replacement: path.resolve(__dirname, "../../packages/core-ui-widgets/src") + "/"
   },
   {
     find: /^@an-dr\/commits-core-ui-graph-view\//,
-    replacement: path.resolve(__dirname, "vendor/commits/packages/core-ui-graph-view/src") + "/"
+    replacement: path.resolve(__dirname, "../../packages/core-ui-graph-view/src") + "/"
   },
   {
     find: /^@an-dr\/commits-webview-shell\/assets\//,
-    replacement: path.resolve(__dirname, "vendor/commits/packages/webview-shell/assets") + "/"
+    replacement: path.resolve(__dirname, "../../packages/webview-shell/assets") + "/"
   },
   {
     find: /^@an-dr\/commits-webview-shell\//,
-    replacement: path.resolve(__dirname, "vendor/commits/packages/webview-shell/src") + "/"
+    replacement: path.resolve(__dirname, "../../packages/webview-shell/src") + "/"
+  },
+  // The shared packages sit outside this folder, so their own imports would not
+  // find this extension's node_modules on their own.
+  { find: /^simple-git$/, replacement: path.resolve(__dirname, "node_modules/simple-git") },
+  {
+    find: /^highlight\.js\//,
+    replacement: path.resolve(__dirname, "node_modules/highlight.js") + "/"
   },
   { find: /^@\//, replacement: path.resolve(__dirname, "src") + "/" },
   { find: /^@tests\//, replacement: path.resolve(__dirname, "tests") + "/" }
