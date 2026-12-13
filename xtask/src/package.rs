@@ -71,12 +71,7 @@ fn validate_payload(source: &Path, platform: &str) -> Result {
     } else {
         ""
     };
-    for file in [
-        "page.html",
-        "LICENSE",
-        "THIRD_PARTY_NOTICES.md",
-        "components/commits.wasm",
-    ] {
+    for file in ["page.html", "LICENSE", "THIRD_PARTY_NOTICES.md"] {
         if !source.join(file).is_file() {
             return Err(format!("missing {file}; run cargo xtask dist first").into());
         }
@@ -202,13 +197,11 @@ mod tests {
     fn archive_has_payload_at_root_and_omits_runtime_data() {
         let temp = tempfile::tempdir().unwrap();
         let source = temp.path().join("1.2.3");
-        fs::create_dir_all(source.join("components")).unwrap();
         fs::create_dir_all(source.join("profile.WebView2")).unwrap();
         fs::create_dir_all(source.join("state")).unwrap();
         for name in [
             "commits-app",
             "page.html",
-            "components/commits.wasm",
             "debug.LOG",
             "state/save",
             "profile.WebView2/file",
@@ -218,8 +211,7 @@ mod tests {
         let output = temp.path().join("app.zip");
         write_zip(&source, &output, "linux-x64").unwrap();
         let mut archive = zip::ZipArchive::new(File::open(output).unwrap()).unwrap();
-        assert_eq!(archive.len(), 3);
-        assert!(archive.by_name("components/commits.wasm").is_ok());
+        assert_eq!(archive.len(), 2);
         assert_eq!(
             archive.by_name("commits-app").unwrap().unix_mode().unwrap() & 0o777,
             0o755

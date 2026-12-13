@@ -7,14 +7,14 @@ use crate::{native, parse_options, process, App, Result};
 pub fn run(args: &[String]) -> Result {
     let options = parse_options(args, &["--part", "--target"])?;
     let part = options.get("--part").copied().unwrap_or("all");
-    if !["all", "web", "wasm", "host"].contains(&part) {
+    if !["all", "web", "host"].contains(&part) {
         return Err(format!("unknown build part: {part}").into());
     }
     let target = options.get("--target").copied();
     let windows = target.map_or(cfg!(windows), |triple| triple.contains("-windows-"));
     let app = App::read()?;
     let version_dir = app.root.join("dist/app").join(&app.version);
-    fs::create_dir_all(version_dir.join("components"))?;
+    fs::create_dir_all(&version_dir)?;
     for notice in ["LICENSE", "THIRD_PARTY_NOTICES.md"] {
         copy(&app.root.join(notice), &version_dir.join(notice))?;
     }
@@ -26,27 +26,6 @@ pub fn run(args: &[String]) -> Result {
         copy(
             &app.root.join("dist/ui/page.html"),
             &version_dir.join("page.html"),
-        )?;
-    }
-    if part == "all" || part == "wasm" {
-        // A pristine Windows ARM64 checkout compiles Wizer during this npm step.
-        if cfg!(all(windows, target_arch = "aarch64"))
-            && !app.root.join(".tools/wizer/bin/wizer.exe").is_file()
-        {
-            native::configure()?;
-        }
-        process::run(
-            "Build components",
-            &mut process::npm(&app.root, &["run", "build:wasm"]),
-        )?;
-        // The host loads every component in this folder, so one left by an
-        // earlier build would still start alongside the fresh one.
-        let components = version_dir.join("components");
-        fs::remove_dir_all(&components)?;
-        fs::create_dir_all(&components)?;
-        copy(
-            &app.root.join("dist/extensions/commits.wasm"),
-            &components.join("commits.wasm"),
         )?;
     }
     if part == "all" || part == "host" {

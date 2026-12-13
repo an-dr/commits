@@ -56,17 +56,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # windows-tests loads these; building them on Windows would repeat the
-      # whole wasm toolchain outside Docker.
-      - name: Upload the wasm components
-        if: matrix.platform == 'linux-x64'
-        uses: actions/upload-artifact@v4
-        with:
-          name: components-${{ github.sha }}
-          path: dist/extensions/*.wasm
-          if-no-files-found: error
-          retention-days: 1
-
   # A cross-compiled binary cannot run in a Linux container, so this is where
   # Windows-only code is actually executed (docs/ci.md).
   windows-tests:
@@ -79,11 +68,6 @@ jobs:
           submodules: recursive
 
       - uses: dtolnay/rust-toolchain@stable
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: components-${{ github.sha }}
-          path: dist/extensions
 
       - run: cargo test --workspace
 

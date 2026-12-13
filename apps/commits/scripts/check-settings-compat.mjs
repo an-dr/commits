@@ -18,7 +18,7 @@ if (typeof declared !== "object" || declared === null) {
 const settingName = (key) => key.replace(/^(an-dr-com-mit-s|commits|commits-vsc)\./, "");
 const properties = Object.fromEntries(Object.entries(declared).map(([key, value]) => [settingName(key), value]));
 
-const entry = path.resolve("apps/commits/bones-adapter/src/read/settings.ts");
+const entry = path.resolve("apps/commits/web/src/settings-schema.ts");
 const bundle = await build({ entryPoints: [entry], bundle: true, format: "esm", platform: "node", write: false });
 const source = bundle.outputFiles[0]?.text;
 if (!source) throw new Error("could not bundle the standalone settings catalog");

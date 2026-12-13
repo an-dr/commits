@@ -4,7 +4,6 @@ mod dist;
 mod native;
 mod package;
 mod process;
-mod wire_types;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -28,7 +27,6 @@ fn run() -> Result {
         Some("ci") => ci::run(&args[1..]),
         Some("package-release") => package::run(&args[1..]),
         Some("test") => test(&args[1..]),
-        Some("wire-types") => wire_types::run(&args[1..]),
         Some("doctor") if args.len() == 1 => {
             process::run(
                 "Rust toolchain",
@@ -37,7 +35,7 @@ fn run() -> Result {
             native::doctor()
         }
         _ => Err(
-            "usage: cargo xtask doctor | test [cargo test args, default --workspace] | dist [--part web|wasm|host|all] [--target <triple>] | package-release --platform <platform> [--tag <tag>] [--repository <owner/name>] | ci --platform <platform> [--tag <tag>] | wire-types"
+            "usage: cargo xtask doctor | test [cargo test args, default --workspace] | dist [--part web|host|all] [--target <triple>] | package-release --platform <platform> [--tag <tag>] [--repository <owner/name>] | ci --platform <platform> [--tag <tag>]"
                 .into(),
         ),
     }
