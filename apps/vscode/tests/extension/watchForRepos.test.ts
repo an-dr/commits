@@ -31,7 +31,7 @@ const mock = vi.hoisted(() => {
       },
       getConfiguration: (section: string) => ({
         get: (key: string, def: unknown) => {
-          if (section === "an-dr-com-mit-s" && key === "maxDepthOfRepoSearch") {
+          if (section === "commits-vsc" && key === "maxDepthOfRepoSearch") {
             return maxDepthVal;
           }
           if (section === "git" && key === "path") {
@@ -185,7 +185,7 @@ describe("watchForRepos", () => {
       mock.setMaxDepth(0); // same as the tracker's current value → maxDepthIncreased() = false
       watcher = watchForRepos(ctx, onReposFound, mockStatusBarItem);
 
-      mock.fireConfigChange("an-dr-com-mit-s.maxDepthOfRepoSearch");
+      mock.fireConfigChange("commits-vsc.maxDepthOfRepoSearch");
 
       expect(onReposFound).not.toHaveBeenCalled();
     });
@@ -195,7 +195,7 @@ describe("watchForRepos", () => {
       watcher = watchForRepos(ctx, onReposFound, mockStatusBarItem); // tracker initializes at 0
       mock.setMaxDepth(5); // increase after tracker is created
 
-      mock.fireConfigChange("an-dr-com-mit-s.maxDepthOfRepoSearch");
+      mock.fireConfigChange("commits-vsc.maxDepthOfRepoSearch");
 
       await vi.waitFor(() => expect(onReposFound).toHaveBeenCalledOnce());
     });
@@ -204,7 +204,7 @@ describe("watchForRepos", () => {
       mock.setFolders([repoDir]);
       watcher = watchForRepos(ctx, onReposFound, mockStatusBarItem);
 
-      mock.fireConfigChange("an-dr-com-mit-s.graphStyle");
+      mock.fireConfigChange("commits.graphStyle");
 
       expect(onReposFound).not.toHaveBeenCalled();
     });
@@ -227,10 +227,10 @@ describe("watchForRepos", () => {
   });
 
   describe("error commands (shown before any repo is found)", () => {
-    it("an-dr-com-mit-s.view shows a modal error", async () => {
+    it("commits.view shows a modal error", async () => {
       watcher = watchForRepos(ctx, onReposFound, mockStatusBarItem);
 
-      await mock.invokeCommand("an-dr-com-mit-s.view");
+      await mock.invokeCommand("commits.view");
 
       expect(mock.showErrorMessage).toHaveBeenCalledOnce();
       expect(mock.showErrorMessage).toHaveBeenCalledWith(
@@ -239,10 +239,10 @@ describe("watchForRepos", () => {
       );
     });
 
-    it("an-dr-com-mit-s.clearAvatarCache shows a modal error", async () => {
+    it("commits.clearAvatarCache shows a modal error", async () => {
       watcher = watchForRepos(ctx, onReposFound, mockStatusBarItem);
 
-      await mock.invokeCommand("an-dr-com-mit-s.clearAvatarCache");
+      await mock.invokeCommand("commits.clearAvatarCache");
 
       expect(mock.showErrorMessage).toHaveBeenCalledOnce();
       expect(mock.showErrorMessage).toHaveBeenCalledWith(

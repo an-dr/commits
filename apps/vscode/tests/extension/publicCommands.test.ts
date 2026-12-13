@@ -62,16 +62,14 @@ describe("public commands", () => {
     const manifestIds = manifest.contributes.commands.map(({ command }) => command).toSorted();
     const runtimeIds = [...mock.registered.keys()].toSorted();
     expect(runtimeIds).toEqual(manifestIds);
-    expect(runtimeIds).toEqual(
-      PUBLIC_COMMAND_NAMES.map((name) => `an-dr-com-mit-s.${name}`).toSorted()
-    );
-    expect(runtimeIds.every((id) => !id.startsWith("an-dr-commits."))).toBe(true);
+    expect(runtimeIds).toEqual(PUBLIC_COMMAND_NAMES.map((name) => `commits.${name}`).toSorted());
+    expect(runtimeIds.every((id) => !id.startsWith("an-dr-com-mit-s."))).toBe(true);
     const sidebarOpenAction = manifest.contributes.menus["view/title"].find(
-      (entry) => entry.when === "view == an-dr-com-mit-s.sidebar"
+      (entry) => entry.when === "view == commits.sidebar"
     );
-    expect(sidebarOpenAction?.command).toBe("an-dr-com-mit-s.openInTab");
+    expect(sidebarOpenAction?.command).toBe("commits.openInTab");
     const openInTabCmd = manifest.contributes.commands.find(
-      ({ command }) => command === "an-dr-com-mit-s.openInTab"
+      ({ command }) => command === "commits.openInTab"
     );
     expect(openInTabCmd?.icon).toBe("$(link-external)");
     for (const locale of ["package.nls.json", "package.nls.zh-cn.json", "package.nls.zh-tw.json"]) {
@@ -87,9 +85,9 @@ describe("public commands", () => {
   it("reports the running replacement version", async () => {
     registerPublicCommands(createContext("1.2.3"), {});
 
-    await mock.registered.get("an-dr-com-mit-s.version")?.();
+    await mock.registered.get("commits.version")?.();
 
-    expect(mock.showInformationMessage).toHaveBeenCalledWith("an-dr: Commits version 1.2.3", {
+    expect(mock.showInformationMessage).toHaveBeenCalledWith("Commits version 1.2.3", {
       modal: true
     });
   });
@@ -98,8 +96,8 @@ describe("public commands", () => {
     const dataSource = {} as never;
     registerPublicCommands(createContext(), {}, dataSource);
 
-    await mock.registered.get("an-dr-com-mit-s.openFile")?.({
-      scheme: "an-dr-com-mit-s",
+    await mock.registered.get("commits.openFile")?.({
+      scheme: "commits",
       path: "src/file.ts",
       query: "commit=abc123&repo=C%3A%2Frepo"
     });
@@ -110,7 +108,7 @@ describe("public commands", () => {
   it("returns a localized capability error for future command handlers", async () => {
     registerPublicCommands(createContext(), {});
 
-    await mock.registered.get("an-dr-com-mit-s.fetch")?.();
+    await mock.registered.get("commits.fetch")?.();
 
     expect(mock.showErrorMessage).toHaveBeenCalledWith(
       "The fetch command is not available yet in the MIT replacement."

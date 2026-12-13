@@ -73,7 +73,10 @@ describe("StatusBarItem", () => {
     const { bar, repo, branch } = makeBar();
     bar.setNumRepos(1);
     bar.setRepoStatus(
-      status({ branchName: "feature/status", counts: { modified: 2, deleted: 1 } })
+      status({
+        branchName: "feature/status",
+        counts: { modified: 2, deleted: 1 }
+      })
     );
 
     expect(repo.text).toBe("$(repo) project");
@@ -130,7 +133,7 @@ describe("StatusBarItem", () => {
     const { bar, repo, branch } = makeBar();
     bar.setNumRepos(0);
 
-    expect(branch.text).toBe("$(eye) an-dr: Commits");
+    expect(branch.text).toBe("$(eye) Commits");
     expect(repo.hide).toHaveBeenCalled();
   });
 });

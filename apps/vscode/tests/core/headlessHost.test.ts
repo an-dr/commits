@@ -23,7 +23,12 @@ beforeAll(() => {
 
 afterAll(() => {
   try {
-    fs.rmSync(repo, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    fs.rmSync(repo, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 50
+    });
   } catch {
     /* the OS reclaims the temp directory */
   }
@@ -68,18 +73,21 @@ describe("the core under a non-VS Code host", () => {
     });
     expect(diff.newContent).toBe("one\ntwo\n");
 
-    const comparison = await commitComparison(simpleGit(repo), { fromHash: head, toHash: head });
+    const comparison = await commitComparison(simpleGit(repo), {
+      fromHash: head,
+      toHash: head
+    });
     expect(comparison.error).toBeNull();
   });
 
   it("serves settings, storage and the active repository through the port", () => {
     const host = createMemoryHost({
-      settings: { "an-dr-com-mit-s.initialLoadCommits": 42 },
+      settings: { "commits.initialLoadCommits": 42 },
       activeRepoHint: repo
     });
 
-    expect(host.port.config.get("an-dr-com-mit-s", "initialLoadCommits", 300)).toBe(42);
-    expect(host.port.config.get("an-dr-com-mit-s", "missing", "fallback")).toBe("fallback");
+    expect(host.port.config.get("commits", "initialLoadCommits", 300)).toBe(42);
+    expect(host.port.config.get("commits", "missing", "fallback")).toBe("fallback");
     expect(host.port.workspace.getActiveRepoHint()).toBe(repo);
 
     void host.port.storage.workspace.update("k", { a: 1 });
@@ -89,12 +97,10 @@ describe("the core under a non-VS Code host", () => {
   it("reports configuration changes to whoever is listening", () => {
     const host = createMemoryHost();
     const seen: boolean[] = [];
-    host.port.config.onDidChange((event) =>
-      seen.push(event.affects("an-dr-com-mit-s", "uiDensity"))
-    );
+    host.port.config.onDidChange((event) => seen.push(event.affects("commits", "uiDensity")));
 
-    host.setSetting("an-dr-com-mit-s.uiDensity", "Compact");
-    host.setSetting("an-dr-com-mit-s.graphStyle", "angular");
+    host.setSetting("commits.uiDensity", "Compact");
+    host.setSetting("commits.graphStyle", "angular");
 
     expect(seen).toEqual([true, false]);
   });

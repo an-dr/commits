@@ -51,7 +51,10 @@ describe("runInProgressOperation", () => {
       [type, `--${action}`],
       expect.objectContaining({
         cwd: "C:/repo",
-        env: expect.objectContaining({ GIT_EDITOR: "true", GIT_SEQUENCE_EDITOR: "true" })
+        env: expect.objectContaining({
+          GIT_EDITOR: "true",
+          GIT_SEQUENCE_EDITOR: "true"
+        })
       })
     );
   });

@@ -85,7 +85,12 @@ describe("webview rendering", () => {
     receive({
       command: "loadCommits",
       commits: [
-        { ...twoCommits[0], hash: UNCOMMITTED, message: "Uncommitted Changes (3)", refs: [] }
+        {
+          ...twoCommits[0],
+          hash: UNCOMMITTED,
+          message: "Uncommitted Changes (3)",
+          refs: []
+        }
       ],
       head: "abc123",
       moreCommitsAvailable: false,

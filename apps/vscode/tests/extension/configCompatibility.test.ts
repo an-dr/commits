@@ -25,37 +25,32 @@ vi.mock("vscode", () => ({ workspace: mock.workspace }));
 
 import { config } from "@/host/vscodeConfigPort";
 
-describe("compatibility configuration", () => {
+describe("settings namespaces", () => {
   beforeEach(() => {
     mock.explicit.clear();
     mock.resolved.clear();
   });
 
-  it("reads retained current-extension values when staging is not explicit", () => {
-    mock.resolved.set("an-dr-commits.repository.commits.fetchAvatars", true);
-    mock.resolved.set("an-dr-commits.statusBarIconOnly", false);
+  it("reads settings shared with the app under commits.", () => {
+    mock.resolved.set("commits.fetchAvatars", true);
+    mock.resolved.set("commits.graphStyle", "angular");
 
     expect(config.fetchAvatars()).toBe(true);
+    expect(config.graphStyle()).toBe("angular");
+  });
+
+  it("reads VS Code-only settings under commits-vsc.", () => {
+    mock.resolved.set("commits-vsc.statusBarIconOnly", false);
+    mock.resolved.set("commits.statusBarIconOnly", true);
+
     expect(config.statusBarIconOnly()).toBe(false);
   });
 
-  it("gives an explicit staging value precedence over compatibility fallback", () => {
-    mock.explicit.set("an-dr-com-mit-s.fetchAvatars", false);
-    mock.resolved.set("an-dr-commits.repository.commits.fetchAvatars", true);
+  it("ignores the retired extension identities", () => {
+    mock.resolved.set("an-dr-commits.repository.commits.fetchAvatars", false);
+    mock.resolved.set("an-dr-com-mit-s.statusBarIconOnly", false);
 
-    expect(config.fetchAvatars()).toBe(false);
-  });
-
-  it("reacts to both staging and compatibility status-bar keys", () => {
-    // The change event now arrives through the host port, which reports a
-    // namespace and key rather than one dotted string.
-    for (const changed of ["an-dr-com-mit-s", "an-dr-commits"]) {
-      expect(
-        config.affectsStatusBarIconOnly({
-          affects: (namespace: string, key?: string) =>
-            namespace === changed && key === "statusBarIconOnly"
-        })
-      ).toBe(true);
-    }
+    expect(config.fetchAvatars()).toBe(true);
+    expect(config.statusBarIconOnly()).toBe(true);
   });
 });

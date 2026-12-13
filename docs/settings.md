@@ -24,7 +24,7 @@ The document separates portable extension settings from desktop appearance:
 }
 ```
 
-`core` contains all 39 settings from VSCode Commits' `contributes.configuration` manifest, with the same defaults, enums, arrays, and object values. A setting both apps read is named `commits.<name>`; one only VSCode Commits reads is named `commits-vsc.<name>` and is kept so the document stays complete. VSCode Commits still publishes these settings as `an-dr-com-mit-s.<name>`, so an entry copied to or from VS Code's user `settings.json` needs its prefix changed until the extension adopts the same names ([ADR-014](adr/ADR-014-name-core-settings-after-commits.md)). Known invalid values fall back independently; they do not reset the rest of the document. Unknown keys in `core` and `app` survive an editor save so newer schema additions remain forward-compatible.
+`core` contains the 40 settings that the VS Code extension in `apps/vscode` declares in its `contributes.configuration` manifest, with the same names, defaults, enums, arrays, and object values. A setting both apps read is named `commits.<name>`; one only the extension reads is named `commits-vsc.<name>` and is kept so the document stays complete. An entry copies between this file and VS Code's user `settings.json` unchanged ([ADR-014](adr/ADR-014-name-core-settings-after-commits.md)). The extension's `commits.timeFormat` is the one exception: the app keeps its hour cycle in `app.timeFormat`. Known invalid values fall back independently; they do not reset the rest of the document. Unknown keys in `core` and `app` survive an editor save so newer schema additions remain forward-compatible.
 
 The desktop graph currently applies the shared webview settings: graph colours/style, commit-loading counts, date format, author visuals, density, columns, branch-panel layout, refresh shortcut, current-branch behavior, and dialog behavior. Settings for VS Code-only surfaces—SCM buttons, status bar, inline blame, tab icon, logging, repository search, and date selection in the extension host—are stored compatibly but have no standalone surface yet. `dateFormat`'s "Date Only" and "Relative" options are one such case in practice: the value still round-trips through `core`, but neither the Dev column's visible text nor its tooltip depends on it any more. The column always shows the fixed today-or-ISO-date format below, since a column of constant width cannot also show a variable-length string like a relative age.
 
@@ -85,10 +85,10 @@ A version 2 document is read as version 3 by renaming its `an-dr-com-mit-s.` key
 
 The trusted native host fixes the path, accepts requests only from the `commits` component, writes a same-directory temporary file, flushes it, and atomically replaces `settings.json`. The sandboxed component validates JSON but never receives general filesystem access.
 
-Run the catalog checker against a VSCode Commits installation after updating the extension reference. It matches settings by name, so it accepts the extension's current `an-dr-com-mit-s.` prefix as well as `commits.` and `commits-vsc.`:
+The catalog checker compares this catalog with the extension's manifest in `apps/vscode`, key by key:
 
-```powershell
-npm run check:settings-compat -- $HOME\.vscode\extensions\an-dr.an-dr-com-mit-s-<version>
+```sh
+npm run check:settings-compat
 ```
 
 ## Command-line history search

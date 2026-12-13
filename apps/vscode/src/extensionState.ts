@@ -4,7 +4,7 @@ import { getPathFromStr } from "@an-dr/commits-core-backend/utils/path";
 import type { KeyValueStore, StoragePort } from "@an-dr/commits-core-protocol/host/port";
 import { Avatar, AvatarCache, GitRepoSet } from "@an-dr/commits-core-protocol/types";
 
-import { getVersionedStateKey, shouldReadStagingLegacyState } from "@/constant/const";
+import { getVersionedStateKey } from "@/constant/const";
 
 const AVATAR_STORAGE_FOLDER = "/avatars";
 const AVATAR_CACHE = "avatarCache";
@@ -41,7 +41,7 @@ export class ExtensionState {
 
   /* Discovered Repos */
   public getRepos() {
-    return this.getWorkspaceState<GitRepoSet>(REPO_STATES, LEGACY_REPO_STATES, {});
+    return this.workspaceState.get<GitRepoSet>(REPO_STATES, {});
   }
   public saveRepos(gitRepoSet: GitRepoSet) {
     this.workspaceState.update(REPO_STATES, gitRepoSet);
@@ -49,7 +49,7 @@ export class ExtensionState {
 
   /* Last Active Repo */
   public getLastActiveRepo() {
-    return this.getWorkspaceState<string | null>(LAST_ACTIVE_REPO, LEGACY_LAST_ACTIVE_REPO, null);
+    return this.workspaceState.get<string | null>(LAST_ACTIVE_REPO, null);
   }
   public setLastActiveRepo(repo: string | null) {
     this.workspaceState.update(LAST_ACTIVE_REPO, repo);
@@ -85,15 +85,5 @@ export class ExtensionState {
         fs.unlink(this.globalStoragePath + AVATAR_STORAGE_FOLDER + "/" + files[i], () => {});
       }
     });
-  }
-
-  private getWorkspaceState<T>(key: string, stagingLegacyKey: string, defaultValue: T): T {
-    const value = this.workspaceState.get<T>(key);
-    if (value !== undefined) {
-      return value;
-    }
-    return shouldReadStagingLegacyState()
-      ? this.workspaceState.get<T>(stagingLegacyKey, defaultValue)
-      : defaultValue;
   }
 }

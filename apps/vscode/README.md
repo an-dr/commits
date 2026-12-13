@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./resources/icon.png" height="128"/>
   <samp>
-    <h1>an-dr: Commits for Visual Studio Code</h1>
+    <h1>Commits – Git Graph for Visual Studio Code</h1>
     <h3>An MIT-licensed Git graph with visual history, branch actions, and repository controls.</h3>
   </samp>
 </div>
@@ -11,7 +11,7 @@
 This extension derives exclusively from the MIT-licensed
 [neo-git-graph](https://github.com/asispts/neo-git-graph) codebase. The exact
 upstream revision and copyright notices are recorded in [NOTICE.md](NOTICE.md).
-It is an independent an-dr extension and is not affiliated with the original
+It is an independent extension and is not affiliated with the original
 Git Graph project.
 
 ## Features
@@ -33,23 +33,23 @@ Git Graph project.
 
 ## Configuration
 
-All settings use the `an-dr-com-mit-s` prefix.
+Settings shared with the Commits desktop app are named `commits.<name>`, and settings only this extension reads `commits-vsc.<name>`, so an entry copies between VS Code's `settings.json` and the app's unchanged. The main ones:
 
-| Setting                      | Default         | Description                                        |
-| ---------------------------- | --------------- | -------------------------------------------------- |
-| `dateFormat`                 | `"Date & Time"` | `"Date & Time"`, `"Date Only"`, or `"Relative"`    |
-| `dateType`                   | `"Author Date"` | `"Author Date"` or `"Commit Date"`                 |
-| `fetchAvatars`               | `false`         | Fetch avatars (sends email to external services)   |
-| `graphColours`               | 12 defaults     | Colors for graph lines                             |
-| `graphStyle`                 | `"rounded"`     | `"rounded"` or `"angular"`                         |
-| `initialLoadCommits`         | `300`           | Commits to load on open                            |
-| `loadMoreCommits`            | `100`           | Commits to load on demand                          |
-| `maxDepthOfRepoSearch`       | `0`             | Folder depth for repo search                       |
-| `showCurrentBranchByDefault` | `false`         | Show only current branch on open                   |
-| `showStatusBarItem`          | `true`          | Show status bar button                             |
-| `timeFormat`                 | `"system"`      | `"system"`, `"12h"`, or `"24h"` in the date column |
-| `statusBarIconOnly`          | `false`         | Hide the repository and branch names; keep icons   |
-| `showUncommittedChanges`     | `true`          | Show uncommitted changes node                      |
+| Setting                              | Default         | Description                                        |
+| ------------------------------------ | --------------- | -------------------------------------------------- |
+| `commits.dateFormat`                 | `"Date & Time"` | `"Date & Time"`, `"Date Only"`, or `"Relative"`    |
+| `commits-vsc.dateType`               | `"Author Date"` | `"Author Date"` or `"Commit Date"`                 |
+| `commits.fetchAvatars`               | `true`          | Fetch avatars (sends email to external services)   |
+| `commits.graphColours`               | 12 defaults     | Colors for graph lines                             |
+| `commits.graphStyle`                 | `"rounded"`     | `"rounded"` or `"angular"`                         |
+| `commits.initialLoadCommits`         | `300`           | Commits to load on open                            |
+| `commits.loadMoreCommits`            | `100`           | Commits to load on demand                          |
+| `commits-vsc.maxDepthOfRepoSearch`   | `0`             | Folder depth for repo search                       |
+| `commits.showCurrentBranchByDefault` | `false`         | Show only current branch on open                   |
+| `commits-vsc.showStatusBarItem`      | `true`          | Show status bar button                             |
+| `commits.timeFormat`                 | `"system"`      | `"system"`, `"12h"`, or `"24h"` in the date column |
+| `commits-vsc.statusBarIconOnly`      | `true`          | Hide the repository and branch names; keep icons   |
+| `commits-vsc.showUncommittedChanges` | `true`          | Show uncommitted changes node                      |
 
 ## Installation
 
@@ -61,7 +61,7 @@ npm run compile
 npm test
 ```
 
-Open the graph with **an-dr: Commits: View Git Graph** from the Command Palette or the **Commits** icon in the Activity Bar.
+Open the graph with **Commits: View Git Graph** from the Command Palette or the **Commits** icon in the Activity Bar.
 
 ## License
 

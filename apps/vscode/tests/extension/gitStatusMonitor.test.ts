@@ -222,7 +222,9 @@ describe("GitStatusMonitor", () => {
     let activeFile = "C:/zeta/src/file.ts";
     // Held in an object so TypeScript does not narrow it to null: the
     // assignment below happens inside a callback it cannot prove runs.
-    const captured: { editorListener: (() => void) | null } = { editorListener: null };
+    const captured: { editorListener: (() => void) | null } = {
+      editorListener: null
+    };
     const monitor = new GitStatusMonitor(
       {
         getHeadInfo: vi.fn(() => Promise.resolve(null)),

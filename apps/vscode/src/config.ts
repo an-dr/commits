@@ -2,7 +2,7 @@ import { DateType } from "@an-dr/commits-core-protocol/git";
 import type { ConfigChangeEvent, ConfigPort } from "@an-dr/commits-core-protocol/host/port";
 import { DateFormat, GitGraphViewState, GraphStyle } from "@an-dr/commits-core-protocol/types";
 
-import { EXTENSION_ID, TARGET_EXTENSION_ID } from "@/constant/const";
+import { EXTENSION_ID } from "@/constant/const";
 import { LogLevel } from "@/host/logger";
 
 /** Where extended blame information appears on hover. */
@@ -33,45 +33,17 @@ export function createConfig(port: ConfigPort) {
   const getConfig = <T>(key: string, defaultValue: T): T =>
     port.get(EXTENSION_ID, key, defaultValue);
 
-  /**
-   * Reads the staging key only if the user set it, otherwise the same setting
-   * under the extension identity being replaced, so both coexist during the
-   * transition.
-   */
-  const getCompatibleConfig = <T>(stagingKey: string, targetKey: string, defaultValue: T): T =>
-    port.getExplicit<T>(EXTENSION_ID, stagingKey) ??
-    port.get(TARGET_EXTENSION_ID, targetKey, defaultValue);
-
   return {
     committedVisual: (): CommittedVisual =>
-      getCompatibleConfig(
-        "repository.commits.committedVisual",
-        "repository.commits.committedVisual",
-        "Avatar"
-      ),
+      getConfig("repository.commits.committedVisual", "Avatar"),
     avatarMode: (): AvatarMode =>
-      getCompatibleConfig(
-        "repository.commits.avatar.mode",
-        "repository.commits.avatar.mode",
-        "Auto (Fetched then Pattern)"
-      ),
-    avatarSize: (): AvatarSize =>
-      getCompatibleConfig(
-        "repository.commits.avatar.size",
-        "repository.commits.avatar.size",
-        "Normal"
-      ),
-    avatarShape: (): AvatarShape =>
-      getCompatibleConfig(
-        "repository.commits.avatar.shape",
-        "repository.commits.avatar.shape",
-        "Circle"
-      ),
+      getConfig("repository.commits.avatar.mode", "Auto (Fetched then Pattern)"),
+    avatarSize: (): AvatarSize => getConfig("repository.commits.avatar.size", "Normal"),
+    avatarShape: (): AvatarShape => getConfig("repository.commits.avatar.shape", "Circle"),
     dateFormat: (): DateFormat => getConfig("dateFormat", "Date & Time"),
     dateType: (): DateType => getConfig("dateType", "Author Date"),
     timeFormat: (): GitGraphViewState["timeFormat"] => getConfig("timeFormat", "system"),
-    fetchAvatars: (): boolean =>
-      getCompatibleConfig("fetchAvatars", "repository.commits.fetchAvatars", false),
+    fetchAvatars: (): boolean => getConfig("fetchAvatars", true),
     graphColours: (): string[] =>
       getConfig("graphColours", ["#6ba2f2", "#ca3a7d", "#f3b33e", "#61aea6", "#ac70f7"]).filter(
         (v: string) =>
@@ -85,15 +57,13 @@ export function createConfig(port: ConfigPort) {
     maxDepthOfRepoSearch: (): number => getConfig("maxDepthOfRepoSearch", 0),
     showCurrentBranchByDefault: (): boolean => getConfig("showCurrentBranchByDefault", false),
     showStatusBarItem: (): boolean => getConfig("showStatusBarItem", true),
-    statusBarIconOnly: (): boolean =>
-      getCompatibleConfig("statusBarIconOnly", "statusBarIconOnly", false),
+    statusBarIconOnly: (): boolean => getConfig("statusBarIconOnly", true),
     showUncommittedChanges: (): boolean => getConfig("showUncommittedChanges", true),
     // The Git executable is the host's business, not this extension's: VS Code
     // keeps it under its own "git" namespace.
     gitPath: (): string => port.get<string | null>("git", "path", null) ?? "git",
     affectsStatusBarIconOnly: (event: ConfigChangeEvent): boolean =>
-      event.affects(EXTENSION_ID, "statusBarIconOnly") ||
-      event.affects(TARGET_EXTENSION_ID, "statusBarIconOnly"),
+      event.affects(EXTENSION_ID, "statusBarIconOnly"),
 
     /**
      * The letter of the refresh shortcut, lower-cased for comparison against a
@@ -137,8 +107,11 @@ export function createConfig(port: ConfigPort) {
       getConfig("blame.inlineMessageEnabled", false) || getConfig("inlineBlame.enabled", false),
     blameInlineMessageFormat: (): string =>
       // The ${...} placeholders are literal: formatBlameText substitutes them.
-      // eslint-disable-next-line no-template-curly-in-string
-      getConfig("blame.inlineMessageFormat", "Blame ${author.name} (${time.ago})"),
+      getConfig(
+        "blame.inlineMessageFormat",
+        // eslint-disable-next-line no-template-curly-in-string
+        "Blame ${author.name} (${time.ago})"
+      ),
     blameInlineMessageNoCommit: (): string =>
       getConfig("blame.inlineMessageNoCommit", "Not Committed Yet"),
     blameInlineMessageMargin: (): number => getConfig("blame.inlineMessageMargin", 2),

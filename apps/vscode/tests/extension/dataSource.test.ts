@@ -73,7 +73,9 @@ describe("DataSource", () => {
   });
 
   it("returns null when repository status cannot be read", async () => {
-    const subject = createSubject({ status: vi.fn().mockRejectedValue(new Error("failed")) });
+    const subject = createSubject({
+      status: vi.fn().mockRejectedValue(new Error("failed"))
+    });
 
     await expect(subject.getWorkingTreeChanges("C:/repo")).resolves.toBeNull();
     await expect(subject.getStatusCounts("C:/repo")).resolves.toBeNull();

@@ -127,7 +127,9 @@ describe("tab toolbar", () => {
       });
       // The branch's own row; the HEAD row above it carries the same value.
       document
-        .querySelector<HTMLElement>('.branchPanelItem:not(.branchPanelHeadRow):not(.branchPanelDefaultRow)[data-value="main"]')!
+        .querySelector<HTMLElement>(
+          '.branchPanelItem:not(.branchPanelHeadRow):not(.branchPanelDefaultRow)[data-value="main"]'
+        )!
         .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
 
       const menu = document.getElementById("contextMenu")!.textContent!;
@@ -182,7 +184,10 @@ describe("tab toolbar", () => {
     it("confirms before aborting", () => {
       document.querySelector<HTMLElement>('[data-action="abort"]')!.click();
       expect(vscodeMock.sentMessages).not.toContainEqual(
-        expect.objectContaining({ command: "inProgressAction", action: "abort" })
+        expect.objectContaining({
+          command: "inProgressAction",
+          action: "abort"
+        })
       );
 
       document.getElementById("dialogAction")!.click();
@@ -217,7 +222,10 @@ describe("tab toolbar", () => {
         expect.objectContaining({ command: "loadBranches" })
       );
 
-      receive({ command: "inProgressAction", status: "resolve conflicts first" });
+      receive({
+        command: "inProgressAction",
+        status: "resolve conflicts first"
+      });
       expect(document.getElementById("dialog")!.textContent).toContain("resolve conflicts first");
     });
   });
@@ -326,7 +334,12 @@ describe("tab toolbar", () => {
       receive({
         command: "loadCommits",
         commits: [
-          { ...commits[0], hash: UNCOMMITTED, message: "Uncommitted Changes (1)", refs: [] },
+          {
+            ...commits[0],
+            hash: UNCOMMITTED,
+            message: "Uncommitted Changes (1)",
+            refs: []
+          },
           ...commits
         ],
         head: commits[0].hash,

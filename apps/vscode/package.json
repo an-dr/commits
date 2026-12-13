@@ -1,7 +1,7 @@
 {
-  "name": "an-dr-com-mit-s",
-  "displayName": "an-dr: Commits",
-  "version": "3.0.0",
+  "name": "commits",
+  "displayName": "Commits – Git Graph",
+  "version": "4.0.0",
   "description": "%description%",
   "categories": [
     "SCM Providers",
@@ -14,9 +14,9 @@
     "git history",
     "git log"
   ],
-  "homepage": "https://github.com/an-dr/an-dr-vscode-extensions/tree/main/extensions/an-dr-com-mit-s",
+  "homepage": "https://github.com/an-dr/commits/tree/main/apps/vscode",
   "bugs": {
-    "url": "https://github.com/an-dr/an-dr-vscode-extensions/issues"
+    "url": "https://github.com/an-dr/commits/issues"
   },
   "license": "MIT",
   "author": "an-dr",
@@ -28,7 +28,8 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/an-dr/an-dr-vscode-extensions.git"
+    "url": "https://github.com/an-dr/commits.git",
+    "directory": "apps/vscode"
   },
   "publisher": "an-dr",
   "main": "./out/extension.js",
@@ -80,8 +81,8 @@
   "contributes": {
     "commands": [
       {
-        "category": "an-dr: Commits",
-        "command": "an-dr-com-mit-s.view",
+        "category": "Commits",
+        "command": "commits.view",
         "title": "%command.view%",
         "icon": {
           "light": "resources/webview-icon-light.svg",
@@ -89,112 +90,112 @@
         }
       },
       {
-        "category": "an-dr: Commits",
-        "command": "an-dr-com-mit-s.openInTab",
+        "category": "Commits",
+        "command": "commits.openInTab",
         "title": "%command.openInTab%",
         "icon": "$(link-external)"
       },
       {
-        "category": "an-dr: Commits",
-        "command": "an-dr-com-mit-s.addGitRepository",
+        "category": "Commits",
+        "command": "commits.addGitRepository",
         "title": "%command.addGitRepository%"
       },
       {
-        "category": "an-dr: Commits",
-        "command": "an-dr-com-mit-s.clearAvatarCache",
+        "category": "Commits",
+        "command": "commits.clearAvatarCache",
         "title": "%command.clearAvatarCache%"
       },
       {
-        "category": "an-dr: Commits",
-        "command": "an-dr-com-mit-s.fetch",
+        "category": "Commits",
+        "command": "commits.fetch",
         "title": "%command.fetch%",
         "icon": "$(cloud-download)"
       },
       {
-        "category": "an-dr: Commits",
-        "command": "an-dr-com-mit-s.pull",
+        "category": "Commits",
+        "command": "commits.pull",
         "title": "%command.pull%",
         "icon": "$(arrow-down)"
       },
       {
-        "category": "an-dr: Commits",
-        "command": "an-dr-com-mit-s.push",
+        "category": "Commits",
+        "command": "commits.push",
         "title": "%command.push%",
         "icon": "$(arrow-up)"
       },
       {
-        "category": "an-dr: Commits",
-        "command": "an-dr-com-mit-s.removeGitRepository",
+        "category": "Commits",
+        "command": "commits.removeGitRepository",
         "title": "%command.removeGitRepository%"
       },
       {
-        "category": "an-dr: Commits",
-        "command": "an-dr-com-mit-s.version",
+        "category": "Commits",
+        "command": "commits.version",
         "title": "%command.version%"
       },
       {
-        "category": "an-dr: Commits",
-        "command": "an-dr-com-mit-s.openFile",
+        "category": "Commits",
+        "command": "commits.openFile",
         "title": "%command.openFile%"
       }
     ],
     "menus": {
       "scm/title": [
         {
-          "command": "an-dr-com-mit-s.view",
+          "command": "commits.view",
           "group": "navigation",
           "when": "scmProvider == git"
         },
         {
-          "command": "an-dr-com-mit-s.fetch",
+          "command": "commits.fetch",
           "group": "navigation",
-          "when": "scmProvider == git && config.an-dr-com-mit-s.scmButtons.fetch"
+          "when": "scmProvider == git && config.commits-vsc.scmButtons.fetch"
         },
         {
-          "command": "an-dr-com-mit-s.pull",
+          "command": "commits.pull",
           "group": "navigation",
-          "when": "scmProvider == git && config.an-dr-com-mit-s.scmButtons.pull"
+          "when": "scmProvider == git && config.commits-vsc.scmButtons.pull"
         },
         {
-          "command": "an-dr-com-mit-s.push",
+          "command": "commits.push",
           "group": "navigation",
-          "when": "scmProvider == git && config.an-dr-com-mit-s.scmButtons.push"
+          "when": "scmProvider == git && config.commits-vsc.scmButtons.push"
         }
       ],
       "commandPalette": [
         {
-          "command": "an-dr-com-mit-s.openInTab",
+          "command": "commits.openInTab",
           "when": "false"
         }
       ],
       "view/title": [
         {
-          "command": "an-dr-com-mit-s.openInTab",
+          "command": "commits.openInTab",
           "group": "navigation@0",
-          "when": "view == an-dr-com-mit-s.sidebar"
+          "when": "view == commits.sidebar"
         }
       ]
     },
     "configuration": {
       "type": "object",
-      "title": "an-dr: Commits",
+      "title": "Commits",
       "properties": {
-        "an-dr-com-mit-s.scmButtons.fetch": {
+        "commits-vsc.scmButtons.fetch": {
           "type": "boolean",
           "default": true,
           "description": "Show a Fetch button in the Source Control panel title bar."
         },
-        "an-dr-com-mit-s.scmButtons.pull": {
+        "commits-vsc.scmButtons.pull": {
           "type": "boolean",
           "default": true,
           "description": "Show a Pull button in the Source Control panel title bar."
         },
-        "an-dr-com-mit-s.scmButtons.push": {
+        "commits-vsc.scmButtons.push": {
           "type": "boolean",
           "default": true,
           "description": "Show a Push button in the Source Control panel title bar."
         },
-        "an-dr-com-mit-s.repository.commits.committedVisual": {
+        "commits.repository.commits.committedVisual": {
           "type": "string",
           "enum": [
             "Avatar",
@@ -207,7 +208,7 @@
           "default": "Avatar",
           "description": "Controls the visual shown in the Committed column."
         },
-        "an-dr-com-mit-s.repository.commits.avatar.mode": {
+        "commits.repository.commits.avatar.mode": {
           "type": "string",
           "enum": [
             "Auto (Fetched then Pattern)",
@@ -224,7 +225,7 @@
           "default": "Auto (Fetched then Pattern)",
           "description": "Controls how author visuals are rendered in the Committed column and Commit Details."
         },
-        "an-dr-com-mit-s.repository.commits.avatar.size": {
+        "commits.repository.commits.avatar.size": {
           "type": "string",
           "enum": [
             "Normal",
@@ -233,7 +234,7 @@
           "default": "Normal",
           "description": "Controls avatar size in the Committed column."
         },
-        "an-dr-com-mit-s.repository.commits.avatar.shape": {
+        "commits.repository.commits.avatar.shape": {
           "type": "string",
           "enum": [
             "Circle",
@@ -242,7 +243,7 @@
           "default": "Circle",
           "description": "Controls the shape of author visuals in the Committed column and Commit Details."
         },
-        "an-dr-com-mit-s.dateFormat": {
+        "commits.dateFormat": {
           "type": "string",
           "enum": [
             "Date & Time",
@@ -257,7 +258,7 @@
           "default": "Date & Time",
           "description": "%config.dateFormat%"
         },
-        "an-dr-com-mit-s.dateType": {
+        "commits-vsc.dateType": {
           "type": "string",
           "enum": [
             "Author Date",
@@ -270,7 +271,7 @@
           "default": "Author Date",
           "description": "%config.dateType%"
         },
-        "an-dr-com-mit-s.timeFormat": {
+        "commits.timeFormat": {
           "type": "string",
           "enum": [
             "system",
@@ -285,12 +286,12 @@
           "default": "system",
           "description": "Hour cycle of the times in the commit date column."
         },
-        "an-dr-com-mit-s.fetchAvatars": {
+        "commits.fetchAvatars": {
           "type": "boolean",
-          "default": false,
+          "default": true,
           "description": "%config.fetchAvatars%"
         },
-        "an-dr-com-mit-s.graphColours": {
+        "commits.graphColours": {
           "type": "array",
           "items": {
             "type": "string",
@@ -306,7 +307,7 @@
           ],
           "description": "%config.graphColours%"
         },
-        "an-dr-com-mit-s.graphStyle": {
+        "commits.graphStyle": {
           "type": "string",
           "enum": [
             "rounded",
@@ -319,87 +320,87 @@
           "default": "rounded",
           "description": "%config.graphStyle%"
         },
-        "an-dr-com-mit-s.initialLoadCommits": {
+        "commits.initialLoadCommits": {
           "type": "number",
           "default": 300,
           "description": "%config.initialLoadCommits%"
         },
-        "an-dr-com-mit-s.loadMoreCommits": {
+        "commits.loadMoreCommits": {
           "type": "number",
           "default": 100,
           "description": "%config.loadMoreCommits%"
         },
-        "an-dr-com-mit-s.maxDepthOfRepoSearch": {
+        "commits-vsc.maxDepthOfRepoSearch": {
           "type": "number",
           "default": 0,
           "description": "%config.maxDepthOfRepoSearch%"
         },
-        "an-dr-com-mit-s.showCurrentBranchByDefault": {
+        "commits.showCurrentBranchByDefault": {
           "type": "boolean",
           "default": false,
           "description": "%config.showCurrentBranchByDefault%"
         },
-        "an-dr-com-mit-s.showStatusBarItem": {
+        "commits-vsc.showStatusBarItem": {
           "type": "boolean",
           "default": true,
           "description": "%config.showStatusBarItem%"
         },
-        "an-dr-com-mit-s.statusBarIconOnly": {
+        "commits-vsc.statusBarIconOnly": {
           "type": "boolean",
-          "default": false,
+          "default": true,
           "description": "Show only icons in the repository and branch status bar items, without their names."
         },
-        "an-dr-com-mit-s.showUncommittedChanges": {
+        "commits-vsc.showUncommittedChanges": {
           "type": "boolean",
           "default": true,
           "description": "%config.showUncommittedChanges%"
         },
-        "an-dr-com-mit-s.blame.inlineMessageEnabled": {
+        "commits-vsc.blame.inlineMessageEnabled": {
           "type": "boolean",
           "default": false,
           "description": "Show blame information inline next to the active line."
         },
-        "an-dr-com-mit-s.inlineBlame.enabled": {
+        "commits-vsc.inlineBlame.enabled": {
           "type": "boolean",
           "default": false,
-          "description": "Deprecated compatibility alias for an-dr-com-mit-s.blame.inlineMessageEnabled."
+          "description": "Deprecated compatibility alias for commits.blame.inlineMessageEnabled."
         },
-        "an-dr-com-mit-s.blame.inlineMessageFormat": {
+        "commits-vsc.blame.inlineMessageFormat": {
           "type": "string",
           "default": "Blame ${author.name} (${time.ago})",
           "description": "Customize the inline blame message. Supports ${author.name}, ${author.mail}, ${commit.hash}, ${commit.hash_short}, ${commit.summary} and ${time.ago}."
         },
-        "an-dr-com-mit-s.blame.inlineMessageNoCommit": {
+        "commits-vsc.blame.inlineMessageNoCommit": {
           "type": "string",
           "default": "Not Committed Yet",
           "description": "Customize the inline blame message for uncommitted lines."
         },
-        "an-dr-com-mit-s.blame.inlineMessageMargin": {
+        "commits-vsc.blame.inlineMessageMargin": {
           "type": "number",
           "default": 2,
           "description": "The amount of margin, in rem, between the line and the inline blame message."
         },
-        "an-dr-com-mit-s.blame.currentUserAlias": {
+        "commits-vsc.blame.currentUserAlias": {
           "type": "string",
           "default": "",
           "description": "Alias shown instead of your own name in blame messages. Empty disables the alias."
         },
-        "an-dr-com-mit-s.blame.ignoreWhitespace": {
+        "commits-vsc.blame.ignoreWhitespace": {
           "type": "boolean",
           "default": false,
           "description": "Ignore whitespace changes when blaming (the -w flag)."
         },
-        "an-dr-com-mit-s.blame.delayBlame": {
+        "commits-vsc.blame.delayBlame": {
           "type": "number",
           "default": 0,
           "description": "Delay in milliseconds before inline blame is displayed."
         },
-        "an-dr-com-mit-s.blame.maxLineCount": {
+        "commits-vsc.blame.maxLineCount": {
           "type": "number",
           "default": 16384,
           "description": "Skip blame for files with more lines than this value."
         },
-        "an-dr-com-mit-s.blame.extendedHoverInformation": {
+        "commits-vsc.blame.extendedHoverInformation": {
           "type": "string",
           "default": "off",
           "enum": [
@@ -410,7 +411,7 @@
           ],
           "description": "Where to show extended blame information on hover."
         },
-        "an-dr-com-mit-s.blame.detectMoveOrCopyFromOtherFiles": {
+        "commits-vsc.blame.detectMoveOrCopyFromOtherFiles": {
           "type": "number",
           "default": 0,
           "enum": [
@@ -421,7 +422,7 @@
           ],
           "description": "How aggressively to detect lines moved or copied from other files. Each level adds a -C flag."
         },
-        "an-dr-com-mit-s.logLevel": {
+        "commits-vsc.logLevel": {
           "type": "string",
           "default": "Info",
           "enum": [
@@ -432,7 +433,7 @@
           ],
           "description": "Lowest severity written to the extension output channel."
         },
-        "an-dr-com-mit-s.statusBarItem.dirtyIndicator": {
+        "commits-vsc.statusBarItem.dirtyIndicator": {
           "type": "string",
           "default": "+N -M",
           "enum": [
@@ -447,22 +448,22 @@
           ],
           "description": "How the working-tree state is indicated in the status bar."
         },
-        "an-dr-com-mit-s.branchPanel.groupsFirst": {
+        "commits.branchPanel.groupsFirst": {
           "type": "boolean",
           "default": true,
           "description": "Show grouped refs above plain refs in the branch panel, like directories before files."
         },
-        "an-dr-com-mit-s.branchPanel.flattenSingleChildGroups": {
+        "commits.branchPanel.flattenSingleChildGroups": {
           "type": "boolean",
           "default": true,
           "description": "Flatten single-child groups in the branch panel, so a single grouped ref can appear as e.g. \"release/7.0\" instead of nested folders."
         },
-        "an-dr-com-mit-s.dialog.repoInProgress.confirmAbort": {
+        "commits.dialog.repoInProgress.confirmAbort": {
           "type": "boolean",
           "default": true,
           "description": "When true, confirm before aborting an in-progress repository operation."
         },
-        "an-dr-com-mit-s.uiDensity": {
+        "commits.uiDensity": {
           "type": "string",
           "default": "Normal",
           "enum": [
@@ -477,7 +478,7 @@
           ],
           "description": "Density of the commit graph content. Toolbar and dialog controls keep their normal size."
         },
-        "an-dr-com-mit-s.repository.commits.columnVisibility": {
+        "commits.repository.commits.columnVisibility": {
           "type": "object",
           "default": {
             "Committed": true,
@@ -494,7 +495,7 @@
           "additionalProperties": false,
           "description": "Which optional commit table columns are shown."
         },
-        "an-dr-com-mit-s.keyboardShortcut.refresh": {
+        "commits.keyboardShortcut.refresh": {
           "type": "string",
           "default": "CTRL/CMD + R",
           "enum": [
@@ -527,14 +528,24 @@
             "CTRL/CMD + Z"
           ],
           "description": "Keyboard shortcut that refreshes the Commits view while it has focus."
+        },
+        "commits.commitPanel.autoTabHeight": {
+          "type": "number",
+          "default": 480,
+          "description": "Panel height in pixels below which the Commit Panel automatically switches to tabbed cards."
+        },
+        "commits.experimental.newGraphVisual": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enables the experimental modernized commit graph visual."
         }
       }
     },
     "views": {
-      "an-dr-com-mit-s": [
+      "commits": [
         {
           "type": "webview",
-          "id": "an-dr-com-mit-s.sidebar",
+          "id": "commits.sidebar",
           "name": "Commits",
           "icon": "resources/activitybar-icon.svg",
           "contextualTitle": "Commits"
@@ -544,7 +555,7 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "an-dr-com-mit-s",
+          "id": "commits",
           "title": "Commits",
           "icon": "resources/activitybar-icon.svg"
         }

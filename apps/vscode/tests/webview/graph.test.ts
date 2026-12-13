@@ -4,7 +4,9 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 /** Each circle carries a hint read from the page's strings. */
 beforeAll(() => {
-  (globalThis as Record<string, unknown>).l10n = { ncdNodeHint: "Click for all details" };
+  (globalThis as Record<string, unknown>).l10n = {
+    ncdNodeHint: "Click for all details"
+  };
 });
 
 const config: Config = {

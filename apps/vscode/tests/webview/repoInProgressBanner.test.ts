@@ -75,7 +75,14 @@ describe("repo in-progress banner", () => {
     it("reports a clean tree", () => {
       const view = new RepoInProgressBanner();
       view.render(
-        state({ workingTreeStatus: { changed: 0, staged: 0, conflicts: 0, untracked: 0 } })
+        state({
+          workingTreeStatus: {
+            changed: 0,
+            staged: 0,
+            conflicts: 0,
+            untracked: 0
+          }
+        })
       );
 
       expect(secondary()).toContain("clean");
@@ -84,7 +91,14 @@ describe("repo in-progress banner", () => {
     it("lists each non-zero count", () => {
       const view = new RepoInProgressBanner();
       view.render(
-        state({ workingTreeStatus: { changed: 2, staged: 1, conflicts: 3, untracked: 4 } })
+        state({
+          workingTreeStatus: {
+            changed: 2,
+            staged: 1,
+            conflicts: 3,
+            untracked: 4
+          }
+        })
       );
 
       expect(secondary()).toContain("2 changed");
@@ -99,12 +113,26 @@ describe("repo in-progress banner", () => {
       const view = new RepoInProgressBanner();
 
       view.render(
-        state({ workingTreeStatus: { changed: 0, staged: 0, conflicts: 0, untracked: 9 } })
+        state({
+          workingTreeStatus: {
+            changed: 0,
+            staged: 0,
+            conflicts: 0,
+            untracked: 9
+          }
+        })
       );
       expect(banner().classList.contains("conflicted")).toBe(false);
 
       view.render(
-        state({ workingTreeStatus: { changed: 0, staged: 0, conflicts: 1, untracked: 0 } })
+        state({
+          workingTreeStatus: {
+            changed: 0,
+            staged: 0,
+            conflicts: 1,
+            untracked: 0
+          }
+        })
       );
       expect(banner().classList.contains("conflicted")).toBe(true);
     });
@@ -112,10 +140,24 @@ describe("repo in-progress banner", () => {
     it("stops being conflicted once the conflict is resolved", () => {
       const view = new RepoInProgressBanner();
       view.render(
-        state({ workingTreeStatus: { changed: 0, staged: 0, conflicts: 1, untracked: 0 } })
+        state({
+          workingTreeStatus: {
+            changed: 0,
+            staged: 0,
+            conflicts: 1,
+            untracked: 0
+          }
+        })
       );
       view.render(
-        state({ workingTreeStatus: { changed: 1, staged: 0, conflicts: 0, untracked: 0 } })
+        state({
+          workingTreeStatus: {
+            changed: 1,
+            staged: 0,
+            conflicts: 0,
+            untracked: 0
+          }
+        })
       );
 
       expect(banner().classList.contains("conflicted")).toBe(false);

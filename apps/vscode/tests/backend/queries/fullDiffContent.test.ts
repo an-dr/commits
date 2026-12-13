@@ -86,7 +86,9 @@ describe("fullDiffContent", () => {
 
   it("diffs the root commit against the empty tree instead of failing", async () => {
     const rootHash = cp
-      .execFileSync("git", ["rev-list", "--max-parents=0", "HEAD"], { cwd: repo })
+      .execFileSync("git", ["rev-list", "--max-parents=0", "HEAD"], {
+        cwd: repo
+      })
       .toString()
       .trim();
 

@@ -152,7 +152,10 @@ describe("registerMessageHandlers utility actions", () => {
   it.each(["fetch", "pull", "push"])("runs the %s toolbar operation", async (operation) => {
     const { handlers, runRemoteOperation } = createHarness();
 
-    await handlers.get("remoteOperation")!({ command: "remoteOperation", operation } as never);
+    await handlers.get("remoteOperation")!({
+      command: "remoteOperation",
+      operation
+    } as never);
 
     expect(runRemoteOperation).toHaveBeenCalledWith(operation);
   });
@@ -172,7 +175,10 @@ describe("registerMessageHandlers utility actions", () => {
 
   it("runs an in-progress action only against the reported operation", async () => {
     const { handlers, post, runInProgressOperation } = createHarness();
-    await handlers.get("selectRepo")!({ command: "selectRepo", repo: "C:/repo" });
+    await handlers.get("selectRepo")!({
+      command: "selectRepo",
+      repo: "C:/repo"
+    });
 
     await handlers.get("inProgressAction")!({
       command: "inProgressAction",
@@ -181,7 +187,10 @@ describe("registerMessageHandlers utility actions", () => {
     });
 
     expect(runInProgressOperation).toHaveBeenCalledWith("C:/repo", "rebase", "continue");
-    expect(post).toHaveBeenCalledWith({ command: "inProgressAction", status: null });
+    expect(post).toHaveBeenCalledWith({
+      command: "inProgressAction",
+      status: null
+    });
   });
 
   it("rejects an action from a stale banner", async () => {
@@ -193,7 +202,10 @@ describe("registerMessageHandlers utility actions", () => {
       rebaseContext: null,
       workingTreeStatus: null
     });
-    await handlers.get("selectRepo")!({ command: "selectRepo", repo: "C:/repo" });
+    await handlers.get("selectRepo")!({
+      command: "selectRepo",
+      repo: "C:/repo"
+    });
 
     await handlers.get("inProgressAction")!({
       command: "inProgressAction",
@@ -210,7 +222,10 @@ describe("registerMessageHandlers utility actions", () => {
 
   it("rejects an unknown in-progress action at the message boundary", async () => {
     const { handlers, post, runInProgressOperation } = createHarness();
-    await handlers.get("selectRepo")!({ command: "selectRepo", repo: "C:/repo" });
+    await handlers.get("selectRepo")!({
+      command: "selectRepo",
+      repo: "C:/repo"
+    });
 
     await handlers.get("inProgressAction")!({
       command: "inProgressAction",

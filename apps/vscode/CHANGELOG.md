@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Breaking
+
+- The extension is published as `an-dr.commits`, named Commits – Git Graph, and replaces `an-dr.an-dr-com-mit-s`; settings, commands, and views are not carried over
+- Settings shared with the Commits desktop app are named `commits.<name>`, and settings only the extension reads `commits-vsc.<name>`, so a settings entry copies between the two unchanged; the `an-dr-com-mit-s.<name>` and `an-dr-commits.<name>` settings are no longer read
+- Commands and views are named `commits.<name>` instead of `an-dr-com-mit-s.<name>`
+- `commits.fetchAvatars` and `commits-vsc.statusBarIconOnly` default to on, as in the desktop app
+- Workspace state saved by versions before 3.0.0 is no longer read
+
+### Added
+
+- `commits.commitPanel.autoTabHeight` and `commits.experimental.newGraphVisual`, declared so the extension's settings match the desktop app's catalog
+
 ### Changed
 
 - Double-clicking a commit opens the files panel on it instead of unfolding the row; the unfolded view and the autoCenterCommitDetailsView setting are gone

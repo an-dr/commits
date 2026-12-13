@@ -3,13 +3,11 @@ import * as assert from "node:assert";
 import * as vscode from "vscode";
 
 function isPanelOpen() {
-  return vscode.window.tabGroups.all
-    .flatMap((g) => g.tabs)
-    .some((t) => t.label === "an-dr: Commits");
+  return vscode.window.tabGroups.all.flatMap((g) => g.tabs).some((t) => t.label === "Commits");
 }
 
 async function openPanel() {
-  await vscode.commands.executeCommand("an-dr-com-mit-s.view");
+  await vscode.commands.executeCommand("commits.view");
   const deadline = Date.now() + 2000;
   while (!isPanelOpen() && Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 50)); // eslint-disable-line no-await-in-loop
@@ -18,7 +16,7 @@ async function openPanel() {
 
 suite("GitGraphPanel", () => {
   suiteSetup(async () => {
-    const ext = vscode.extensions.getExtension("an-dr.an-dr-com-mit-s");
+    const ext = vscode.extensions.getExtension("an-dr.commits");
     await ext?.activate();
   });
 
@@ -41,7 +39,7 @@ suite("GitGraphPanel", () => {
     assert.ok(isPanelOpen());
 
     const tabsBefore = vscode.window.tabGroups.all.flatMap((g) => g.tabs).length;
-    await vscode.commands.executeCommand("an-dr-com-mit-s.view");
+    await vscode.commands.executeCommand("commits.view");
     await new Promise((r) => setTimeout(r, 300));
     const tabsAfter = vscode.window.tabGroups.all.flatMap((g) => g.tabs).length;
 

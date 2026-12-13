@@ -126,7 +126,9 @@ describe("getRepoInProgressState", () => {
     // A rebase stopped on a conflict also writes MERGE_HEAD; calling that a
     // merge would offer the user the wrong continue and abort actions.
     const state = await getRepoInProgressState(
-      createIo({ present: ["/repo/.git/rebase-merge", "/repo/.git/MERGE_HEAD"] })
+      createIo({
+        present: ["/repo/.git/rebase-merge", "/repo/.git/MERGE_HEAD"]
+      })
     );
 
     expect(state?.type).toBe("rebase");
@@ -136,7 +138,10 @@ describe("getRepoInProgressState", () => {
     const state = await getRepoInProgressState(
       createIo({
         present: ["/repo/.git/rebase-apply"],
-        files: { "/repo/.git/rebase-apply/next": "2", "/repo/.git/rebase-apply/last": "5" }
+        files: {
+          "/repo/.git/rebase-apply/next": "2",
+          "/repo/.git/rebase-apply/last": "5"
+        }
       })
     );
 
@@ -148,7 +153,10 @@ describe("getRepoInProgressState", () => {
     const state = await getRepoInProgressState(
       createIo({
         present: ["/repo/.git/rebase-merge"],
-        files: { "/repo/.git/rebase-merge/msgnum": "3", "/repo/.git/rebase-merge/end": "7" }
+        files: {
+          "/repo/.git/rebase-merge/msgnum": "3",
+          "/repo/.git/rebase-merge/end": "7"
+        }
       })
     );
 
@@ -213,7 +221,9 @@ describe("getRepoInProgressState", () => {
     const state = await getRepoInProgressState(
       createIo({
         present: ["/repo/.git/rebase-merge"],
-        files: { "/repo/.git/rebase-merge/final-commit": "# comment\nAdd the banner" }
+        files: {
+          "/repo/.git/rebase-merge/final-commit": "# comment\nAdd the banner"
+        }
       })
     );
 
@@ -222,7 +232,10 @@ describe("getRepoInProgressState", () => {
 
   it("carries the working-tree counts", async () => {
     const state = await getRepoInProgressState(
-      createIo({ present: ["/repo/.git/MERGE_HEAD"], status: "UU a.ts\n?? b.ts" })
+      createIo({
+        present: ["/repo/.git/MERGE_HEAD"],
+        status: "UU a.ts\n?? b.ts"
+      })
     );
 
     expect(state?.workingTreeStatus).toEqual({

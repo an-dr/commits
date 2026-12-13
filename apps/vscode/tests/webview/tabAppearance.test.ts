@@ -60,7 +60,13 @@ async function render(viewState: GG.GitGraphViewState) {
   await import("@/webview/main");
   messageListener = addEventListener.mock.calls.find(([type]) => type === "message")?.[1] ?? null;
   addEventListener.mockRestore();
-  receive({ command: "loadBranches", branches: ["main"], head: "main", hard: true, isRepo: true });
+  receive({
+    command: "loadBranches",
+    branches: ["main"],
+    head: "main",
+    hard: true,
+    isRepo: true
+  });
   receive({
     command: "loadCommits",
     commits,
@@ -73,7 +79,12 @@ async function render(viewState: GG.GitGraphViewState) {
 /** Dispatches a keydown as the given element, or the document body. */
 function press(key: string, options: KeyboardEventInit = {}, target?: Element) {
   (target ?? document.body).dispatchEvent(
-    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...options })
+    new KeyboardEvent("keydown", {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...options
+    })
   );
 }
 

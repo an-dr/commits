@@ -1,30 +1,28 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  EXTENSION_ID,
   getCommandId,
   getConfigKey,
+  getSettingNamespace,
   getVersionedStateKey,
-  getVirtualDocumentScheme,
-  shouldReadStagingLegacyState,
-  STAGING_EXTENSION_ID,
-  TARGET_EXTENSION_ID
+  getVirtualDocumentScheme
 } from "@/constant/const";
 
 describe("extension identity", () => {
-  it("keeps staging and target identities distinct until cutover", () => {
-    expect(EXTENSION_ID).toBe(STAGING_EXTENSION_ID);
-    expect(STAGING_EXTENSION_ID).not.toBe(TARGET_EXTENSION_ID);
-    expect(getCommandId("view")).toBe("an-dr-com-mit-s.view");
-    expect(getCommandId("view", TARGET_EXTENSION_ID)).toBe("an-dr-commits.view");
-    expect(getConfigKey("statusBarIconOnly")).toBe("an-dr-com-mit-s.statusBarIconOnly");
-    expect(getVirtualDocumentScheme()).toBe("an-dr-com-mit-s");
+  it("uses the commits identity for commands, settings, and documents", () => {
+    expect(getCommandId("view")).toBe("commits.view");
+    expect(getConfigKey("graphStyle")).toBe("commits.graphStyle");
+    expect(getVirtualDocumentScheme()).toBe("commits");
   });
 
-  it("isolates replacement state from legacy state keys", () => {
+  it("puts VS Code-only settings under commits-vsc", () => {
+    expect(getConfigKey("statusBarIconOnly")).toBe("commits-vsc.statusBarIconOnly");
+    expect(getSettingNamespace("blame.delayBlame")).toBe("commits-vsc");
+    expect(getSettingNamespace("repository.commits.fetchAvatars")).toBe("commits");
+  });
+
+  it("keeps workspace state under versioned keys", () => {
     expect(getVersionedStateKey("repoStates")).toBe("v2.repoStates");
     expect(getVersionedStateKey("lastActiveRepo")).toBe("v2.lastActiveRepo");
-    expect(shouldReadStagingLegacyState()).toBe(true);
-    expect(shouldReadStagingLegacyState(TARGET_EXTENSION_ID)).toBe(false);
   });
 });
