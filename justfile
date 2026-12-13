@@ -31,7 +31,7 @@ install: dist
 run: dist
     {{ launcher }}
 
-# Build the app into dist/app; part rebuilds only host, wasm, or web
+# Build the app into dist/app; part rebuilds only host or web
 [group('app')]
 dist part="":
     {{ if part == "" { "cargo xtask dist" } else { "cargo xtask dist --part " + part } }}

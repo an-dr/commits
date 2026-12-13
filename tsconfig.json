@@ -9,8 +9,6 @@
       "@an-dr/commits-core-backend/*": ["packages/core-backend/src/*"],
       "@an-dr/commits-core-ui-widgets/*": ["packages/core-ui-widgets/src/*"],
       "@an-dr/commits-core-ui-graph-view/*": ["packages/core-ui-graph-view/src/*"],
-      "@commits/adapter/*": ["apps/commits/bones-adapter/src/*"],
-      "@commits/ipc/*": ["ipc/ts/*"],
       "@an-dr/commits-webview-shell/assets/*": ["packages/webview-shell/assets/*"],
       "@an-dr/commits-webview-shell/*": ["packages/webview-shell/src/*"]
     },
@@ -20,10 +18,8 @@
     "types": ["node", "vitest/globals"]
   },
   "include": [
-    "apps/commits/bones-adapter/**/*.ts",
     "packages/core-ui-widgets/src/**/*.d.ts",
     "packages/webview-shell/**/*.ts",
-    "ipc/**/*.ts",
     "apps/commits/web/**/*.ts"
   ]
 }

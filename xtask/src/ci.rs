@@ -34,7 +34,6 @@ pub fn run(args: &[String]) -> Result {
         &mut process::npm(&app.root, &["install", "--no-audit", "--no-fund"]),
     )?;
     dist::run(&["--part", "web"].map(String::from))?;
-    dist::run(&["--part", "wasm"].map(String::from))?;
     let mut host_args = vec!["--part".into(), "host".into()];
     if let Some(target) = target {
         host_args.extend(["--target".into(), target.into()]);

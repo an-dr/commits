@@ -9,6 +9,10 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 - Replaced the TypeScript WebAssembly extension (`commits.wasm`) with a native Rust bones module (`CommitsModule`) that runs Git, watcher, health, and repository operations on background worker threads.
 - Served `page.html` directly through bones `PanelSource::Html` instead of a local TCP server and splash screen.
 
+### Removed
+
+- Dropped the StarlingMonkey/Wizer WebAssembly build toolchain, the `bones-kernel` `wasm` feature, and the `ipc/` host-guest wire protocol.
+
 ### Fixed
 
 - On Linux, the frameless window can be moved by dragging its title bar.

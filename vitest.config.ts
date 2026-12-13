@@ -25,8 +25,6 @@ export default defineConfig({
         find: new RegExp(`^@an-dr\\/commits-core-${pkg}\\/(.*)$`),
         replacement: at(`./packages/core-${pkg}/src/$1`),
       })),
-      { find: /^@commits\/adapter\/(.*)$/, replacement: at("./apps/commits/bones-adapter/src/$1") },
-      { find: /^@commits\/ipc\/(.*)$/, replacement: at("./ipc/ts/$1") },
     ],
   },
   test: {
