@@ -159,6 +159,11 @@ function applyTheme(theme: ThemePreset): void {
   };
   for (const [token, value] of Object.entries(theme.syntax)) variables[`--syntax-${token}`] = value;
   for (const [name, value] of Object.entries(variables)) document.documentElement.style.setProperty(name, value);
+  // The native window paints this where it has grown but the page has not
+  // yet re-laid out, so a resize shows the canvas colour instead of black.
+  if (/^#[0-9a-f]{6}$/i.test(colours.canvas)) {
+    window.ipc?.postMessage(JSON.stringify({ __bonesWindowAction: `background:${colours.canvas}` }));
+  }
 }
 
 function preset(id: string, name: string, mode: ThemeMode, values: readonly string[], syntaxValues: readonly string[]): ThemePreset {

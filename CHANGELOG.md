@@ -16,6 +16,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 ### Fixed
 
 - On Linux, the frameless window can be moved by dragging its title bar.
+- On Linux, the theme's canvas colour, not black, now fills the gap while the page catches up with a window resize.
 - Resolved slow WASM startup timeouts (BUG-002), UI-thread freezes on large repository loads (BUG-003), the local TCP page server workaround (BUG-005), and broken web-panel reload behavior (BUG-009).
 
 ## [2.1.0] - 2026-12-12
