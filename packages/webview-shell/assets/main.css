@@ -897,12 +897,12 @@ body.filesPanelHidden #filesPanel {
   flex: 0 0 auto;
 }
 
-/* Compact tabbed mode when the right panel is vertically short */
-#filesPanelTabs {
-  position: absolute;
-  top: var(--panel-bar-height);
-  left: 4px;
-  right: 4px;
+/* Standard tab bar shared by the main panel and review sidebar: every tab
+   shows an icon and label by default, collapsing to icon-only when the bar's
+   inline container is too narrow (tooltips still name each tab). */
+.uiTabs {
+  container-type: inline-size;
+  flex: none;
   height: 28px;
   display: flex;
   align-items: center;
@@ -911,29 +911,80 @@ body.filesPanelHidden #filesPanel {
   border-radius: 6px;
   background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
   box-sizing: border-box;
-  z-index: 3;
 }
-#filesPanelTabs[hidden] {
+.uiTabs[hidden] {
   display: none;
 }
-.filesPanelTab {
+.uiTab {
   flex: 1 1 0;
+  min-width: 0;
   height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 6px;
   border: 0;
   border-radius: 4px;
   background: transparent;
   color: color-mix(in srgb, var(--vscode-foreground) 72%, transparent);
   font-size: 11.5px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
-.filesPanelTab:hover {
+.uiTab:hover {
   color: var(--vscode-foreground);
 }
-.filesPanelTab.active {
+.uiTab.active {
   background: var(--vscode-editor-background);
   color: var(--vscode-foreground);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.uiTabIcon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.uiTabIcon svg {
+  width: 14px;
+  height: 14px;
+}
+.uiTabLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.uiTabCount {
+  flex: none;
+  min-width: 14px;
+  padding: 0 5px;
+  border-radius: 9px;
+  color: #fff;
+  background: var(--git-graph-primary, #6ba2f2);
+  font-size: 10px;
+  line-height: 15px;
+  text-align: center;
+}
+@container (max-width: 190px) {
+  .uiTab[data-tabs="2"] .uiTabLabel {
+    display: none;
+  }
+}
+@container (max-width: 300px) {
+  .uiTab:not([data-tabs="2"]) .uiTabLabel {
+    display: none;
+  }
+}
+
+/* Compact tabbed mode when the right panel is vertically short */
+#filesPanelTabs {
+  position: absolute;
+  top: var(--panel-bar-height);
+  left: 4px;
+  right: 4px;
+  z-index: 3;
 }
 #filesPanel.compactTabs #filesPanelContent,
 #filesPanel.compactTabs #filesPanelFooter {
@@ -942,6 +993,7 @@ body.filesPanelHidden #filesPanel {
   max-height: none;
   display: flex;
   flex-direction: column;
+  padding-top: 0;
   padding-bottom: 6px;
 }
 #filesPanel.compactTabs #filesPanelContent > .ncdChangesCard,
@@ -4275,18 +4327,6 @@ body:has(> .reviewView) #dialog.active {
   min-height: 0;
   gap: 6px;
 }
-/* The main window's compact panel tabs, in the flow instead of pinned. */
-.reviewTabs {
-  flex: none;
-  display: flex;
-  align-items: center;
-  height: 28px;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
-  box-sizing: border-box;
-}
 .reviewSideBody {
   display: flex;
   flex: 1 1 auto;
@@ -4334,49 +4374,6 @@ body:has(> .reviewView) #dialog.active {
   right: -5px;
   width: 6px;
   cursor: col-resize;
-}
-.reviewTabs .filesPanelTab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: 0;
-  padding: 0 6px;
-  white-space: nowrap;
-}
-/* In a narrow sidebar the labels give way to an ellipsis; the counts stay. */
-.reviewTabLabel {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.reviewTabCount {
-  flex: none;
-}
-/* Icons stay; the labels go first when the bar is narrow, and the tooltip
-   still names each tab. */
-.reviewTabs {
-  container-type: inline-size;
-}
-.reviewTabs .filesPanelTab svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
-@container (max-width: 300px) {
-  .reviewTabLabel {
-    display: none;
-  }
-}
-.reviewTabCount {
-  min-width: 14px;
-  padding: 0 5px;
-  border-radius: 9px;
-  color: #fff;
-  background: var(--git-graph-primary, #6ba2f2);
-  font-size: 10px;
-  line-height: 15px;
-  text-align: center;
 }
 /* The changed block the navigation buttons are on. */
 .diffCurrentChange {

@@ -1,4 +1,5 @@
 import { PanelBar } from "./panelBar";
+import { createTabBar, type TabBarHandle } from "./tabBar";
 import { toolbarIcons } from "./utils/icons";
 import { clamp } from "./utils/math";
 
@@ -23,9 +24,8 @@ export class FilesPanel {
   private readonly bar: PanelBar;
   private readonly toggleBtn: HTMLElement;
   private readonly modeBtn: HTMLButtonElement;
+  private readonly tabBar: TabBarHandle;
   private readonly tabsElem: HTMLElement;
-  private readonly filesTabBtn: HTMLButtonElement;
-  private readonly detailsTabBtn: HTMLButtonElement;
   private readonly contentElem: HTMLElement;
   private readonly footerElem: HTMLElement;
   private activeTab: "files" | "details" = "files";
@@ -68,23 +68,18 @@ export class FilesPanel {
       closeBtn.parentElement.insertBefore(this.modeBtn, closeBtn);
     }
 
-    this.tabsElem = document.createElement("div");
-    this.tabsElem.id = "filesPanelTabs";
-    this.tabsElem.setAttribute("role", "tablist");
+    this.tabBar = createTabBar(
+      {
+        id: "filesPanelTabs",
+        items: [
+          { id: "files", icon: toolbarIcons.changedFiles, label: "Files", active: true },
+          { id: "details", icon: toolbarIcons.details, label: "Details" }
+        ]
+      },
+      (id) => this.selectTab(id === "details" ? "details" : "files")
+    );
+    this.tabsElem = this.tabBar.element;
     this.tabsElem.hidden = true;
-    this.filesTabBtn = document.createElement("button");
-    this.filesTabBtn.type = "button";
-    this.filesTabBtn.className = "filesPanelTab active";
-    this.filesTabBtn.setAttribute("role", "tab");
-    this.filesTabBtn.textContent = "Files";
-    this.filesTabBtn.addEventListener("click", () => this.selectTab("files"));
-    this.detailsTabBtn = document.createElement("button");
-    this.detailsTabBtn.type = "button";
-    this.detailsTabBtn.className = "filesPanelTab";
-    this.detailsTabBtn.setAttribute("role", "tab");
-    this.detailsTabBtn.textContent = "Details";
-    this.detailsTabBtn.addEventListener("click", () => this.selectTab("details"));
-    this.tabsElem.append(this.filesTabBtn, this.detailsTabBtn);
     this.panel.appendChild(this.tabsElem);
 
     // The panel owns its toolbar toggle the way the branch panel owns its own,
@@ -238,10 +233,7 @@ export class FilesPanel {
   private selectTab(tab: "files" | "details") {
     this.activeTab = tab;
     this.panel.dataset.activeTab = tab;
-    this.filesTabBtn.classList.toggle("active", tab === "files");
-    this.filesTabBtn.setAttribute("aria-selected", String(tab === "files"));
-    this.detailsTabBtn.classList.toggle("active", tab === "details");
-    this.detailsTabBtn.setAttribute("aria-selected", String(tab === "details"));
+    this.tabBar.setActive(tab);
     if (tab === "files") {
       requestAnimationFrame(() => this.fitFileCounts());
     }
@@ -266,9 +258,11 @@ export class FilesPanel {
     this.modeBtn.title = this.preferTabbed ? "Show cards stacked" : "Show cards in tabs";
     this.panel.classList.toggle("compactTabs", compact);
     this.tabsElem.hidden = !compact;
-    this.detailsTabBtn.textContent = this.footerElem.querySelector(".changesFooter")
-      ? "Commit"
-      : "Details";
+    const isCommitComposer = this.footerElem.querySelector(".changesFooter") !== null;
+    this.tabBar.setItem("details", {
+      label: isCommitComposer ? "Commit" : "Details",
+      icon: isCommitComposer ? toolbarIcons.commit : toolbarIcons.details
+    });
     if (compact) {
       this.panel.dataset.activeTab = this.activeTab;
       this.contentElem.style.bottom = "0px";

@@ -9,10 +9,12 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 - Made selected commits stand out across the commit table with a left accent rail, framed row tint, and highlighted hash pill.
 - Moved the standalone update feed setting out of **Appearance** into its own **Updates** settings section, renamed it to **Custom update source URL**, and fixed its placeholder and description to reflect the default GitHub release feed.
 - Made clickable hash copy pills in the graph **ID** column the default behavior and removed the `commits.experimental.hashPills` setting.
+- Unified panel tab bars across the main window and Review sidebar into a shared icon-and-label tab component that automatically collapses to icons when space is tight, adding icons to the main window's **Files** and **Details** / **Commit** tabs.
 
 ### Fixed
 
 - Fixed Review sidebar file icons being covered by a permanent square toggle; files now show their normal icon by default, swap to an unchecked circle on hover, and show a checked circle once marked reviewed.
+- Aligned the top spacing of the **Files** and **Details** / **Commit** cards in tabbed panel mode so both start at the same offset below the tab bar.
 
 ## [2.4.0] - 2026-12-14
 

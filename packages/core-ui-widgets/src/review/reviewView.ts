@@ -28,6 +28,7 @@ import { handleDiffViewClick, newDiffViewState, renderDiffView, rowsFromLineDiff
 import { escapeHtml } from "../utils/html";
 import { toolbarIcons } from "../utils/icons";
 import { renderFilesCard } from "../changesPanelRender";
+import { renderTabBarHtml } from "../tabBar";
 import { sumChanges } from "../commitDetailsDock";
 import { renderCommitFileRow } from "../commitFileRow";
 import { buildFileTree, renderFileList, renderFileTree, type FileLayout } from "../fileTree";
@@ -623,16 +624,14 @@ export class ReviewView {
    */
   private renderSidebar(): string {
     const open = this.review.threads.filter((t) => t.status === "open").length;
-    const tab = (id: "changes" | "all" | "comments", icon: string, label: string, count: number | null) =>
-      `<button class="filesPanelTab${this.tab === id ? " active" : ""}" data-action="tab" data-tab="${id}" title="${escapeHtml(label)}">${icon}<span class="reviewTabLabel">${escapeHtml(label)}</span>` +
-      (count === null || count === 0 ? "" : `<span class="reviewTabCount">${count}</span>`) +
-      "</button>";
-    const bar =
-      '<div class="reviewTabs">' +
-      tab("changes", toolbarIcons.changedFiles, l10n.reviewChangedFiles, this.changes.length) +
-      tab("all", toolbarIcons.folder, l10n.reviewAllFiles, null) +
-      tab("comments", toolbarIcons.comment, l10n.reviewComments, open) +
-      "</div>";
+    const bar = renderTabBarHtml({
+      className: "reviewTabs",
+      items: [
+        { id: "changes", icon: toolbarIcons.changedFiles, label: l10n.reviewChangedFiles, count: this.changes.length, dataAction: "tab", active: this.tab === "changes" },
+        { id: "all", icon: toolbarIcons.folder, label: l10n.reviewAllFiles, count: null, dataAction: "tab", active: this.tab === "all" },
+        { id: "comments", icon: toolbarIcons.comment, label: l10n.reviewComments, count: open, dataAction: "tab", active: this.tab === "comments" }
+      ]
+    });
     const body = this.tab === "all" ? this.renderAllFiles() : this.tab === "comments" ? this.renderComments() : this.renderChangedFiles();
     return `<div class="reviewSidebar">${bar}<div class="reviewSideBody">${body}</div><div class="reviewSidebarResize"></div></div>`;
   }
