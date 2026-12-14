@@ -301,6 +301,7 @@ class Vertex {
 
 export class Graph {
   private config: Config;
+  private readonly baseGridX: number;
 
   private svg: SVGElement;
   private svgGroup: SVGGElement | null = null;
@@ -315,6 +316,7 @@ export class Graph {
 
   constructor(id: string, config: Config) {
     this.config = config;
+    this.baseGridX = config.grid.x;
 
     let svgNamespace = "http://www.w3.org/2000/svg";
     let defs = document.createElementNS(svgNamespace, "defs"),
@@ -418,20 +420,55 @@ export class Graph {
   }
 
   /**
-   * Pixel offset of each commit's own lane, so a row's text can begin just past
-   * its own vertex instead of past the widest lane in the whole table.
+   * Pixel width of the widest lane in the graph.
    */
   public getWidth() {
-    let x = 0,
-      i,
-      p;
-    for (i = 0; i < this.vertices.length; i++) {
-      p = this.vertices[i].getNextPoint();
+    return this.getMaxLanes() * this.config.grid.x;
+  }
+
+  /** Maximum number of concurrent lanes across all loaded commits. */
+  public getMaxLanes(): number {
+    let x = 0;
+    for (let i = 0; i < this.vertices.length; i++) {
+      const p = this.vertices[i].getNextPoint();
       if (p.x > x) {
         x = p.x;
       }
     }
-    return x * this.config.grid.x;
+    return x;
+  }
+
+  /**
+   * Pixel indent for a single commit row: just past the rightmost active lane
+   * passing through that row, clamped to `maxWidth` when the graph is capped.
+   */
+  public getRowIndent(index: number): number {
+    if (index < 0 || index >= this.vertices.length) {
+      return Math.max(this.config.grid.x + this.config.grid.offsetX, 0);
+    }
+    const lanes = Math.max(1, this.vertices[index].getNextPoint().x);
+    const raw = lanes * this.config.grid.x + this.config.grid.offsetX;
+    return this.maxWidth > -1 ? Math.min(raw, this.maxWidth) : Math.max(raw, 0);
+  }
+
+  /**
+   * Adapts horizontal lane spacing (`grid.x`) to fit more branches before
+   * hitting `maxWidth`, then applies the fade cap. Returns true when `grid.x`
+   * changed and the SVG should be re-rendered.
+   */
+  public adaptToMaxWidth(maxWidth: number): boolean {
+    const MIN_LANE_WIDTH = 9;
+    const maxLanes = this.getMaxLanes();
+    let nextGridX = this.baseGridX;
+    if (maxWidth > 0 && maxLanes > 0 && maxLanes * this.baseGridX + this.config.grid.offsetX > maxWidth) {
+      const available = Math.max(maxWidth - this.config.grid.offsetX, MIN_LANE_WIDTH);
+      nextGridX = Math.max(MIN_LANE_WIDTH, Math.min(this.baseGridX, Math.floor(available / maxLanes)));
+    }
+    const gridChanged = nextGridX !== this.config.grid.x;
+    this.config.grid.x = nextGridX;
+    this.maxWidth = maxWidth;
+    this.applyMaxWidth(this.getWidth());
+    return gridChanged;
   }
 
   public getHeight() {
@@ -455,8 +492,10 @@ export class Graph {
   }
 
   private applyMaxWidth(width: number) {
-    let offset1 = this.maxWidth > -1 ? (this.maxWidth - 12) / width : 1;
-    let offset2 = this.maxWidth > -1 ? this.maxWidth / width : 1;
+    const safeWidth = Math.max(width, 1);
+    const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+    let offset1 = this.maxWidth > -1 ? clamp01((this.maxWidth - 12) / safeWidth) : 1;
+    let offset2 = this.maxWidth > -1 ? clamp01(this.maxWidth / safeWidth) : 1;
     this.svgGradientStop1.setAttribute("offset", offset1.toString());
     this.svgGradientStop2.setAttribute("offset", offset2.toString());
   }

@@ -15,8 +15,10 @@ export interface CommitRowsModel {
   commitHead: string | null;
   /** Checked-out branch; its label carries the current-branch icon. */
   branchHead: string | null;
-  /** Where every message starts, past the widest graph lane. */
+  /** Where every message starts when `rowIndent` is omitted. */
   messageIndent: number;
+  /** Optional per-row indent, placing each message just past its row's active lanes. */
+  rowIndent?: (index: number) => number;
   showCommitted: boolean;
   showId: boolean;
   config: Config;
@@ -110,7 +112,7 @@ export function renderCommitRows(m: CommitRowsModel): string {
         '" style="--git-graph-color:' +
         escapeHtml(m.laneColour(i)) +
         '"><td><span class="description" style="padding-left:' +
-        m.messageIndent +
+        (m.rowIndent ? m.rowIndent(i) : m.messageIndent) +
         'px">' +
         refs +
         (m.commits[i].hash === m.commitHead ? "<b>" + message + "</b>" : message) +
@@ -135,7 +137,15 @@ export function renderCommitRows(m: CommitRowsModel): string {
           ? '<td class="idCol text" title="' +
             escapeHtml(m.commits[i].hash) +
             '">' +
-            abbrevCommit(m.commits[i].hash) +
+            (m.commits[i].hash !== UNCOMMITTED
+              ? '<button type="button" class="idHashPill" data-hash="' +
+                escapeHtml(m.commits[i].hash) +
+                '" title="' +
+                escapeHtml(l10n.ncdCopyHash + ": " + m.commits[i].hash) +
+                '">' +
+                abbrevCommit(m.commits[i].hash) +
+                "</button>"
+              : abbrevCommit(m.commits[i].hash)) +
             "</td>"
           : "") +
         "</tr>";

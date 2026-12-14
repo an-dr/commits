@@ -13,6 +13,7 @@ import type { GitWorkingTreeChange } from "@an-dr/commits-core-protocol/models";
 import { initActivityIndicator, noteActivityResponse } from "@an-dr/commits-core-ui-widgets/activityIndicator";
 import {
   BranchPanel,
+  LOCAL_HEADER_KEY,
   NO_REMOTE_INFO,
   REMOTE_HEADER_PREFIX,
   TAG_PREFIX,
@@ -48,9 +49,11 @@ import {
   isDialogOpen,
   showActionRunningDialog,
   showCheckboxDialog,
+  showCleanWorkingTreeDialog,
   showConfirmationDialog,
   showErrorDialog,
   showFormDialog,
+  showPruneBranchesDialog,
   showRefInputDialog,
   showSelectDialog,
   showTextInputDialog
@@ -245,7 +248,8 @@ class GitGraphView {
         layoutChanged: (layout) => {
           this.filesLayout = layout;
           this.saveState();
-        }
+        },
+        cleanWorkingTree: (source) => this.openCleanWorkingTreeDialog(source)
       },
       this.filesLayout,
       (html) => this.filesPanel.setContent(html)
@@ -976,15 +980,7 @@ class GitGraphView {
     const remoteAvailable = this.gitBranchHead !== null && this.gitBranchHead !== "HEAD";
     const tools = this.openInTools();
     this.toolbar.setButtons([
-      {
-        id: "resetBtn",
-        icon: '<i class="ti ti-history"></i>',
-        title: l10n.resetToHead,
-        visible: remoteAvailable,
-        onClick: () => this.resetToHead()
-      },
-      // Fetch, pull and push, then refresh: the remote round trip in the order
-      // it is usually run, with the local re-read after it.
+      // Fetch, pull and push: the remote round trip in the order it is usually run.
       {
         id: "fetchBtn",
         icon: '<i class="ti ti-download"></i>',
@@ -1015,13 +1011,6 @@ class GitGraphView {
         syncHighlight: (this.aheadBehind?.ahead ?? 0) > 0,
         syncCount: this.aheadBehind?.ahead ?? 0,
         onClick: () => requestRemoteOperation("push")
-      },
-      {
-        id: "refreshBtn",
-        icon: '<i class="ti ti-refresh"></i>',
-        title: l10n.refresh,
-        visible: true,
-        onClick: () => this.refresh(true)
       },
       // Last, so it sits against the app menu, and labelled, because "open in"
       // is a question of which tool -- an icon alone could not say.
@@ -1058,31 +1047,17 @@ class GitGraphView {
     ]);
   }
 
-  /** Resets the current branch to HEAD, discarding the working tree. */
-  private resetToHead() {
-    if (this.gitBranchHead === null) {
+  private openCleanWorkingTreeDialog(source: HTMLElement | null) {
+    if (this.currentRepo === null) {
       return;
     }
-    showSelectDialog(
-      l10n.dialogResetConfirm
-        .replace("{0}", `<b><i>${escapeHtml(this.gitBranchHead)}</i></b>`)
-        .replace("{1}", "<b><i>HEAD</i></b>"),
-      "hard",
-      [
-        { name: l10n.dialogResetSoft, value: "soft" },
-        { name: l10n.dialogResetMixed, value: "mixed" },
-        { name: l10n.dialogResetHard, value: "hard" }
-      ],
-      l10n.dialogYesReset,
-      (mode) =>
-        sendMessage({
-          command: "resetToCommit",
-          repo: this.currentRepo!,
-          commitHash: "HEAD",
-          resetMode: <GitResetMode>mode
-        }),
-      document.getElementById("resetBtn")
-    );
+    showCleanWorkingTreeDialog((options) => {
+      sendMessage({
+        command: "cleanWorkingTree",
+        repo: this.currentRepo!,
+        ...options
+      });
+    }, source);
   }
 
   /** The remote a plain push resolves to: the only remote, or the configured default. */
@@ -1199,6 +1174,79 @@ class GitGraphView {
     );
   }
 
+  private showLocalHeaderMenu(source: HTMLElement, event: MouseEvent) {
+    const menu: ContextMenuElement[] = [
+      {
+        title: l10n.localHeaderPruneBranches,
+        onClick: () => {
+          if (this.currentRepo === null) {
+            return;
+          }
+          showPruneBranchesDialog((options) => {
+            sendMessage({
+              command: "pruneLocalBranches",
+              repo: this.currentRepo!,
+              ...options
+            });
+          }, source);
+        }
+      },
+      {
+        title: l10n.localHeaderNewBranch,
+        onClick: () => {
+          if (this.currentRepo === null || this.commitHead === null) {
+            return;
+          }
+          showRefInputDialog(
+            l10n.dialogCreateBranchTitle.replace("{0}", "<b><i>HEAD</i></b>"),
+            "",
+            l10n.createBranch,
+            (branchName) =>
+              sendMessage({
+                command: "createBranch",
+                repo: this.currentRepo!,
+                commitHash: this.commitHead!,
+                branchName,
+                force: false
+              }),
+            source
+          );
+        }
+      },
+      null,
+      {
+        title: l10n.localHeaderFetchAndPrune,
+        onClick: () => {
+          if (this.currentRepo === null) {
+            return;
+          }
+          sendMessage({
+            command: "pruneLocalBranches",
+            repo: this.currentRepo,
+            fetchPrune: true,
+            deleteGone: false,
+            deleteMerged: false,
+            forceDeleteGone: false
+          });
+        }
+      }
+    ];
+    if (this.branchPanel.hasLocalFolders()) {
+      menu.push(
+        null,
+        {
+          title: l10n.localHeaderExpandFolders,
+          onClick: () => this.branchPanel.expandLocalFolders()
+        },
+        {
+          title: l10n.localHeaderCollapseFolders,
+          onClick: () => this.branchPanel.collapseLocalFolders()
+        }
+      );
+    }
+    showContextMenu(event, menu, source);
+  }
+
   private showRemoteHeaderMenu(remoteName: string, source: HTMLElement, event: MouseEvent) {
     const url = this.remoteInfo.remotes[remoteName] ?? "";
     const menu: ContextMenuElement[] = [
@@ -1260,6 +1308,12 @@ class GitGraphView {
     source: HTMLElement,
     event: MouseEvent
   ) {
+    if (value === LOCAL_HEADER_KEY) {
+      if (kind === "contextMenu") {
+        this.showLocalHeaderMenu(source, event);
+      }
+      return;
+    }
     if (value.startsWith(REMOTE_HEADER_PREFIX)) {
       if (kind === "contextMenu") {
         this.showRemoteHeaderMenu(value.slice(REMOTE_HEADER_PREFIX.length), source, event);
@@ -1849,15 +1903,15 @@ class GitGraphView {
   private renderTable() {
     const showCommitted = viewState.columnVisibility.Committed;
     const showId = viewState.columnVisibility.ID;
-    // The graph is drawn over the left of the Graph column, so every message
-    // starts past the widest lane instead of past its own. A per-row offset
-    // would leave the messages ragged.
+    const maxGraphWidth = this.computeGraphMaxWidth();
+    this.graph.adaptToMaxWidth(maxGraphWidth);
     const messageIndent = Math.max(this.graph.getWidth() + this.config.grid.offsetX, 0);
     const html = renderCommitRows({
       commits: this.commits,
       commitHead: this.commitHead,
       branchHead: this.gitBranchHead,
       messageIndent,
+      rowIndent: (i) => this.graph.getRowIndent(i),
       showCommitted,
       showId,
       config: this.config,
@@ -2381,6 +2435,32 @@ class GitGraphView {
    * the user still says which, and every choice confirms before Git runs.
    */
   private registerRefDragAndDrop() {
+    this.tableElem.addEventListener(
+      "click",
+      (e: MouseEvent) => {
+        if (!document.body.classList.contains("hashPills")) {
+          return;
+        }
+        const pill = (<Element>e.target).closest<HTMLElement>(".idHashPill");
+        const hash = pill?.dataset.hash;
+        if (pill === null || hash === undefined || hash === "") {
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        sendMessage({ command: "copyToClipboard", type: "Commit Hash", data: hash });
+        const original = pill.dataset.abbrev ?? pill.textContent ?? "";
+        pill.dataset.abbrev = original;
+        pill.textContent = "Copied!";
+        pill.classList.add("copied");
+        window.setTimeout(() => {
+          pill.textContent = original;
+          pill.classList.remove("copied");
+        }, 800);
+      },
+      true
+    );
+
     this.tableElem.addEventListener("dragstart", (e: DragEvent) => {
       const badge = (<Element>e.target).closest<HTMLElement>("[data-drag-ref-type]");
       if (badge === null || e.dataTransfer === null) {
@@ -2668,12 +2748,46 @@ class GitGraphView {
    * graph/message column still absorbs whatever space the fixed columns
    * beside it do not need, so it is never narrowed to fit a column of its own.
    */
+  /**
+   * Maximum pixel width the graph may occupy inside the first column while
+   * keeping commit messages readable. Returns -1 when layout width is unknown.
+   */
+  private computeGraphMaxWidth(): number {
+    const firstHeader = document.querySelector<HTMLElement>("#tableColHeaders th:first-child");
+    const colWidth = firstHeader?.clientWidth ?? 0;
+    if (colWidth <= 0) {
+      return -1;
+    }
+    const MIN_MESSAGE_WIDTH = 200;
+    if (colWidth > MIN_MESSAGE_WIDTH + 48) {
+      return Math.max(48, Math.min(Math.floor(colWidth * 0.45), colWidth - MIN_MESSAGE_WIDTH));
+    }
+    return Math.max(32, Math.floor(colWidth * 0.35));
+  }
+
   private applyTableLayout() {
-    this.graph.limitMaxWidth(-1);
+    const maxGraphWidth = this.computeGraphMaxWidth();
+    const gridChanged = this.graph.adaptToMaxWidth(maxGraphWidth);
+    const rows = this.tableElem.querySelectorAll<HTMLElement>("tr[data-id]");
+    for (let i = 0; i < rows.length; i++) {
+      const id = Number(rows[i].dataset.id);
+      const desc = rows[i].querySelector<HTMLElement>(".description");
+      if (desc !== null && Number.isFinite(id)) {
+        desc.style.paddingLeft = `${this.graph.getRowIndent(id)}px`;
+      }
+    }
+    if (gridChanged) {
+      this.renderGraph();
+    }
   }
 
   /* Observers */
   private observeWindowSizeChanges() {
+    new ResizeObserver(() => {
+      if (this.commits.length > 0) {
+        this.applyTableLayout();
+      }
+    }).observe(this.tableElem);
     let windowWidth = window.outerWidth,
       windowHeight = window.outerHeight;
     window.addEventListener("resize", () => {
@@ -3047,7 +3161,7 @@ let gitGraph!: GitGraphView;
 export function startCommitsView() {
   // Before the view is built, so the loads its constructor starts are the
   // first thing the activity light reports rather than the first it misses.
-  initActivityIndicator();
+  initActivityIndicator(() => gitGraph?.refresh(true));
   gitGraph = new GitGraphView(
     viewState.repos,
     viewState.lastActiveRepo,
@@ -3124,6 +3238,9 @@ window.addEventListener("message", (event) => {
       break;
     case "deleteBranch":
       refreshGraphOrDisplayError(msg.status, l10n.unableToDeleteBranch);
+      break;
+    case "pruneLocalBranches":
+      refreshGraphOrDisplayError(msg.status, l10n.pruneBranchesError);
       break;
     case "deleteTag":
       refreshGraphOrDisplayError(msg.status, l10n.unableToDeleteTag);
@@ -3256,6 +3373,9 @@ window.addEventListener("message", (event) => {
       if (msg.status !== null) {
         showErrorDialog(l10n.unableToRunTool, msg.status, null);
       }
+      break;
+    case "cleanWorkingTree":
+      refreshGraphOrDisplayError(msg.status, l10n.cleanWorkingTreeError);
       break;
     case "resetToCommit":
       refreshGraphOrDisplayError(msg.status, l10n.unableToReset);

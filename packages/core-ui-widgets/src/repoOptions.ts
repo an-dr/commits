@@ -21,16 +21,19 @@ export interface RepoOption {
  * containment is the only thing to go on.
  */
 export function repoDropdownOptions(repos: GitRepoSet): RepoOption[] {
-  const sortedPaths = Object.keys(repos).toSorted();
-  return sortedPaths.map((path) => {
-    const repoComps = path.split("/");
+  const normalize = (p: string) => p.replaceAll("\\", "/").replace(/\/+$/, "");
+  const sortedPaths = Object.keys(repos).toSorted((a, b) => normalize(a).localeCompare(normalize(b)));
+  const normalizedPaths = sortedPaths.map(normalize);
+  return sortedPaths.map((path, index) => {
+    const normPath = normalizedPaths[index];
+    const repoComps = normPath.split("/");
     const stated = repos[path].depth;
     const depth =
       typeof stated === "number"
         ? stated
-        : sortedPaths.filter((other) => other !== path && path.startsWith(other + "/")).length;
+        : normalizedPaths.filter((other) => other !== normPath && normPath.startsWith(other + "/")).length;
     return {
-      name: repoComps[repoComps.length - 1],
+      name: repoComps[repoComps.length - 1] || path,
       value: path,
       depth
     };

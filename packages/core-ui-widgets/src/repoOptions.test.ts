@@ -33,4 +33,17 @@ describe("repoDropdownOptions", () => {
     });
     expect(options.map((o) => o.depth)).toEqual([0, 0]);
   });
+
+  it("extracts folder names and nesting for Windows backslash paths", () => {
+    const options = repoDropdownOptions({
+      "C:\\00_Code\\dev-suite": { columnWidths: null },
+      "C:\\00_Code\\dev-suite\\agents": { columnWidths: null },
+      "C:\\00_Code\\dev-suite/commits": { columnWidths: null }
+    });
+    expect(options.map((o) => [o.name, o.depth, o.value])).toEqual([
+      ["dev-suite", 0, "C:\\00_Code\\dev-suite"],
+      ["agents", 1, "C:\\00_Code\\dev-suite\\agents"],
+      ["commits", 1, "C:\\00_Code\\dev-suite/commits"]
+    ]);
+  });
 });

@@ -53,6 +53,7 @@ export type GitGraphViewState = {
   branchPanelGroupsFirst: boolean;
   commitPanelAutoTabHeight?: number;
   experimentalNewGraphVisual?: boolean;
+  experimentalHashPills?: boolean;
   branchPanelFlattenSingleChildGroups: boolean;
   confirmAbortRepoInProgress: boolean;
   columnVisibility: { Committed: boolean; ID: boolean };

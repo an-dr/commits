@@ -868,6 +868,12 @@ body.filesPanelHidden #filesPanel {
   font-size: 12px;
   overflow: hidden;
 }
+/* In stacked mode, keep the details/commit card to at most half the panel
+   height so a long commit message scrolls inside its card instead of pushing
+   the files list off-screen. */
+#filesPanel:not(.compactTabs) #filesPanelFooter {
+  max-height: 50%;
+}
 /* Every details area is a framed card like the file card above it, so it
    sits as close to the panel sides as that card does. */
 #filesPanelFooter:has(> .ncdDock) {
@@ -1065,26 +1071,26 @@ body.filesPanelHidden #filesPanel {
   width: 100%;
   max-width: 0;
 }
-/* Fixed, programmatic widths: wide enough for the compact date/time or an
-   avatar, never user-resizable, and never dependent on a row's own content.
-   committedCol carries real headroom above the ~98px an exact-fit avatar +
-   10-character ISO date needs, since a non-monospace font fallback or
-   non-100% display scaling can render that string wider than the geometric
-   estimate. */
+/* Fixed, tight programmatic widths: just wide enough for the avatar + compact
+   date/time or short hash, leaving maximum room for commit messages. */
 #commitTable td.committedCol,
 #commitTable th.committedCol {
-  width: 150px;
-  max-width: 150px;
+  width: 112px;
+  max-width: 112px;
 }
 #commitTable td.idCol,
 #commitTable th.idCol {
-  width: 84px;
-  max-width: 84px;
+  width: 72px;
+  max-width: 72px;
 }
-/* The graph and message column reads as a list, so its header sits left while
-   the trailing columns stay centred over their values. */
-#commitTable th.tableColHeader:first-child {
+/* Every column header aligns left with its column values. */
+#commitTable th.tableColHeader {
   text-align: left;
+}
+#commitTable th.committedCol,
+#commitTable th.idCol {
+  padding-left: 4px;
+  padding-right: 4px;
 }
 #commitTable table,
 #commitTable tbody,
@@ -1543,7 +1549,11 @@ body.vscode-light #commitTable tr.commit.head td {
 }
 #commitTable td.committedCol,
 #commitTable th.committedCol {
-  text-align: center;
+  text-align: left;
+}
+#commitTable td.idCol,
+#commitTable th.idCol {
+  text-align: left;
 }
 #commitTable td.idCol {
   font-family: var(--vscode-editor-font-family, monospace);
@@ -1562,8 +1572,8 @@ body.vscode-light #commitTable tr.commit.head td {
   }
   #commitTable td.committedCol,
   #commitTable th.committedCol {
-    width: 34px;
-    max-width: 34px;
+    width: 28px;
+    max-width: 28px;
   }
 }
 @container graphContent (max-width: 420px) {
@@ -1694,24 +1704,53 @@ body.vscode-light .gitRef {
   text-overflow: ellipsis;
   padding-right: 22px;
 }
-/* Ready/busy light, beside the repo it reports on. Sized like an icon button
-   so the row keeps its rhythm, but it is not one: nothing here is clickable,
-   and only the tooltip carries the detail. */
+/* Ready/busy light beside the repo selector. Clicking it refreshes the view,
+   so hovering while idle swaps the check for a refresh icon as an explicit cue. */
 .activityStatus {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  cursor: pointer;
   /* Grey and quiet while nothing runs: the check is a reassurance, not a
      control competing with the buttons around it. */
   opacity: 0.55;
   color: var(--vscode-foreground);
+  transition: opacity 120ms ease, background-color 120ms ease;
+}
+.activityStatus:hover,
+.activityStatus:focus-visible {
+  opacity: 1;
+  background-color: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.16));
+  outline: none;
+}
+.activityStatus:focus-visible {
+  box-shadow: 0 0 0 1px var(--vscode-focusBorder, currentColor);
 }
 .activityStatus svg {
   width: 15px;
   height: 15px;
+  display: block;
+}
+.activityStatusIdle,
+.activityStatusRefresh {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.activityStatusRefresh {
+  display: none;
+}
+.activityStatus:not(.busy):hover .activityStatusIdle,
+.activityStatus:not(.busy):focus-visible .activityStatusIdle {
+  display: none;
+}
+.activityStatus:not(.busy):hover .activityStatusRefresh,
+.activityStatus:not(.busy):focus-visible .activityStatusRefresh {
+  display: flex;
 }
 /* Working: the theme's accent, at full strength, so the change is visible in
    peripheral vision without the control moving or resizing. */
@@ -2400,6 +2439,7 @@ tr.filterHidden {
   letter-spacing: 0;
 }
 /* The tree/list switch closes the header, after the totals when there are any. */
+.ncdCleanTreeBtn,
 .ncdLayoutSwitch {
   display: flex;
   align-items: center;
@@ -2418,13 +2458,22 @@ tr.filterHidden {
   cursor: pointer;
   transition: background-color 120ms ease, opacity 120ms ease;
 }
+.ncdCleanTreeBtn {
+  margin-right: 2px;
+}
+.ncdCleanTreeBtn + .ncdLayoutSwitch {
+  margin-left: 0;
+}
+.ncdChangesTotals + .ncdCleanTreeBtn,
 .ncdChangesTotals + .ncdLayoutSwitch {
   margin-left: 6px;
 }
+.ncdCleanTreeBtn:hover,
 .ncdLayoutSwitch:hover {
   opacity: 1;
   background: rgba(128, 128, 128, 0.18);
 }
+.ncdCleanTreeBtn svg,
 .ncdLayoutSwitch svg {
   width: 13px;
   height: 13px;
@@ -2892,6 +2941,69 @@ tr.filterHidden {
   display: flex;
   flex-direction: column;
 }
+.ncdScopeGroup {
+  display: flex;
+  flex-direction: column;
+  padding: 5px 8px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 5px;
+  transition: border-color 140ms ease;
+}
+.ncdScopeGroup:has(> .ncdScopeRow input:checked) {
+  border-color: var(--vscode-focusBorder);
+}
+.ncdScopeRow {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.ncdScopeRow > span {
+  display: flex;
+  flex-direction: column;
+}
+.ncdScopeExtra {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0;
+  transition: grid-template-rows 180ms ease, opacity 160ms ease, margin-top 180ms ease;
+}
+.ncdScopeExtra.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 8px;
+}
+.ncdScopeExtra > div {
+  overflow: hidden;
+  padding-left: 22px;
+}
+.ncdScopeInput {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--vscode-input-foreground, inherit);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, rgba(128, 128, 128, 0.45));
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+.ncdScopeInput:focus {
+  outline: none;
+  border-color: var(--vscode-focusBorder);
+}
+.ncdScopeSubOption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  opacity: 0.9;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ncdScopeExtra {
+    transition: none;
+  }
+}
 
 /* Motion. Short, and only where it shows where something came from or went:
    menus and windows grow from where they open, panels slide from their edge,
@@ -2954,7 +3066,7 @@ body.newGraphVisual .gitRef.head {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
 }
 
-body.newGraphVisual #commitGraph svg circle {
+body.newGraphVisual #commitGraph svg circle:not(.current) {
   stroke: var(--vscode-editor-background);
   stroke-width: 1.5px;
   paint-order: stroke;
@@ -2964,6 +3076,45 @@ body.newGraphVisual #commitTable td.date,
 body.newGraphVisual #commitTable td.commit {
   opacity: 0.72;
   font-variant-numeric: tabular-nums;
+}
+
+/* Experimental: Hash Pills in the graph ID column */
+.idHashPill {
+  all: unset;
+  font: inherit;
+  color: inherit;
+  cursor: inherit;
+}
+body.hashPills #commitTable td.idCol,
+body.hashPills #commitTable th.idCol {
+  width: 82px;
+  max-width: 82px;
+}
+body.hashPills .idHashPill {
+  display: inline-block;
+  min-width: calc(8ch + 14px);
+  box-sizing: border-box;
+  text-align: center;
+  font: 11px var(--vscode-editor-font-family, monospace);
+  line-height: 16px;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--vscode-foreground) 7%, transparent);
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  vertical-align: middle;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+body.hashPills .idHashPill:hover,
+body.hashPills .idHashPill:focus-visible {
+  background: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+  border-color: var(--vscode-focusBorder);
+  outline: none;
+}
+body.hashPills .idHashPill.copied {
+  border-color: var(--vscode-focusBorder);
 }
 
 /* Diff panel line stats + uniform file row alignment */

@@ -4,6 +4,27 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- Right-click context menu on the **Local** branches section header with **Clean up branches…** (fetch & prune, delete `[gone]` branches with optional force-delete, delete merged branches), **New Branch…**, **Fetch & Prune**, and **Expand/Collapse All Folders**.
+- Configurable **Clean Working Tree…** dialog inside the uncommitted-changes files card with remembered options to stash changes (with an optional message), revert tracked files, clean untracked files, and reset submodules.
+- Experimental `commits.experimental.hashPills` setting to render commit hashes in the graph ID column as clickable copy pills matching Commit Details.
+
+### Changed
+
+- Moved the former top-bar Reset to HEAD action into the uncommitted-changes files widget as **Clean Working Tree…**.
+- Merged the toolbar Refresh action into the clickable activity status indicator beside the repository selector, swapping to a refresh icon on hover with a tooltip hint.
+- Tightened the **Dev** and **ID** commit table columns to minimal widths across all display modes and left-aligned the **Dev** column.
+- Capped the commit-message card to 50% of the panel height in Stacked Card mode so long commit messages scroll inside the card without pushing the file list off-screen.
+- Adapted commit graph indentation per row with adaptive lane compression and a width cap fade mask so commit messages remain readable even with many concurrent branches.
+- Renamed VS Code-only settings from `commits-vsc.*` to `commits.vsc.*` (with legacy `commits-vsc.*` read fallback and automatic migration).
+- Applied and persisted standalone settings automatically on change without a Save button, matching VS Code's settings editor.
+
+### Fixed
+
+- Restored visibility of the uncommitted-changes and HEAD ring node when the experimental New Graph Visual setting is enabled.
+- Displayed folder names consistently in the repository selector for Windows backslash paths instead of showing the full path.
+
 ## [2.2.1] - 2026-12-13
 
 ### Fixed
