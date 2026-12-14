@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-14
+
 ### Added
 
 - Experimental code reviews, behind the `commits.experimental.reviews` setting: review a branch, a commit, or the changes between two commits in an editor tab with line and file comments, a verdict, and export; a **Reviews** list, review chips in the graph and branch panel, and follow-up reviews that carry open comments over when a branch moves on; a review is kept only while it has comments, and its diff can wrap lines and change its text size; with the setting on, the file diff panel uses the same shared diff, whose folded lines expand in place
@@ -182,7 +184,9 @@ progress in `docs/roadmap/compatibility/transition-plan.md`.
 
 Initial release
 
-[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v4.0.1...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v4.2.0...HEAD
+[4.2.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.2.0
+[4.1.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.1.0
 [4.0.1]: https://github.com/an-dr/commits/releases/tag/vscode-v4.0.1
 [4.0.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.0.0
 [0.5.0]: https://github.com/asispts/neo-git-graph/compare/v0.4.0...v0.5.0
