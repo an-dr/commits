@@ -8,6 +8,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - Made selected commits stand out across the commit table with a left accent rail, framed row tint, and highlighted hash pill.
 - Moved the standalone update feed setting out of **Appearance** into its own **Updates** settings section, renamed it to **Custom update source URL**, and fixed its placeholder and description to reflect the default GitHub release feed.
+- Made clickable hash copy pills in the graph **ID** column the default behavior and removed the `commits.experimental.hashPills` setting.
 
 ## [2.4.0] - 2026-12-14
 

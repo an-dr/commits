@@ -541,11 +541,6 @@
           "default": false,
           "description": "Enables the experimental modernized commit graph visual."
         },
-        "commits.experimental.hashPills": {
-          "type": "boolean",
-          "default": false,
-          "description": "Shows commit hashes in the graph ID column as clickable copy pills."
-        },
         "commits.experimental.reviews": {
           "type": "boolean",
           "default": false,

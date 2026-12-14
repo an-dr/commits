@@ -2464,9 +2464,6 @@ class GitGraphView {
     this.tableElem.addEventListener(
       "click",
       (e: MouseEvent) => {
-        if (!document.body.classList.contains("hashPills")) {
-          return;
-        }
         const pill = (<Element>e.target).closest<HTMLElement>(".idHashPill");
         const hash = pill?.dataset.hash;
         if (pill === null || hash === undefined || hash === "") {

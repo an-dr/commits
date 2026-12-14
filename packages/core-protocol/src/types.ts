@@ -53,7 +53,6 @@ export type GitGraphViewState = {
   branchPanelGroupsFirst: boolean;
   commitPanelAutoTabHeight?: number;
   experimentalNewGraphVisual?: boolean;
-  experimentalHashPills?: boolean;
   /** Shows the review features; off, no review code runs and no review file is touched. */
   experimentalReviews?: boolean;
   /**

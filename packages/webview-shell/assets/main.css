@@ -1080,8 +1080,8 @@ body.filesPanelHidden #filesPanel {
 }
 #commitTable td.idCol,
 #commitTable th.idCol {
-  width: 72px;
-  max-width: 72px;
+  width: 82px;
+  max-width: 82px;
 }
 /* Every column header aligns left with its column values. */
 #commitTable th.tableColHeader {
@@ -3109,19 +3109,9 @@ body.newGraphVisual #commitTable td.commit {
   font-variant-numeric: tabular-nums;
 }
 
-/* Experimental: Hash Pills in the graph ID column */
+/* Clickable copy pills in the graph ID column */
 .idHashPill {
   all: unset;
-  font: inherit;
-  color: inherit;
-  cursor: inherit;
-}
-body.hashPills #commitTable td.idCol,
-body.hashPills #commitTable th.idCol {
-  width: 82px;
-  max-width: 82px;
-}
-body.hashPills .idHashPill {
   display: inline-block;
   min-width: calc(8ch + 14px);
   box-sizing: border-box;
@@ -3138,18 +3128,18 @@ body.hashPills .idHashPill {
   vertical-align: middle;
   transition: background-color 120ms ease, border-color 120ms ease;
 }
-body.hashPills #commitTable tr.commit.selected .idHashPill {
+#commitTable tr.commit.selected .idHashPill {
   background: color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 22%, transparent);
   border-color: color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 60%, transparent);
   color: var(--vscode-editor-foreground);
 }
-body.hashPills .idHashPill:hover,
-body.hashPills .idHashPill:focus-visible {
+.idHashPill:hover,
+.idHashPill:focus-visible {
   background: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
   border-color: var(--vscode-focusBorder);
   outline: none;
 }
-body.hashPills .idHashPill.copied {
+.idHashPill.copied {
   border-color: var(--vscode-focusBorder);
 }
 
