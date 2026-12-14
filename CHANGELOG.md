@@ -10,6 +10,10 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 - Moved the standalone update feed setting out of **Appearance** into its own **Updates** settings section, renamed it to **Custom update source URL**, and fixed its placeholder and description to reflect the default GitHub release feed.
 - Made clickable hash copy pills in the graph **ID** column the default behavior and removed the `commits.experimental.hashPills` setting.
 
+### Fixed
+
+- Fixed Review sidebar file icons being covered by a permanent square toggle; files now show their normal icon by default, swap to an unchecked circle on hover, and show a checked circle once marked reviewed.
+
 ## [2.4.0] - 2026-12-14
 
 ### Added
