@@ -46,6 +46,10 @@ export const toolbarIcons = {
   wrap: toolbarIcon('<path d="M2.5 4h11"/><path d="M2.5 8h9a2 2 0 0 1 0 4H8"/><path d="M9.5 10.5 8 12l1.5 1.5"/><path d="M2.5 12h3"/>'),
   /** A page with a plus and a minus: the files a change touched. */
   changedFiles: toolbarIcon('<path d="M4 2.5h5l3 3v8H4z"/><path d="M6.2 7.5h3.6M8 5.7v3.6M6.2 11.5h3.6"/>'),
+  /** A page with lines: commit details. */
+  details: toolbarIcon('<rect x="3" y="2.5" width="10" height="11" rx="1.5"/><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3"/>'),
+  /** A commit node on a line: commit composer. */
+  commit: toolbarIcon('<circle cx="8" cy="8" r="2.8"/><path d="M8 2.5v2.7M8 10.8v2.7"/>'),
   /** A folder: every file of the tree. */
   folder: toolbarIcon('<path d="M2.5 4.5a1 1 0 0 1 1-1h3l1.5 1.5h4.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z"/>'),
   /** A speech bubble: comments. */
