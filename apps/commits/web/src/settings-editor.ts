@@ -45,8 +45,7 @@ export class SettingsEditor {
     this.dialog.id = "standaloneSettingsDialog";
     this.dialog.setAttribute("aria-labelledby", "standaloneSettingsTitle");
     this.updateManifestUrl.type = "text";
-    this.updateManifestUrl.placeholder = "Latest GitHub release";
-    this.updateManifestUrl.placeholder = "https://example.com/latest.json (leave blank to disable)";
+    this.updateManifestUrl.placeholder = "Default (latest GitHub release)";
     this.toolList.className = "standaloneToolList";
     this.addToolButton.type = "button";
     this.addToolButton.className = "standaloneToolAdd";
@@ -113,11 +112,10 @@ export class SettingsEditor {
       {
         name: "Appearance",
         element: createSection("Appearance", [
-          createAppearanceField("Mode", this.mode),
-          createAppearanceField("Light theme", this.lightTheme),
-          createAppearanceField("Dark theme", this.darkTheme),
-          createAppearanceField("Commit time format", this.timeFormat),
-          createAppearanceField("Update manifest URL", this.updateManifestUrl),
+          createAppField("Mode", this.mode),
+          createAppField("Light theme", this.lightTheme),
+          createAppField("Dark theme", this.darkTheme),
+          createAppField("Commit time format", this.timeFormat),
         ]),
       },
       { name: "External tools", element: this.createToolsSection() },
@@ -130,6 +128,16 @@ export class SettingsEditor {
         element: createSection(section, definitions.map((definition) => this.createField(definition))),
       });
     }
+    sections.push({
+      name: "Updates",
+      element: createSection("Updates", [
+        createAppField(
+          "Custom update source URL",
+          this.updateManifestUrl,
+          "Overrides the default GitHub release feed with a custom manifest URL. Leave blank to check the latest GitHub release. Restart to apply.",
+        ),
+      ]),
+    });
 
     const body = document.createElement("div");
     body.className = "standaloneSettingsBody";
@@ -559,15 +567,23 @@ function createSection(heading: string, fields: readonly HTMLElement[]): HTMLEle
   return section;
 }
 
-function createAppearanceField(
+function createAppField(
   label: string,
   control: HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement,
+  description?: string,
 ): HTMLElement {
   const field = document.createElement("label");
   field.className = "standaloneSettingField standaloneAppearanceField";
   const title = document.createElement("span");
   title.textContent = label;
-  field.append(title, control);
+  field.append(title);
+  if (description) {
+    const desc = document.createElement("p");
+    desc.className = "standaloneSettingDescription";
+    desc.textContent = description;
+    field.append(desc);
+  }
+  field.append(control);
   return field;
 }
 
