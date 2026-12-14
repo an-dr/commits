@@ -9,6 +9,7 @@ import { DEFAULT_SETTINGS, type SettingsDocument } from "./settings-schema";
 import { toolbarIcons } from "@an-dr/commits-core-ui-widgets/utils/icons";
 import "./standalone-theme.css";
 import "./integration.css";
+import { ChangelogDialog } from "./changelog";
 import { CredentialPrompts, credentialPromptHost } from "./credential-prompts";
 import { createViewState } from "./settings";
 import { SettingsEditor } from "./settings-editor";
@@ -227,6 +228,7 @@ function titlebarHtml(): string {
           <li><button type="button" id="standaloneMenuRegister" hidden></button></li>
           <li><button type="button" id="standaloneMenuUpdate" hidden></button></li>
           <li class="standaloneMenuSeparator" role="separator"></li>
+          <li><button type="button" id="standaloneTitlebarChangelog">Changelog</button></li>
           <li><button type="button" id="standaloneTitlebarAbout">About Commits</button></li>
         </ul>
       </div>
@@ -298,6 +300,14 @@ function wireTitlebar(): void {
       aboutDialog.close();
     }, 130);
   };
+  const changelogMarkdown = (globalThis as { __COMMITS_CHANGELOG__?: string }).__COMMITS_CHANGELOG__ ?? "";
+  const changelogDialog = new ChangelogDialog(changelogMarkdown, (url) => {
+    post({ command: "openExternalUrl", url });
+  });
+  document.getElementById("standaloneTitlebarChangelog")?.addEventListener("click", () => {
+    document.getElementById("standaloneHelpMenuList")!.hidden = true;
+    changelogDialog.open();
+  });
   document.getElementById("standaloneTitlebarAbout")?.addEventListener("click", () => {
     document.getElementById("standaloneHelpMenuList")!.hidden = true;
     aboutDialog?.showModal();
