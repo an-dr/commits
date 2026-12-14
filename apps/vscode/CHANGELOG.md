@@ -7,6 +7,10 @@
 - Made selected commits stand out across the commit table with a left accent rail, framed row tint, and highlighted hash pill
 - Made clickable hash copy pills in the graph **ID** column the default behavior and removed the `commits.experimental.hashPills` setting
 
+### Fixed
+
+- Fixed Review sidebar file icons being covered by a permanent square toggle; files now show their normal icon by default, swap to an unchecked circle on hover, and show a checked circle once marked reviewed
+
 ## [4.2.0] - 2026-12-14
 
 ### Added

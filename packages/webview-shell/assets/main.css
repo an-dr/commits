@@ -3703,13 +3703,22 @@ body:has(> .reviewView) #dialog.active {
   justify-content: center;
   gap: 4px;
 }
-/* The reviewed toggle lives in the file icon's place: the icon until the
-   pointer is on the row, an empty circle then, and a filled circle with a
-   tick once the file is reviewed, so the row's width stays with the name. */
+/* The reviewed toggle lives in the file icon's place: the normal file icon
+   shows by default, swaps to an unchecked circle on row hover, and becomes a
+   filled checked circle once clicked so row width stays with the file name. */
 .reviewSidebar .gitFileIcon {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  margin-right: 6px;
 }
-.reviewCheck {
+.reviewSidebar .gitFileIcon > :not(button.reviewCheck) {
+  margin-right: 0;
+}
+.reviewView button.reviewCheck {
   position: absolute;
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
@@ -3719,33 +3728,39 @@ body:has(> .reviewView) #dialog.active {
   width: 15px;
   height: 15px;
   padding: 0;
-  border: 1.5px solid color-mix(in srgb, var(--vscode-foreground) 50%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--vscode-foreground) 55%, transparent);
   border-radius: 50%;
   background: transparent;
   color: transparent;
   cursor: pointer;
-  transition: background 100ms, border-color 100ms;
+  transition: background-color 100ms ease, border-color 100ms ease, filter 100ms ease;
 }
-.reviewView .reviewCheck svg {
+.reviewView button.reviewCheck svg {
   width: 10px;
   height: 10px;
   stroke-width: 2.6;
 }
-.reviewFile:hover > .gitFileIcon > .reviewCheck,
-.reviewCheck.on {
+.reviewView .reviewFile:hover > .gitFileIcon > button.reviewCheck,
+.reviewView button.reviewCheck.on,
+.reviewView button.reviewCheck:focus-visible {
   display: inline-flex;
 }
-.reviewFile:hover > .gitFileIcon > .reviewCheck ~ *,
-.reviewCheck.on ~ * {
+.reviewView .reviewFile:hover > .gitFileIcon > button.reviewCheck ~ *,
+.reviewView button.reviewCheck.on ~ *,
+.reviewView button.reviewCheck:focus-visible ~ * {
   visibility: hidden;
 }
-.reviewCheck:not(.on):hover {
+.reviewView button.reviewCheck:not(.on):hover {
   border-color: var(--vscode-gitDecoration-addedResourceForeground);
+  background: color-mix(in srgb, var(--vscode-gitDecoration-addedResourceForeground) 14%, transparent);
 }
-.reviewCheck.on {
+.reviewView button.reviewCheck.on {
   border-color: var(--vscode-gitDecoration-addedResourceForeground);
   background: var(--vscode-gitDecoration-addedResourceForeground);
   color: #fff;
+}
+.reviewView button.reviewCheck.on:hover {
+  filter: brightness(1.1);
 }
 .reviewFile.reviewed .gitFileName {
   opacity: 0.6;
@@ -4174,54 +4189,6 @@ body:has(> .reviewView) #dialog.active {
   align-items: center;
   justify-content: center;
   gap: 4px;
-}
-/* The reviewed toggle lives in the file icon's place: the icon until the
-   pointer comes near, an empty box under it, and a filled tick once the file
-   is reviewed, so the row's width stays with the name. */
-.reviewSidebar .gitFileIcon {
-  position: relative;
-}
-.reviewCheck {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  transform: translate(-50%, -50%);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
-  padding: 0;
-  border: 1.5px solid color-mix(in srgb, var(--vscode-foreground) 45%, transparent);
-  border-radius: 4px;
-  background: var(--vscode-editor-background);
-  color: transparent;
-  cursor: pointer;
-  transition: background 100ms, border-color 100ms;
-}
-.reviewView .reviewCheck svg {
-  width: 11px;
-  height: 11px;
-  stroke-width: 2.4;
-}
-.gitFile:hover .reviewCheck,
-.reviewCheck.on {
-  display: inline-flex;
-}
-.gitFile:hover .reviewCheck ~ *,
-.reviewCheck.on ~ * {
-  visibility: hidden;
-}
-.reviewCheck:hover {
-  border-color: var(--vscode-gitDecoration-addedResourceForeground);
-  color: color-mix(in srgb, var(--vscode-gitDecoration-addedResourceForeground) 60%, transparent);
-}
-.reviewCheck.on {
-  border-color: var(--vscode-gitDecoration-addedResourceForeground);
-  background: var(--vscode-gitDecoration-addedResourceForeground);
-  color: #fff;
-}
-.reviewFile.reviewed .gitFileName {
-  opacity: 0.6;
 }
 /* Names come first: the line totals shrink and drop out before a name is
    cut. Each total wraps onto a hidden second line once it no longer fits. */
