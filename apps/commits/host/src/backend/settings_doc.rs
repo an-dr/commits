@@ -4,7 +4,8 @@
 use serde_json::{json, Map, Value};
 
 const SHARED_PREFIX: &str = "commits.";
-const VSCODE_PREFIX: &str = "commits-vsc.";
+const VSCODE_PREFIX: &str = "commits.vsc.";
+const LEGACY_VSCODE_PREFIX: &str = "commits-vsc.";
 const LEGACY_PREFIX: &str = "an-dr-com-mit-s.";
 pub const TOOLS_KEY: &str = "external-tools.tools";
 pub const MAX_TOOLS: usize = 5;
@@ -91,6 +92,7 @@ fn default_core_settings() -> Map<String, Value> {
     insert("branchPanel.groupsFirst", json!(true));
     insert("commitPanel.autoTabHeight", json!(480));
     insert("experimental.newGraphVisual", json!(false));
+    insert("experimental.hashPills", json!(false));
     insert("branchPanel.flattenSingleChildGroups", json!(true));
     insert("dialog.repoInProgress.confirmAbort", json!(true));
     insert("uiDensity", json!("Normal"));
@@ -166,7 +168,7 @@ pub fn validate_settings(candidate: &Value) -> Value {
     let stored = if version == Some(2) {
         rename_legacy_keys(raw_core)
     } else {
-        raw_core.clone()
+        rename_legacy_vscode_keys(raw_core)
     };
 
     let defaults = default_core_settings();
@@ -298,6 +300,23 @@ fn rename_legacy_keys(core: &Map<String, Value>) -> Map<String, Value> {
                 SHARED_PREFIX
             };
             out.insert(format!("{prefix}{name}"), value.clone());
+        } else if let Some(name) = key.strip_prefix(LEGACY_VSCODE_PREFIX) {
+            out.insert(format!("{VSCODE_PREFIX}{name}"), value.clone());
+        } else {
+            out.insert(key.clone(), value.clone());
+        }
+    }
+    out
+}
+
+fn rename_legacy_vscode_keys(core: &Map<String, Value>) -> Map<String, Value> {
+    let mut out = Map::new();
+    for (key, value) in core {
+        if let Some(name) = key.strip_prefix(LEGACY_VSCODE_PREFIX) {
+            let next_key = format!("{VSCODE_PREFIX}{name}");
+            if !core.contains_key(&next_key) {
+                out.insert(next_key, value.clone());
+            }
         } else {
             out.insert(key.clone(), value.clone());
         }
@@ -387,7 +406,7 @@ mod tests {
         let validated = validate_settings(&v2);
         assert_eq!(validated["version"], 3);
         assert_eq!(validated["core"]["commits.initialLoadCommits"], 500);
-        assert_eq!(validated["core"]["commits-vsc.logLevel"], "Debug");
+        assert_eq!(validated["core"]["commits.vsc.logLevel"], "Debug");
         assert_eq!(validated["core"]["commits.futureKey"], "keep");
         assert_eq!(validated["app"]["mode"], "dark");
     }

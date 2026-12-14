@@ -12,7 +12,7 @@ The document separates portable extension settings from desktop appearance:
   "core": {
     "commits.initialLoadCommits": 300,
     "commits.graphStyle": "rounded",
-    "commits-vsc.showStatusBarItem": true
+    "commits.vsc.showStatusBarItem": true
   },
   "app": {
     "mode": "system",
@@ -24,7 +24,7 @@ The document separates portable extension settings from desktop appearance:
 }
 ```
 
-`core` contains the 40 settings that the VS Code extension in `apps/vscode` declares in its `contributes.configuration` manifest, with the same names, defaults, enums, arrays, and object values. A setting both apps read is named `commits.<name>`; one only the extension reads is named `commits-vsc.<name>` and is kept so the document stays complete. An entry copies between this file and VS Code's user `settings.json` unchanged ([ADR-014](adr/ADR-014-name-core-settings-after-commits.md)). The extension's `commits.timeFormat` is the one exception: the app keeps its hour cycle in `app.timeFormat`. Known invalid values fall back independently; they do not reset the rest of the document. Unknown keys in `core` and `app` survive an editor save so newer schema additions remain forward-compatible.
+`core` contains the 41 settings that the VS Code extension in `apps/vscode` declares in its `contributes.configuration` manifest, with the same names, defaults, enums, arrays, and object values. A setting both apps read is named `commits.<name>`; one only the extension reads is named `commits.vsc.<name>` and is kept so the document stays complete. An entry copies between this file and VS Code's user `settings.json` unchanged. The extension's `commits.timeFormat` is the one exception: the app keeps its hour cycle in `app.timeFormat`. Known invalid values fall back independently; they do not reset the rest of the document. Unknown keys in `core` and `app` survive an editor save so newer schema additions remain forward-compatible.
 
 The desktop graph currently applies the shared webview settings: graph colours/style, commit-loading counts, date format, author visuals, density, columns, branch-panel layout, refresh shortcut, current-branch behavior, and dialog behavior. Settings for VS Code-only surfaces—SCM buttons, status bar, inline blame, tab icon, logging, repository search, and date selection in the extension host—are stored compatibly but have no standalone surface yet. `dateFormat`'s "Date Only" and "Relative" options are one such case in practice: the value still round-trips through `core`, but neither the Dev column's visible text nor its tooltip depends on it any more. The column always shows the fixed today-or-ISO-date format below, since a column of constant width cannot also show a variable-length string like a relative age.
 
@@ -40,7 +40,7 @@ The desktop graph currently applies the shared webview settings: graph colours/s
 | Solarized Light (`solarized-light`) | Midnight (`midnight`) |
 | High Contrast Light (`high-contrast-light`) | High Contrast Dark (`high-contrast-dark`) |
 
-Appearance changes apply immediately after a successful save. Shared graph configuration is read when the window opens and therefore applies after the window is reopened.
+Appearance changes apply and save automatically as you edit them, without a Save button. Shared graph configuration is read when the window opens and therefore applies after the window is reopened.
 
 `app.updateManifestUrl` is empty by default, which checks the latest GitHub release for this build's platform. Setting it points the check at another manifest instead. See [`updating.md`](updating.md) for the manifest format and the release channel.
 
@@ -81,7 +81,7 @@ The settings editor gives external tools their own section: one card per tool, e
 
 ## Migration and safety
 
-A version 2 document is read as version 3 by renaming its `an-dr-com-mit-s.` keys: VS Code-only settings to `commits-vsc.`, every other key, unknown ones included, to `commits.`. The next save writes version 3. The old version 1 `commitLimit` becomes `commits.initialLoadCommits`, and its `theme` becomes `app.mode`. `includeRemotes` has no equivalent in VSCode Commits' manifest and is not copied into `core`. Repository and view state remain in the bones component save slot rather than this user-facing file.
+A version 2 document is read as version 3 by renaming its `an-dr-com-mit-s.` keys: VS Code-only settings to `commits.vsc.`, every other key, unknown ones included, to `commits.`. Existing version 3 keys under the former `commits-vsc.` prefix are also migrated to `commits.vsc.` on read. The next save writes version 3. The old version 1 `commitLimit` becomes `commits.initialLoadCommits`, and its `theme` becomes `app.mode`. `includeRemotes` has no equivalent in VSCode Commits' manifest and is not copied into `core`. Repository and view state remain in the bones component save slot rather than this user-facing file.
 
 The trusted native host fixes the path, accepts requests only from the `commits` component, writes a same-directory temporary file, flushes it, and atomically replaces `settings.json`. The sandboxed component validates JSON but never receives general filesystem access.
 

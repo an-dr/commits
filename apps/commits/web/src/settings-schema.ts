@@ -1,7 +1,9 @@
 /** Prefix of a core setting both hosts read. */
 const SHARED_PREFIX = "commits.";
 /** Prefix of a core setting only VSCode Commits reads; the standalone app keeps it. */
-const VSCODE_PREFIX = "commits-vsc.";
+const VSCODE_PREFIX = "commits.vsc.";
+/** Previous prefix of VSCode Commits-only settings, still migrated on read. */
+const LEGACY_VSCODE_PREFIX = "commits-vsc.";
 /** The prefix every core key carried in a version 2 document. */
 const LEGACY_PREFIX = "an-dr-com-mit-s.";
 const COLOUR = /^\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|rgba?\s*\(\d{1,3},\s*\d{1,3},\s*\d{1,3}\))\s*$/;
@@ -118,6 +120,7 @@ export const CORE_SETTING_DEFINITIONS: readonly CoreSettingDefinition[] = [
   setting("branchPanel.groupsFirst", "boolean", "Branches", "Lists branch groups before individual branches in the branches panel.", true),
   setting("commitPanel.autoTabHeight", "number", "General", "Panel height in pixels below which the Commit Panel automatically switches to tabbed cards.", 480),
   setting("experimental.newGraphVisual", "boolean", "Experimental", "Enables the experimental modernized commit graph visual.", false),
+  setting("experimental.hashPills", "boolean", "Experimental", "Shows commit hashes in the graph ID column as clickable copy pills.", false),
   setting("branchPanel.flattenSingleChildGroups", "boolean", "Branches", "Collapses a branch group that contains only one branch into that branch.", true),
   setting("dialog.repoInProgress.confirmAbort", "boolean", "General", "Asks for confirmation before aborting an in-progress Git operation (merge, rebase, etc.).", true),
   setting("uiDensity", "string", "General", "Overall spacing and sizing of the interface.", "Normal", ["Big", "Normal", "Compact"]),
@@ -242,7 +245,9 @@ export function validateSettings(candidate: unknown): SettingsDocument {
   if (value.version === 1) return migrateVersionOne(value);
   if ((value.version !== 2 && value.version !== 3) || !isRecord(value.core) || !isRecord(value.app)) return DEFAULT_SETTINGS;
 
-  const stored = value.version === 2 ? renameLegacyKeys(value.core) : value.core;
+  const stored = value.version === 2
+    ? renameLegacyKeys(value.core)
+    : renameLegacyVscodeKeys(value.core);
   const core: Record<string, unknown> = { ...stored };
   for (const definition of CORE_SETTING_DEFINITIONS) {
     const candidateValue = stored[definition.key];
@@ -307,10 +312,32 @@ export function validateTools(value: unknown): readonly ToolSetting[] {
  */
 function renameLegacyKeys(core: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(core).map(([key, value]) => {
-    if (!key.startsWith(LEGACY_PREFIX)) return [key, value];
-    const name = key.slice(LEGACY_PREFIX.length);
-    return [`${VSCODE_ONLY_KEYS.has(name) ? VSCODE_PREFIX : SHARED_PREFIX}${name}`, value];
+    if (key.startsWith(LEGACY_PREFIX)) {
+      const name = key.slice(LEGACY_PREFIX.length);
+      return [`${VSCODE_ONLY_KEYS.has(name) ? VSCODE_PREFIX : SHARED_PREFIX}${name}`, value];
+    }
+    if (key.startsWith(LEGACY_VSCODE_PREFIX)) {
+      return [`${VSCODE_PREFIX}${key.slice(LEGACY_VSCODE_PREFIX.length)}`, value];
+    }
+    return [key, value];
   }));
+}
+
+/**
+ * Moves v3 keys from the former `commits-vsc.` prefix to `commits.vsc.`, letting
+ * an already-migrated `commits.vsc.` key take precedence if both appear.
+ */
+function renameLegacyVscodeKeys(core: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(core)) {
+    if (key.startsWith(LEGACY_VSCODE_PREFIX)) {
+      const nextKey = `${VSCODE_PREFIX}${key.slice(LEGACY_VSCODE_PREFIX.length)}`;
+      if (!(nextKey in core)) result[nextKey] = value;
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
 }
 
 function migrateVersionOne(value: Record<string, unknown>): SettingsDocument {

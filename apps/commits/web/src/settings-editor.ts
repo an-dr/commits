@@ -21,7 +21,7 @@ export class SettingsEditor {
   private readonly dialog = document.createElement("dialog");
   private readonly controls = new Map<string, SettingControl>();
   private readonly status = document.createElement("p");
-  private readonly saveButton = document.createElement("button");
+  private autoSaveTimer: number | null = null;
   private readonly mode = createSelect([["system", "Follow system"], ["light", "Light"], ["dark", "Dark"]]);
   private readonly lightTheme = createSelect(LIGHT_THEMES.map(({ id, name }) => [id, name]));
   private readonly darkTheme = createSelect(DARK_THEMES.map(({ id, name }) => [id, name]));
@@ -54,6 +54,7 @@ export class SettingsEditor {
     this.addToolButton.addEventListener("click", () => {
       this.addToolRow({ ...VS_CODE_TOOL });
       this.syncToolList();
+      this.scheduleAutoSave(true);
     });
     this.dialog.append(this.createForm());
     document.body.append(this.dialog);
@@ -64,22 +65,42 @@ export class SettingsEditor {
     this.populate(settings);
     this.status.textContent = loadError ? `Settings could not be loaded: ${loadError}` : "";
     this.status.className = loadError ? "standaloneSettingsStatus is-error" : "standaloneSettingsStatus";
-    this.saveButton.disabled = false;
     this.dialog.showModal();
     this.dialog.querySelector<HTMLElement>("input, select, textarea")?.focus();
   }
 
   finishSave(settings: SettingsDocument, error: string): void {
-    this.saveButton.disabled = false;
     if (error) {
       this.status.textContent = `Could not save settings: ${error}`;
       this.status.className = "standaloneSettingsStatus is-error";
       return;
     }
     this.settings = settings;
-    this.populate(settings);
-    this.status.textContent = "Saved and applied.";
+    this.status.textContent = "Saved";
     this.status.className = "standaloneSettingsStatus is-success";
+  }
+
+  private scheduleAutoSave(immediate: boolean): void {
+    if (this.autoSaveTimer !== null) {
+      window.clearTimeout(this.autoSaveTimer);
+      this.autoSaveTimer = null;
+    }
+    if (immediate) {
+      this.commitSettings(false);
+      return;
+    }
+    this.autoSaveTimer = window.setTimeout(() => {
+      this.autoSaveTimer = null;
+      this.commitSettings(true);
+    }, 300);
+  }
+
+  private commitSettings(silent: boolean): void {
+    const settings = this.collect(silent);
+    if (settings === null) return;
+    this.status.textContent = "Saving…";
+    this.status.className = "standaloneSettingsStatus";
+    this.save(settings);
   }
 
   private createForm(): HTMLFormElement {
@@ -148,12 +169,13 @@ export class SettingsEditor {
     const footer = document.createElement("footer");
     this.status.className = "standaloneSettingsStatus";
     this.status.setAttribute("aria-live", "polite");
-    this.saveButton.type = "submit";
-    this.saveButton.textContent = "Save settings";
-    footer.append(this.status, this.saveButton);
+    footer.append(this.status);
     form.append(body, footer);
     const closeAnimated = (): void => {
       if (!this.dialog.open || this.dialog.classList.contains("closing")) return;
+      if (this.autoSaveTimer !== null) {
+        this.scheduleAutoSave(true);
+      }
       this.dialog.classList.add("closing");
       window.setTimeout(() => {
         this.dialog.classList.remove("closing");
@@ -165,14 +187,21 @@ export class SettingsEditor {
       event.preventDefault();
       closeAnimated();
     });
+    form.addEventListener("change", () => {
+      this.scheduleAutoSave(true);
+    });
+    form.addEventListener("input", (event) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLTextAreaElement ||
+        (target instanceof HTMLInputElement && target.type !== "checkbox" && target.type !== "radio")
+      ) {
+        this.scheduleAutoSave(false);
+      }
+    });
     form.addEventListener("submit", (event) => {
       event.preventDefault();
-      const settings = this.collect();
-      if (settings === null) return;
-      this.saveButton.disabled = true;
-      this.status.textContent = "Saving…";
-      this.status.className = "standaloneSettingsStatus";
-      this.save(settings);
+      this.scheduleAutoSave(true);
     });
     return form;
   }
@@ -201,12 +230,20 @@ export class SettingsEditor {
     if (control instanceof HTMLFieldSetElement) {
       title.id = `${id}Label`;
       control.setAttribute("aria-labelledby", title.id);
+      field.append(title, description, control);
+    } else if (definition.kind === "boolean") {
+      control.id = id;
+      const head = document.createElement("div");
+      head.className = "standaloneBooleanHead";
+      head.append(control, title);
+      field.classList.add("standaloneSettingBoolean");
+      field.append(head, description);
     } else {
       control.id = id;
       title.htmlFor = id;
+      field.append(title, description, control);
     }
     this.controls.set(definition.key, control);
-    field.append(title, description, control);
     return field;
   }
 
@@ -276,7 +313,7 @@ export class SettingsEditor {
     }
   }
 
-  private collect(): SettingsDocument | null {
+  private collect(silent = false): SettingsDocument | null {
     if (this.settings === null) return null;
     const core: Record<string, unknown> = { ...this.settings.core };
     for (const definition of CORE_SETTING_DEFINITIONS) {
@@ -291,9 +328,9 @@ export class SettingsEditor {
         core[definition.key] = control.value.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
       } else if (definition.kind === "number") {
         const value = Number(control.value);
-        if (!Number.isFinite(value)) {
+        if (control.value.trim() === "" || !Number.isFinite(value)) {
           control.setCustomValidity("Enter a finite number.");
-          control.reportValidity();
+          if (!silent) control.reportValidity();
           return null;
         }
         control.setCustomValidity("");
@@ -302,7 +339,7 @@ export class SettingsEditor {
         core[definition.key] = control.value;
       }
     }
-    const tools = this.collectTools();
+    const tools = this.collectTools(silent);
     if (tools === null) return null;
     return {
       ...this.settings,
@@ -393,6 +430,7 @@ export class SettingsEditor {
       this.toolRows.splice(this.toolRows.indexOf(row), 1);
       card.remove();
       this.syncToolList();
+      this.scheduleAutoSave(true);
     });
   }
 
@@ -421,7 +459,7 @@ export class SettingsEditor {
    * cannot; everything else is taken as typed, since an argument template is
    * only meaningful to the program that receives it.
    */
-  private collectTools(): readonly ToolSetting[] | null {
+  private collectTools(silent = false): readonly ToolSetting[] | null {
     const tools: ToolSetting[] = [];
     for (const row of this.toolRows) {
       if (row.preset.value === "vscode") {
@@ -431,7 +469,7 @@ export class SettingsEditor {
       const command = row.command.value.trim();
       if (command === "") {
         row.command.setCustomValidity("A tool needs the command that runs it.");
-        row.command.reportValidity();
+        if (!silent) row.command.reportValidity();
         return null;
       }
       row.command.setCustomValidity("");

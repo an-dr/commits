@@ -39,8 +39,8 @@ describe("settings namespaces", () => {
     expect(config.graphStyle()).toBe("angular");
   });
 
-  it("reads VS Code-only settings under commits-vsc.", () => {
-    mock.resolved.set("commits-vsc.statusBarIconOnly", false);
+  it("reads VS Code-only settings under commits.vsc.", () => {
+    mock.resolved.set("commits.vsc.statusBarIconOnly", false);
     mock.resolved.set("commits.statusBarIconOnly", true);
 
     expect(config.statusBarIconOnly()).toBe(false);

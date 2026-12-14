@@ -15,9 +15,9 @@ describe("extension identity", () => {
     expect(getVirtualDocumentScheme()).toBe("commits");
   });
 
-  it("puts VS Code-only settings under commits-vsc", () => {
-    expect(getConfigKey("statusBarIconOnly")).toBe("commits-vsc.statusBarIconOnly");
-    expect(getSettingNamespace("blame.delayBlame")).toBe("commits-vsc");
+  it("puts VS Code-only settings under commits.vsc", () => {
+    expect(getConfigKey("statusBarIconOnly")).toBe("commits.vsc.statusBarIconOnly");
+    expect(getSettingNamespace("blame.delayBlame")).toBe("commits.vsc");
     expect(getSettingNamespace("repository.commits.fetchAvatars")).toBe("commits");
   });
 

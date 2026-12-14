@@ -181,17 +181,17 @@
       "type": "object",
       "title": "Commits",
       "properties": {
-        "commits-vsc.scmButtons.fetch": {
+        "commits.vsc.scmButtons.fetch": {
           "type": "boolean",
           "default": true,
           "description": "Show a Fetch button in the Source Control panel title bar."
         },
-        "commits-vsc.scmButtons.pull": {
+        "commits.vsc.scmButtons.pull": {
           "type": "boolean",
           "default": true,
           "description": "Show a Pull button in the Source Control panel title bar."
         },
-        "commits-vsc.scmButtons.push": {
+        "commits.vsc.scmButtons.push": {
           "type": "boolean",
           "default": true,
           "description": "Show a Push button in the Source Control panel title bar."
@@ -259,7 +259,7 @@
           "default": "Date & Time",
           "description": "%config.dateFormat%"
         },
-        "commits-vsc.dateType": {
+        "commits.vsc.dateType": {
           "type": "string",
           "enum": [
             "Author Date",
@@ -331,7 +331,7 @@
           "default": 100,
           "description": "%config.loadMoreCommits%"
         },
-        "commits-vsc.maxDepthOfRepoSearch": {
+        "commits.vsc.maxDepthOfRepoSearch": {
           "type": "number",
           "default": 0,
           "description": "%config.maxDepthOfRepoSearch%"
@@ -341,67 +341,67 @@
           "default": false,
           "description": "%config.showCurrentBranchByDefault%"
         },
-        "commits-vsc.showStatusBarItem": {
+        "commits.vsc.showStatusBarItem": {
           "type": "boolean",
           "default": true,
           "description": "%config.showStatusBarItem%"
         },
-        "commits-vsc.statusBarIconOnly": {
+        "commits.vsc.statusBarIconOnly": {
           "type": "boolean",
           "default": true,
           "description": "Show only icons in the repository and branch status bar items, without their names."
         },
-        "commits-vsc.showUncommittedChanges": {
+        "commits.vsc.showUncommittedChanges": {
           "type": "boolean",
           "default": true,
           "description": "%config.showUncommittedChanges%"
         },
-        "commits-vsc.blame.inlineMessageEnabled": {
+        "commits.vsc.blame.inlineMessageEnabled": {
           "type": "boolean",
           "default": false,
           "description": "Show blame information inline next to the active line."
         },
-        "commits-vsc.inlineBlame.enabled": {
+        "commits.vsc.inlineBlame.enabled": {
           "type": "boolean",
           "default": false,
           "description": "Deprecated compatibility alias for commits.blame.inlineMessageEnabled."
         },
-        "commits-vsc.blame.inlineMessageFormat": {
+        "commits.vsc.blame.inlineMessageFormat": {
           "type": "string",
           "default": "Blame ${author.name} (${time.ago})",
           "description": "Customize the inline blame message. Supports ${author.name}, ${author.mail}, ${commit.hash}, ${commit.hash_short}, ${commit.summary} and ${time.ago}."
         },
-        "commits-vsc.blame.inlineMessageNoCommit": {
+        "commits.vsc.blame.inlineMessageNoCommit": {
           "type": "string",
           "default": "Not Committed Yet",
           "description": "Customize the inline blame message for uncommitted lines."
         },
-        "commits-vsc.blame.inlineMessageMargin": {
+        "commits.vsc.blame.inlineMessageMargin": {
           "type": "number",
           "default": 2,
           "description": "The amount of margin, in rem, between the line and the inline blame message."
         },
-        "commits-vsc.blame.currentUserAlias": {
+        "commits.vsc.blame.currentUserAlias": {
           "type": "string",
           "default": "",
           "description": "Alias shown instead of your own name in blame messages. Empty disables the alias."
         },
-        "commits-vsc.blame.ignoreWhitespace": {
+        "commits.vsc.blame.ignoreWhitespace": {
           "type": "boolean",
           "default": false,
           "description": "Ignore whitespace changes when blaming (the -w flag)."
         },
-        "commits-vsc.blame.delayBlame": {
+        "commits.vsc.blame.delayBlame": {
           "type": "number",
           "default": 0,
           "description": "Delay in milliseconds before inline blame is displayed."
         },
-        "commits-vsc.blame.maxLineCount": {
+        "commits.vsc.blame.maxLineCount": {
           "type": "number",
           "default": 16384,
           "description": "Skip blame for files with more lines than this value."
         },
-        "commits-vsc.blame.extendedHoverInformation": {
+        "commits.vsc.blame.extendedHoverInformation": {
           "type": "string",
           "default": "off",
           "enum": [
@@ -412,7 +412,7 @@
           ],
           "description": "Where to show extended blame information on hover."
         },
-        "commits-vsc.blame.detectMoveOrCopyFromOtherFiles": {
+        "commits.vsc.blame.detectMoveOrCopyFromOtherFiles": {
           "type": "number",
           "default": 0,
           "enum": [
@@ -423,7 +423,7 @@
           ],
           "description": "How aggressively to detect lines moved or copied from other files. Each level adds a -C flag."
         },
-        "commits-vsc.logLevel": {
+        "commits.vsc.logLevel": {
           "type": "string",
           "default": "Info",
           "enum": [
@@ -434,7 +434,7 @@
           ],
           "description": "Lowest severity written to the extension output channel."
         },
-        "commits-vsc.statusBarItem.dirtyIndicator": {
+        "commits.vsc.statusBarItem.dirtyIndicator": {
           "type": "string",
           "default": "+N -M",
           "enum": [
@@ -539,6 +539,11 @@
           "type": "boolean",
           "default": false,
           "description": "Enables the experimental modernized commit graph visual."
+        },
+        "commits.experimental.hashPills": {
+          "type": "boolean",
+          "default": false,
+          "description": "Shows commit hashes in the graph ID column as clickable copy pills."
         }
       }
     },

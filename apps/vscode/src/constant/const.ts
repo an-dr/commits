@@ -1,10 +1,13 @@
 /** Identifier shared by commands, views, settings shared with the app, and virtual documents. */
 export const EXTENSION_ID = "commits";
 
-/** Settings prefix for settings that exist only in VS Code (ADR-014). */
-export const VSCODE_SETTINGS_ID = "commits-vsc";
+/** Settings prefix for settings that exist only in VS Code. */
+export const VSCODE_SETTINGS_ID = "commits.vsc";
 
-/** Top-level setting groups that exist only in VS Code and live under `commits-vsc.`. */
+/** Previous settings prefix for VS Code-only settings, still accepted as a read fallback. */
+export const LEGACY_VSCODE_SETTINGS_ID = "commits-vsc";
+
+/** Top-level setting groups that exist only in VS Code and live under `commits.vsc.`. */
 const VSCODE_ONLY_SETTINGS = new Set([
   "scmButtons",
   "dateType",
@@ -22,7 +25,7 @@ const VSCODE_ONLY_SETTINGS = new Set([
 /** Human-readable name displayed by the VS Code user interface. */
 export const EXTENSION_NAME = "Commits";
 
-/** Returns the settings prefix a key lives under: `commits-vsc` for VS Code-only keys, else `commits`. */
+/** Returns the settings prefix a key lives under: `commits.vsc` for VS Code-only keys, else `commits`. */
 export function getSettingNamespace(key: string) {
   const group = key.split(".")[0];
   return VSCODE_ONLY_SETTINGS.has(group) ? VSCODE_SETTINGS_ID : EXTENSION_ID;

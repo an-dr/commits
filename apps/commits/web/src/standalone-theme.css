@@ -456,6 +456,22 @@ body.repoOverlayOpen #controlsBtns > *:not(#appMenuSlot) {
   font-size: 11px;
 }
 
+.standaloneBooleanHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.standaloneBooleanHead input[type="checkbox"] {
+  margin: 0;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.standaloneSettingBoolean .standaloneSettingDescription {
+  padding-left: 22px;
+}
+
 .standaloneSettingField input:not([type="checkbox"]),
 .standaloneSettingField select,
 .standaloneSettingField textarea {

@@ -14,7 +14,7 @@ import {
 
 describe("settings document", () => {
   it("contains every setting in VSCode Commits' manifest", () => {
-    expect(CORE_SETTING_DEFINITIONS).toHaveLength(40);
+    expect(CORE_SETTING_DEFINITIONS).toHaveLength(41);
     expect(CORE_SETTING_DEFINITIONS.map(({ key }) => key)).toContain("commits.keyboardShortcut.refresh");
     expect(DEFAULT_SETTINGS.core["commits.loadMoreCommits"]).toBe(100);
   });
@@ -118,7 +118,7 @@ describe("settings document", () => {
     expect(settings.app[TOOLS_KEY].map((tool: ToolSetting) => tool.name)).toEqual(["VS Code", "Meld"]);
   });
 
-  it("moves v2 core keys off the legacy prefix, VS Code-only ones under commits-vsc", () => {
+  it("moves v2 core keys off the legacy prefix, VS Code-only ones under commits.vsc", () => {
     const migrated = validateSettings({
       version: 2,
       core: {
@@ -131,9 +131,25 @@ describe("settings document", () => {
 
     expect(migrated.version).toBe(3);
     expect(migrated.core["commits.graphStyle"]).toBe("angular");
-    expect(migrated.core["commits-vsc.showStatusBarItem"]).toBe(false);
+    expect(migrated.core["commits.vsc.showStatusBarItem"]).toBe(false);
     expect(migrated.core["commits.futureSetting"]).toBe(1);
     expect(Object.keys(migrated.core).some((key) => key.startsWith("an-dr-com-mit-s."))).toBe(false);
+  });
+
+  it("migrates v3 commits-vsc. keys to commits.vsc. while letting explicit commits.vsc. win", () => {
+    const migrated = validateSettings({
+      version: 3,
+      core: {
+        "commits-vsc.showStatusBarItem": false,
+        "commits-vsc.logLevel": "Debug",
+        "commits.vsc.logLevel": "Warning",
+      },
+      app: {},
+    });
+
+    expect(migrated.core["commits.vsc.showStatusBarItem"]).toBe(false);
+    expect(migrated.core["commits.vsc.logLevel"]).toBe("Warning");
+    expect(migrated.core["commits-vsc.showStatusBarItem"]).toBeUndefined();
   });
 
   it("migrates the v1 standalone fields from either root or Bones state", () => {

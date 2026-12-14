@@ -29,23 +29,23 @@ The same graph, Git actions, and settings run outside VS Code as [Commits](https
 
 ## Configuration
 
-Settings shared with the Commits desktop app are named `commits.<name>`, and settings only this extension reads `commits-vsc.<name>`, so an entry copies between VS Code's `settings.json` and the app's unchanged. The main ones:
+Settings shared with the Commits desktop app are named `commits.<name>`, and settings only this extension reads `commits.vsc.<name>` (with legacy `commits-vsc.<name>` read fallback), so an entry copies between VS Code's `settings.json` and the app's unchanged. The main ones:
 
 | Setting                              | Default         | Description                                        |
 | ------------------------------------ | --------------- | -------------------------------------------------- |
 | `commits.dateFormat`                 | `"Date & Time"` | `"Date & Time"`, `"Date Only"`, or `"Relative"`    |
-| `commits-vsc.dateType`               | `"Author Date"` | `"Author Date"` or `"Commit Date"`                 |
+| `commits.vsc.dateType`               | `"Author Date"` | `"Author Date"` or `"Commit Date"`                 |
 | `commits.fetchAvatars`               | `true`          | Fetch avatars (sends email to external services)   |
 | `commits.graphColours`               | 12 defaults     | Colors for graph lines                             |
 | `commits.graphStyle`                 | `"rounded"`     | `"rounded"` or `"angular"`                         |
 | `commits.initialLoadCommits`         | `300`           | Commits to load on open                            |
 | `commits.loadMoreCommits`            | `100`           | Commits to load on demand                          |
-| `commits-vsc.maxDepthOfRepoSearch`   | `0`             | Folder depth for repo search                       |
+| `commits.vsc.maxDepthOfRepoSearch`   | `0`             | Folder depth for repo search                       |
 | `commits.showCurrentBranchByDefault` | `false`         | Show only current branch on open                   |
-| `commits-vsc.showStatusBarItem`      | `true`          | Show status bar button                             |
+| `commits.vsc.showStatusBarItem`      | `true`          | Show status bar button                             |
 | `commits.timeFormat`                 | `"system"`      | `"system"`, `"12h"`, or `"24h"` in the date column |
-| `commits-vsc.statusBarIconOnly`      | `true`          | Hide the repository and branch names; keep icons   |
-| `commits-vsc.showUncommittedChanges` | `true`          | Show uncommitted changes node                      |
+| `commits.vsc.statusBarIconOnly`      | `true`          | Hide the repository and branch names; keep icons   |
+| `commits.vsc.showUncommittedChanges` | `true`          | Show uncommitted changes node                      |
 
 ## Installation
 

@@ -31,7 +31,7 @@ const mock = vi.hoisted(() => {
       },
       getConfiguration: (section: string) => ({
         get: (key: string, def: unknown) => {
-          if (section === "commits-vsc" && key === "maxDepthOfRepoSearch") {
+          if (section === "commits.vsc" && key === "maxDepthOfRepoSearch") {
             return maxDepthVal;
           }
           if (section === "git" && key === "path") {
@@ -185,7 +185,7 @@ describe("watchForRepos", () => {
       mock.setMaxDepth(0); // same as the tracker's current value → maxDepthIncreased() = false
       watcher = watchForRepos(ctx, onReposFound, mockStatusBarItem);
 
-      mock.fireConfigChange("commits-vsc.maxDepthOfRepoSearch");
+      mock.fireConfigChange("commits.vsc.maxDepthOfRepoSearch");
 
       expect(onReposFound).not.toHaveBeenCalled();
     });
@@ -195,7 +195,7 @@ describe("watchForRepos", () => {
       watcher = watchForRepos(ctx, onReposFound, mockStatusBarItem); // tracker initializes at 0
       mock.setMaxDepth(5); // increase after tracker is created
 
-      mock.fireConfigChange("commits-vsc.maxDepthOfRepoSearch");
+      mock.fireConfigChange("commits.vsc.maxDepthOfRepoSearch");
 
       await vi.waitFor(() => expect(onReposFound).toHaveBeenCalledOnce());
     });
