@@ -99,7 +99,9 @@ describe("activity indicator", () => {
     expect(activityTooltip(["activityPushing", "activityLoadingCommits"], null)).toBe(
       "activityPushing\nactivityLoadingCommits"
     );
-    expect(activityTooltip([], null)).toBe("activityReady");
-    expect(activityTooltip([], "activityPushing")).toBe("Ready · last: activityPushing");
+    expect(activityTooltip([], null)).toBe("activityReady\nactivityClickToRefresh");
+    expect(activityTooltip([], "activityPushing")).toBe(
+      "Ready · last: activityPushing\nactivityClickToRefresh"
+    );
   });
 });

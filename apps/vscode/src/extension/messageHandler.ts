@@ -2,6 +2,7 @@ import {
   checkoutBranch,
   createBranch,
   deleteBranch,
+  pruneLocalBranches,
   renameBranch
 } from "@an-dr/commits-core-backend/actions/branch";
 import {
@@ -27,6 +28,7 @@ import { updateSubmodules } from "@an-dr/commits-core-backend/actions/submodule"
 import { addTag, deleteTag, pushTag } from "@an-dr/commits-core-backend/actions/tag";
 import {
   commitChanges,
+  cleanWorkingTree,
   discardFiles,
   setAuthorIdentity,
   stageFiles,
@@ -168,6 +170,7 @@ export function registerMessageHandlers(
   registerAction("deleteTag", (msg) => deleteTag(gitClient.getInstance(), msg));
   registerAction("createBranch", (msg) => createBranch(gitClient.getInstance(), msg));
   registerAction("deleteBranch", (msg) => deleteBranch(gitClient.getInstance(), msg));
+  registerAction("pruneLocalBranches", (msg) => pruneLocalBranches(gitClient.getInstance(), msg));
   registerAction("renameBranch", (msg) => renameBranch(gitClient.getInstance(), msg));
   registerAction("checkoutBranch", (msg) => checkoutBranch(gitClient.getInstance(), msg));
   registerAction("checkoutCommit", (msg) => checkoutCommit(gitClient.getInstance(), msg));
@@ -179,6 +182,7 @@ export function registerMessageHandlers(
   registerAction("rebase", (msg) => rebase(gitClient.getInstance(), msg));
   registerAction("stageFiles", (msg) => stageFiles(gitClient.getInstance(), msg));
   registerAction("unstageFiles", (msg) => unstageFiles(gitClient.getInstance(), msg));
+  registerAction("cleanWorkingTree", (msg) => cleanWorkingTree(gitClient.getInstance(), msg));
   registerAction("discardFiles", (msg) => discardFiles(gitClient.getInstance(), msg));
   registerAction("commitChanges", (msg) => commitChanges(gitClient.getInstance(), msg));
   registerAction("setAuthorIdentity", (msg) => setAuthorIdentity(gitClient.getInstance(), msg));

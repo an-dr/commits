@@ -197,7 +197,8 @@ export function renderFilesCard(
   count: number,
   totals: { additions: number; deletions: number } | null,
   listHtml: string,
-  layout?: FileLayout
+  layout?: FileLayout,
+  extraActionsHtml: string = ""
 ): string {
   return (
     `<div class="ncdChangesCard">` +
@@ -207,10 +208,21 @@ export function renderFilesCard(
       ? ""
       : `<span class="ncdChangesTotals"><span class="changesFileAdd">+${totals.additions}</span>` +
         `<span class="changesFileDel">&minus;${totals.deletions}</span></span>`) +
+    extraActionsHtml +
     (layout === undefined ? "" : renderLayoutSwitch(layout)) +
     `</div>` +
     `<div class="ncdChangesList">${listHtml}</div>` +
     `</div>`
+  );
+}
+
+function renderCleanWorkingTreeAction(): string {
+  const title = l10n.cleanWorkingTree;
+  return (
+    `<button class="ncdCleanTreeBtn" title="${escapeHtml(title)}"` +
+    ` aria-label="${escapeHtml(title)}">` +
+    toolbarIcons.cleanWorkingTree +
+    `</button>`
   );
 }
 
@@ -238,7 +250,8 @@ export function renderChangesCard(
   changes: readonly GitWorkingTreeChange[],
   error: string | null,
   closedFolders: ReadonlySet<string> = new Set(),
-  layout?: FileLayout
+  layout?: FileLayout,
+  showCleanAction: boolean = false
 ): string {
   const count = new Set(changes.map((change) => change.path)).size;
   const totals = { additions: 0, deletions: 0 };
@@ -251,7 +264,8 @@ export function renderChangesCard(
     count,
     error === null ? totals : null,
     renderChangesPanel(changes, error, closedFolders, layout ?? "tree"),
-    layout
+    layout,
+    showCleanAction ? renderCleanWorkingTreeAction() : ""
   );
 }
 

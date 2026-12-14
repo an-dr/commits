@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { viewStateFixture } from "./fixtures";
 import { setupHtml } from "./setup";
 
-const IDS = ["refreshBtn", "resetBtn", "pullBtn", "pushBtn"];
+const IDS = ["fetchBtn", "pullBtn", "pushBtn"];
 
 function makeButtons(overrides: Record<string, boolean> = {}) {
   return IDS.map((id) => ({
@@ -87,7 +87,7 @@ describe("Toolbar overflow", () => {
     setWidths({ controls: 900, leftRight: 100, groupLeft: 700 });
     new Toolbar().setButtons(makeButtons({ pullBtn: false, pushBtn: false }));
 
-    expect(visibleIds()).toEqual(["refreshBtn", "resetBtn"]);
+    expect(visibleIds()).toEqual(["fetchBtn"]);
     // Hidden by state, not by width, so the more menu stays closed.
     expect(moreIsShown()).toBe(false);
   });
@@ -97,9 +97,9 @@ describe("Toolbar overflow", () => {
     const buttons = makeButtons();
     new Toolbar().setButtons(buttons);
 
-    document.getElementById("resetBtn")!.click();
+    document.getElementById("fetchBtn")!.click();
 
-    expect(buttons.find((button) => button.id === "resetBtn")!.onClick).toHaveBeenCalledOnce();
+    expect(buttons.find((button) => button.id === "fetchBtn")!.onClick).toHaveBeenCalledOnce();
   });
 
   it("waits out the double-click window before running a dual-action button", () => {

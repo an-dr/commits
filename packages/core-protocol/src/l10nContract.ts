@@ -271,8 +271,30 @@ export interface LocalizedStrings {
   readonly noRemotesConfigured: string;
 
   // Activity indicator: what the toolbar light says it is doing
+  readonly cleanWorkingTree: string;
+  readonly cleanWorkingTreeTitle: string;
+  readonly cleanWorkingTreeStash: string;
+  readonly cleanWorkingTreeStashMessagePlaceholder: string;
+  readonly cleanWorkingTreeRevertTracked: string;
+  readonly cleanWorkingTreeCleanUntracked: string;
+  readonly cleanWorkingTreeResetSubmodules: string;
+  readonly cleanWorkingTreeSubmit: string;
+  readonly cleanWorkingTreeError: string;
+  readonly localHeaderPruneBranches: string;
+  readonly localHeaderNewBranch: string;
+  readonly localHeaderFetchAndPrune: string;
+  readonly localHeaderExpandFolders: string;
+  readonly localHeaderCollapseFolders: string;
+  readonly pruneBranchesTitle: string;
+  readonly pruneBranchesFetchFirst: string;
+  readonly pruneBranchesDeleteGone: string;
+  readonly pruneBranchesForceGone: string;
+  readonly pruneBranchesDeleteMerged: string;
+  readonly pruneBranchesSubmit: string;
+  readonly pruneBranchesError: string;
   readonly activityReady: string;
   readonly activityReadyAfter: string;
+  readonly activityClickToRefresh: string;
   readonly activityLoadingRepos: string;
   readonly activityLoadingBranches: string;
   readonly activityLoadingCommits: string;

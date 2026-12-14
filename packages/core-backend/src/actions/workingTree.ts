@@ -40,6 +40,36 @@ export async function discardFiles(
   await git.raw([...command, "--", ...filesOf(input.files)]);
 }
 
+/**
+ * Cleans the working tree according to selected options: optional stash first,
+ * revert tracked files to HEAD, clean untracked files, and reset submodules.
+ */
+export async function cleanWorkingTree(
+  git: SimpleGit,
+  input: ActionPayload<"cleanWorkingTree">
+): Promise<void> {
+  if (input.stash) {
+    const args = ["stash", "push"];
+    if (input.cleanUntracked) {
+      args.push("--include-untracked");
+    }
+    const msg = input.stashMessage.trim();
+    if (msg !== "") {
+      args.push("--message", msg);
+    }
+    await git.raw(args);
+  }
+  if (input.revertTracked) {
+    await git.raw(["reset", "--hard", "HEAD"]);
+  }
+  if (input.cleanUntracked) {
+    await git.raw(["clean", "-fd"]);
+  }
+  if (input.resetSubmodules) {
+    await git.raw(["submodule", "update", "--init", "--recursive", "--force"]);
+  }
+}
+
 export async function commitChanges(
   git: SimpleGit,
   input: ActionPayload<"commitChanges">

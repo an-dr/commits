@@ -58,7 +58,7 @@ describe("dialog", () => {
   it("marks and unmarks the element the dialog was opened from", () => {
     // The source keeps a highlight so the user can see which row a dialog
     // belongs to, and it has to be cleared however the dialog is closed.
-    const source = document.getElementById("refreshBtn")!;
+    const source = document.getElementById("fetchBtn")!;
     showConfirmationDialog("Confirm?", () => {}, source);
     expect(source.classList.contains("dialogActive")).toBe(true);
 

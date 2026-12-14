@@ -67,7 +67,7 @@ const DOUBLE_CLICK_MS = 250;
  * first because it is the most redundant, and reset last because it is the
  * hardest to find elsewhere. Matches the 2.0 collapse order.
  */
-const COLLAPSE_ORDER = ["refreshBtn", "pushBtn", "pullBtn", "fetchBtn", "resetBtn"];
+const COLLAPSE_ORDER = ["pushBtn", "pullBtn", "fetchBtn"];
 
 /**
  * The tab's top-right button group.

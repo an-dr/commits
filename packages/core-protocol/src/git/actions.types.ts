@@ -17,6 +17,17 @@ type ActionPayloads = {
   /** `force` repoints a branch that already exists, which is how a branch moves. */
   createBranch: { commitHash: string; branchName: string; force: boolean };
   deleteBranch: { branchName: string; forceDelete: boolean };
+  /**
+   * Prunes stale local branches: optionally runs `git fetch --all --prune`
+   * first, then removes local branches whose upstream is `[gone]` and/or
+   * branches already merged into HEAD (never touching HEAD, main, or master).
+   */
+  pruneLocalBranches: {
+    fetchPrune: boolean;
+    deleteGone: boolean;
+    deleteMerged: boolean;
+    forceDeleteGone: boolean;
+  };
   deleteTag: { tagName: string };
   /** Moves working-tree files into the index. */
   stageFiles: { files: string[] };
@@ -27,6 +38,18 @@ type ActionPayloads = {
    * restored, because Git has no earlier version of it to restore.
    */
   discardFiles: { files: string[]; untracked: boolean };
+  /**
+   * Cleans the working tree according to user-selected checkboxes: optionally
+   * stashing first, reverting tracked files to HEAD, removing untracked files,
+   * and resetting submodules to their recorded commits.
+   */
+  cleanWorkingTree: {
+    stash: boolean;
+    stashMessage: string;
+    revertTracked: boolean;
+    cleanUntracked: boolean;
+    resetSubmodules: boolean;
+  };
   /** Commits what is staged, or rewrites the last commit when amending. */
   /** `author` ("Name <email>") overrides the configured identity for this commit only. */
   commitChanges: { message: string; amend: boolean; author?: string };

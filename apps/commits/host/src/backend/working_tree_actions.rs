@@ -74,6 +74,48 @@ pub fn run_action(runner: &GitRunner, repo: &str, command: &str, message: &Value
                 run(args, DEFAULT_TIMEOUT_MS)
             }
         }
+        "cleanWorkingTree" => {
+            let stash = bool_field("stash");
+            let stash_message = str_field("stashMessage").trim().to_string();
+            let revert_tracked = bool_field("revertTracked");
+            let clean_untracked = bool_field("cleanUntracked");
+            let reset_submodules = bool_field("resetSubmodules");
+
+            let mut err: Option<String> = None;
+            if stash {
+                let mut args = vec!["stash".into(), "push".into()];
+                if clean_untracked {
+                    args.push("--include-untracked".into());
+                }
+                if !stash_message.is_empty() {
+                    args.push("--message".into());
+                    args.push(stash_message);
+                }
+                err = run(args, DEFAULT_TIMEOUT_MS);
+            }
+            if err.is_none() && revert_tracked {
+                err = run(
+                    vec!["reset".into(), "--hard".into(), "HEAD".into()],
+                    DEFAULT_TIMEOUT_MS,
+                );
+            }
+            if err.is_none() && clean_untracked {
+                err = run(vec!["clean".into(), "-fd".into()], DEFAULT_TIMEOUT_MS);
+            }
+            if err.is_none() && reset_submodules {
+                err = run(
+                    vec![
+                        "submodule".into(),
+                        "update".into(),
+                        "--init".into(),
+                        "--recursive".into(),
+                        "--force".into(),
+                    ],
+                    LONG_TIMEOUT_MS,
+                );
+            }
+            err
+        }
         "commitChanges" => {
             let mut args = vec!["commit".into()];
             if bool_field("amend") {
@@ -140,6 +182,108 @@ pub fn run_action(runner: &GitRunner, repo: &str, command: &str, message: &Value
             ],
             DEFAULT_TIMEOUT_MS,
         ),
+        "pruneLocalBranches" => {
+            let fetch_prune = bool_field("fetchPrune");
+            let delete_gone = bool_field("deleteGone");
+            let delete_merged = bool_field("deleteMerged");
+            let force_gone = bool_field("forceDeleteGone");
+
+            let mut err: Option<String> = None;
+            if fetch_prune {
+                err = run(
+                    vec!["fetch".into(), "--all".into(), "--prune".into()],
+                    NETWORK_TIMEOUT_MS,
+                );
+            }
+            if err.is_none() && (delete_gone || delete_merged) {
+                let current_res = runner.run_simple(
+                    repo,
+                    vec!["rev-parse".into(), "--abbrev-ref".into(), "HEAD".into()],
+                    Vec::new(),
+                    DEFAULT_TIMEOUT_MS,
+                );
+                let current_branch = String::from_utf8_lossy(&current_res.stdout)
+                    .trim()
+                    .to_string();
+                let mut to_delete: Vec<(String, bool)> = Vec::new();
+
+                if delete_gone {
+                    let res = runner.run_simple(
+                        repo,
+                        vec![
+                            "for-each-ref".into(),
+                            "--format=%(refname:short)\t%(upstream:track)".into(),
+                            "refs/heads".into(),
+                        ],
+                        Vec::new(),
+                        DEFAULT_TIMEOUT_MS,
+                    );
+                    if !res.is_ok() {
+                        err = Some(res.error_message());
+                    } else {
+                        let stdout = String::from_utf8_lossy(&res.stdout);
+                        for line in stdout.lines() {
+                            let mut parts = line.splitn(2, '\t');
+                            let branch = parts.next().unwrap_or("").trim();
+                            let track = parts.next().unwrap_or("").trim();
+                            if !branch.is_empty()
+                                && branch != current_branch
+                                && track == "[gone]"
+                            {
+                                to_delete.push((branch.to_string(), force_gone));
+                            }
+                        }
+                    }
+                }
+
+                if err.is_none() && delete_merged {
+                    let res = runner.run_simple(
+                        repo,
+                        vec![
+                            "branch".into(),
+                            "--merged".into(),
+                            "HEAD".into(),
+                            "--format=%(refname:short)".into(),
+                        ],
+                        Vec::new(),
+                        DEFAULT_TIMEOUT_MS,
+                    );
+                    if !res.is_ok() {
+                        err = Some(res.error_message());
+                    } else {
+                        let stdout = String::from_utf8_lossy(&res.stdout);
+                        for line in stdout.lines() {
+                            let branch = line.trim();
+                            if !branch.is_empty()
+                                && branch != current_branch
+                                && branch != "main"
+                                && branch != "master"
+                                && !to_delete.iter().any(|(b, _)| b == branch)
+                            {
+                                to_delete.push((branch.to_string(), false));
+                            }
+                        }
+                    }
+                }
+
+                if err.is_none() {
+                    let mut failures: Vec<String> = Vec::new();
+                    for (branch, force) in to_delete {
+                        let flag = if force { "-D" } else { "-d" };
+                        if let Some(msg) = run(
+                            vec!["branch".into(), flag.into(), branch.clone()],
+                            DEFAULT_TIMEOUT_MS,
+                        ) {
+                            failures.push(format!("{branch}: {msg}"));
+                        }
+                    }
+                    if !failures.is_empty() {
+                        err = Some(failures.join("\n"));
+                    }
+                }
+            }
+            err
+        }
         "mergeBranch" => {
             let mut args = vec!["merge".into(), str_field("branchName").into()];
             if bool_field("createNewCommit") {

@@ -17,6 +17,8 @@ export interface ChangesCardHost {
   open(change: GitWorkingTreeChange): void;
   /** Remembers the layout the user switched to. */
   layoutChanged(layout: FileLayout): void;
+  /** Opens the Clean Working Tree dialog for uncommitted changes. */
+  cleanWorkingTree?: (source: HTMLElement) => void;
 }
 
 /** Marks the card this component rendered, so its listener ignores any other card in the container. */
@@ -60,7 +62,15 @@ export class ChangesCard {
     if (layout !== undefined) {
       this.layout = layout;
     }
-    this.paint(renderChangesCard(changes, error, this.closedFolders, this.layout));
+    this.paint(
+      renderChangesCard(
+        changes,
+        error,
+        this.closedFolders,
+        this.layout,
+        this.host.cleanWorkingTree !== undefined
+      )
+    );
     this.container.firstElementChild?.setAttribute(CARD_MARK, "");
   }
 
@@ -72,6 +82,12 @@ export class ChangesCard {
     // The card handles its own clicks; a host listener further up must not
     // act on them too.
     event.stopPropagation();
+
+    const cleanBtn = target.closest<HTMLElement>(".ncdCleanTreeBtn");
+    if (cleanBtn !== null) {
+      this.host.cleanWorkingTree?.(cleanBtn);
+      return;
+    }
 
     const layoutSwitch = target.closest<HTMLElement>(".ncdLayoutSwitch");
     if (layoutSwitch !== null) {

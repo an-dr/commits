@@ -45,6 +45,7 @@ const ACTIVITY_LABELS: { [command: string]: keyof LocalizedStrings } = {
   stageFiles: "activityStaging",
   unstageFiles: "activityUnstaging",
   discardFiles: "activityDiscarding",
+  cleanWorkingTree: "activityResetting",
   commitChanges: "activityCommitting",
   checkoutBranch: "activityCheckingOut",
   checkoutCommit: "activityCheckingOut",
@@ -58,6 +59,7 @@ const ACTIVITY_LABELS: { [command: string]: keyof LocalizedStrings } = {
   deleteTag: "activityUpdatingRefs",
   createBranch: "activityUpdatingRefs",
   deleteBranch: "activityUpdatingRefs",
+  pruneLocalBranches: "activityUpdatingRefs",
   renameBranch: "activityUpdatingRefs",
   deleteRemoteBranch: "activityUpdatingRefs",
   addRemote: "activityUpdatingRemotes",
@@ -159,19 +161,28 @@ export class ActivityTracker {
   }
 }
 
-/** The tooltip for a given set of running labels; the idle text when empty. */
+/** The tooltip for a given set of running labels; the idle text with refresh hint when empty. */
 export function activityTooltip(labels: string[], lastCompleted: string | null): string {
   if (labels.length > 0) {
     return labels.join("\n");
   }
-  return lastCompleted === null
-    ? l10n.activityReady
-    : l10n.activityReadyAfter.replace("{0}", lastCompleted);
+  const base =
+    lastCompleted === null
+      ? l10n.activityReady
+      : l10n.activityReadyAfter.replace("{0}", lastCompleted);
+  return `${base}\n${l10n.activityClickToRefresh}`;
 }
 
 /** A circle with a check inside it: nothing is running. */
 const IDLE_ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="m5.4 8.3 1.9 1.9 3.4-4"/></svg>';
+
+/** Shown on hover/focus while idle so the indicator advertises its click-to-refresh action. */
+const REFRESH_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8a5 5 0 1 1-1.4-3.5L13 6"/><path d="M13 2.5V6H9.5"/></svg>';
+
+const IDLE_MARKUP =
+  `<span class="activityStatusIdle">${IDLE_ICON}</span><span class="activityStatusRefresh">${REFRESH_ICON}</span>`;
 
 /**
  * The same circle with a quarter of its rim drawn solid, spun by CSS. The ring
@@ -188,21 +199,43 @@ let rendered: "idle" | "busy" | null = null;
 /** Set while a stale-expiry check is scheduled, so only one is ever pending. */
 let expiryTimer: ReturnType<typeof setTimeout> | null = null;
 
+let refreshHandler: (() => void) | null = null;
+let boundElement: HTMLElement | null = null;
+
 /**
  * Starts watching the message channel. Call before the view sends anything;
  * responses are handed in by the view's own message handler, which already
  * owns that listener.
  */
-export function initActivityIndicator() {
+export function initActivityIndicator(onRefresh?: () => void) {
   tracker = new ActivityTracker();
   lastCompleted = null;
   rendered = null;
+  refreshHandler = onRefresh ?? null;
+  bindActivityClick();
   observeMessagesSent((message) => {
     if (tracker.begin(message, Date.now())) {
       renderActivityStatus();
     }
   });
   renderActivityStatus();
+}
+
+function bindActivityClick() {
+  const element = document.getElementById("activityStatus");
+  if (element === null || element === boundElement) {
+    return;
+  }
+  boundElement = element;
+  element.addEventListener("click", () => {
+    refreshHandler?.();
+  });
+  element.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      refreshHandler?.();
+    }
+  });
 }
 
 /** Settles whatever the response answers, and repaints when it settled one. */
@@ -230,7 +263,7 @@ export function renderActivityStatus() {
   if (state !== rendered) {
     rendered = state;
     element.classList.toggle("busy", busy);
-    element.innerHTML = busy ? BUSY_ICON : IDLE_ICON;
+    element.innerHTML = busy ? BUSY_ICON : IDLE_MARKUP;
   }
   // The text changes with every request either way, and costs nothing.
   const tooltip = activityTooltip(labels, lastCompleted);

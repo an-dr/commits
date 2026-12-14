@@ -42,6 +42,10 @@ export const toolbarIcons = {
   ),
   /** Cross: throw working-tree changes away. */
   cross: toolbarIcon('<path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>'),
+  /** Curved arrow back: clean or reset working-tree changes. */
+  cleanWorkingTree: toolbarIcon(
+    '<path d="M4.5 6.5H10a3.5 3.5 0 1 1 0 7H6"/><path d="M7 4 4.5 6.5 7 9"/>'
+  ),
   /** Two commits joined by a check: send the selection to review. */
   review: toolbarIcon(
     '<circle cx="4" cy="4" r="2"/><circle cx="4" cy="12" r="2"/><path d="M4 6v4"/><path d="m8.5 8.5 2 2 4-4.5"/>'

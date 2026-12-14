@@ -11,7 +11,7 @@ export function buildGraphShell(t: (message: string) => string): string {
         <div id="controlsLeft">
           <div id="sidebarToggleBtn" class="iconBtn" title="${text("Toggle Branch Panel")}"></div>
           <div id="repoSelect" class="dropdown"></div>
-          <div id="activityStatus" class="activityStatus" role="status" aria-live="polite" title="${text("Ready")}"></div>
+          <div id="activityStatus" class="activityStatus" role="button" tabindex="0" aria-live="polite" title="${text("Ready — Click to refresh")}"></div>
           <div id="openInBtn" class="iconBtn"></div>
           <div class="controlsSpacer"></div>
           <span id="commitFilterControl"><input id="commitFilter" type="search" spellcheck="false" placeholder="${text("Filter commits...")}" title="${text("Filter by message, author, email, or hash")}"></span>
@@ -19,11 +19,9 @@ export function buildGraphShell(t: (message: string) => string): string {
           <div class="controlsSpacer"></div>
         </div>
         <div id="controlsBtns">
-          <div id="resetBtn" class="iconBtn" title="${text("Reset to HEAD")}"></div>
           <div id="fetchBtn" class="iconBtn" title="${text("Fetch from Remote(s)")}"></div>
           <div id="pullBtn" class="iconBtn" title="${text("Pull Current Branch")}"></div>
           <div id="pushBtn" class="iconBtn" title="${text("Push Current Branch")}"></div>
-          <div id="refreshBtn" class="iconBtn" title="${text("Refresh")}"></div>
           <div id="appMenuSlot"></div>
           <div id="moreBtn" class="iconBtn" title="${text("More Actions")}"></div>
           <div id="filesPanelToggleBtn" class="iconBtn" title="${text("Toggle Commit Panel")}"></div>

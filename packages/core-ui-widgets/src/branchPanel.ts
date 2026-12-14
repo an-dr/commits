@@ -55,6 +55,9 @@ export const NO_REMOTE_INFO: BranchPanelRemoteInfo = { upstreams: {}, remotes: {
 /** A right-click on a remote's section header; never a real ref name (`:` cannot appear in one). */
 export const REMOTE_HEADER_PREFIX = "remote:";
 
+/** A right-click on the local branches section header. */
+export const LOCAL_HEADER_KEY = "local";
+
 export interface BranchPanelRenderModel {
   options: readonly BranchPanelRenderOption[];
   head: BranchPanelHead;
@@ -281,15 +284,50 @@ export class BranchPanel {
       this.onAction(item.dataset.value, kind, item, event);
       return;
     }
-    // A remote's own row, rather than one of the refs beneath it: it has no
-    // ref value of its own, so the header's folder key stands in for one.
+    // A section header row (local branches or a remote): it has no ref value
+    // of its own, so the header's folder key stands in for one.
     if (kind === "contextMenu") {
       const header = (event.target as Element).closest<HTMLElement>(".branchPanelSectionHeader");
-      if (header?.dataset.folder?.startsWith(REMOTE_HEADER_PREFIX) === true) {
+      const folderKey = header?.dataset.folder;
+      if (folderKey === LOCAL_HEADER_KEY || folderKey?.startsWith(REMOTE_HEADER_PREFIX) === true) {
         event.stopPropagation();
-        this.onAction(header.dataset.folder, kind, header, event);
+        this.onAction(folderKey, kind, header!, event);
       }
     }
+  }
+
+  /** True when the local branches section contains any prefix folder rows. */
+  public hasLocalFolders(): boolean {
+    const folders = this.list.querySelectorAll<HTMLElement>(
+      `.branchPanelFolder:not(.branchPanelSectionHeader)[data-folder^="local/"]`
+    );
+    return folders.length > 0;
+  }
+
+  /** Expands every prefix folder under the Local branches section. */
+  public expandLocalFolders() {
+    for (const key of [...this.collapsedFolders]) {
+      if (key.startsWith("local/")) {
+        this.collapsedFolders.delete(key);
+      }
+    }
+    this.render();
+    this.onLayoutChange(this.getState());
+  }
+
+  /** Collapses every prefix folder under the Local branches section. */
+  public collapseLocalFolders() {
+    const folders = this.list.querySelectorAll<HTMLElement>(
+      `.branchPanelFolder:not(.branchPanelSectionHeader)[data-folder^="local/"]`
+    );
+    for (let i = 0; i < folders.length; i++) {
+      const key = folders[i].dataset.folder;
+      if (key) {
+        this.collapsedFolders.add(key);
+      }
+    }
+    this.render();
+    this.onLayoutChange(this.getState());
   }
 
   private render() {
