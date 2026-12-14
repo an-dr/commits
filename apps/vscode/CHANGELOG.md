@@ -7,6 +7,7 @@
 - Made selected commits stand out across the commit table with a left accent rail, framed row tint, and highlighted hash pill
 - Made clickable hash copy pills in the graph **ID** column the default behavior and removed the `commits.experimental.hashPills` setting
 - Unified panel tab bars across the main window and Review sidebar into a shared icon-and-label tab component that collapses to icons when narrow, adding icons to the main window's **Files** and **Details** / **Commit** tabs
+- Graduated the graph node stroke halo, row hover transitions, and tabular date numerals from `commits.experimental.newGraphVisual` into the default graph view, keeping refined compact pill-shaped branch and tag badges in the experiment
 
 ### Fixed
 

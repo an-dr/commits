@@ -14,6 +14,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 - Moved the standalone update feed setting out of **Appearance** into its own **Updates** settings section, renamed it to **Custom update source URL**, and fixed its placeholder and description to reflect the default GitHub release feed.
 - Made clickable hash copy pills in the graph **ID** column the default behavior and removed the `commits.experimental.hashPills` setting.
 - Unified panel tab bars across the main window and Review sidebar into a shared icon-and-label tab component that automatically collapses to icons when space is tight, adding icons to the main window's **Files** and **Details** / **Commit** tabs.
+- Graduated the graph node stroke halo, row hover transitions, and tabular date numerals from `commits.experimental.newGraphVisual` into the default graph view, keeping compact pill-shaped branch and tag badges in the experiment with tighter, more space-effective proportions.
 
 ### Fixed
 
