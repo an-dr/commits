@@ -79,6 +79,7 @@ export function createConfig(port: ConfigPort) {
 
     uiDensity: (): UiDensity => getConfig("uiDensity", "Normal"),
     branchPanelGroupsFirst: (): boolean => getConfig("branchPanel.groupsFirst", true),
+    experimentalReviews: (): boolean => getConfig("experimental.reviews", false),
     branchPanelFlattenSingleChildGroups: (): boolean =>
       getConfig("branchPanel.flattenSingleChildGroups", true),
     confirmAbortRepoInProgress: (): boolean =>

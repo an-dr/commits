@@ -21,7 +21,7 @@ export default defineConfig({
         find: /^@an-dr\/commits-webview-shell\/(.*)$/,
         replacement: at("./packages/webview-shell/src/$1"),
       },
-      ...["protocol", "backend", "ui-widgets", "ui-graph-view"].map((pkg) => ({
+      ...["protocol", "backend", "review", "ui-widgets", "ui-graph-view"].map((pkg) => ({
         find: new RegExp(`^@an-dr\\/commits-core-${pkg}\\/(.*)$`),
         replacement: at(`./packages/core-${pkg}/src/$1`),
       })),

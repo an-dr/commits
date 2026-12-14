@@ -121,6 +121,7 @@ export const CORE_SETTING_DEFINITIONS: readonly CoreSettingDefinition[] = [
   setting("commitPanel.autoTabHeight", "number", "General", "Panel height in pixels below which the Commit Panel automatically switches to tabbed cards.", 480),
   setting("experimental.newGraphVisual", "boolean", "Experimental", "Enables the experimental modernized commit graph visual.", false),
   setting("experimental.hashPills", "boolean", "Experimental", "Shows commit hashes in the graph ID column as clickable copy pills.", false),
+  setting("experimental.reviews", "boolean", "Experimental", "Enables code reviews: review a branch, commit or range in the Review view and comment on its changes.", false),
   setting("branchPanel.flattenSingleChildGroups", "boolean", "Branches", "Collapses a branch group that contains only one branch into that branch.", true),
   setting("dialog.repoInProgress.confirmAbort", "boolean", "General", "Asks for confirmation before aborting an in-progress Git operation (merge, rebase, etc.).", true),
   setting("uiDensity", "string", "General", "Overall spacing and sizing of the interface.", "Normal", ["Big", "Normal", "Compact"]),

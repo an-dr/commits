@@ -1,0 +1,11 @@
+{
+  "name": "@an-dr/commits-core-review",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Review logic of an-dr: Commits: editing reviews, placing comments on lines, follow-up sorting, review state and export. No I/O.",
+  "license": "MIT",
+  "type": "commonjs",
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

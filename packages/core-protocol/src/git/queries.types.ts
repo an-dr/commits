@@ -1,4 +1,5 @@
 import type { GitWorkingTreeChange } from "../models";
+import type { StoredReviewFile } from "../review";
 import type {
   GitCommitDetails,
   GitCommitNode,
@@ -83,6 +84,64 @@ type QueryPayloads = {
       remoteTags?: { [tag: string]: string };
       /** Ahead/behind counts for HEAD relative to its upstream, when tracked. */
       aheadBehind?: { ahead: number; behind: number } | null;
+    };
+  };
+  /**
+   * Review files under `.tmp-code-review/reviews/`, stored as opaque text and
+   * parsed by the page (ADR-019). `requestId` is echoed back, so the page can
+   * match each answer to its request. `export` writes the agent to-do at the
+   * repository root and any other Markdown under `.tmp-code-review/exports/`.
+   */
+  reviewStore: {
+    request: { repo: string; requestId: number } & (
+      | { op: "list" }
+      | { op: "write"; id: string; content: string }
+      | { op: "delete"; id: string }
+      | { op: "export"; fileName: string; content: string }
+    );
+    response: {
+      requestId: number;
+      op: string;
+      files?: StoredReviewFile[];
+      /** Where an export was written. */
+      path?: string;
+      error: string | null;
+    };
+  };
+  /**
+   * The Git reads reviews need beyond diffs: the files at a commit, the commits
+   * of a range (`base..head`, at most 5000), resolving a ref, a merge base,
+   * ancestry, the heads of all local branches, the files a range changes, and
+   * one file's content at a commit. The review view uses these instead of
+   * `commitComparison` and `fullDiffContent`, whose answers the graph view
+   * consumes.
+   */
+  reviewGit: {
+    request: { repo: string; requestId: number } & (
+      | { op: "tree"; hash: string }
+      | { op: "range"; base: string; head: string }
+      | { op: "resolve"; ref: string }
+      | { op: "mergeBase"; a: string; b: string }
+      | { op: "isAncestor"; ancestor: string; descendant: string }
+      | { op: "heads" }
+      | { op: "files"; base: string; head: string }
+      | { op: "show"; hash: string; path: string }
+      | { op: "author" }
+    );
+    response: {
+      requestId: number;
+      op: string;
+      paths?: string[];
+      hashes?: string[];
+      hash?: string | null;
+      result?: boolean;
+      heads?: { [branch: string]: string };
+      fileChanges?: GitFileChange[];
+      /** File content at a commit; null when the file does not exist there or is binary. */
+      content?: string | null;
+      /** Git `user.name`, or an empty string when unset. */
+      name?: string;
+      error: string | null;
     };
   };
   loadCommits: {

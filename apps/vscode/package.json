@@ -54,6 +54,7 @@
   "dependencies": {
     "@an-dr/commits-core-backend": "file:../../packages/core-backend",
     "@an-dr/commits-core-protocol": "file:../../packages/core-protocol",
+    "@an-dr/commits-core-review": "file:../../packages/core-review",
     "@an-dr/commits-core-ui-graph-view": "file:../../packages/core-ui-graph-view",
     "@an-dr/commits-core-ui-widgets": "file:../../packages/core-ui-widgets",
     "@an-dr/commits-webview-shell": "file:../../packages/webview-shell",
@@ -544,6 +545,11 @@
           "type": "boolean",
           "default": false,
           "description": "Shows commit hashes in the graph ID column as clickable copy pills."
+        },
+        "commits.experimental.reviews": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enables code reviews: review a branch, commit or range in the Review view and comment on its changes."
         }
       }
     },

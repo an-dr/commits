@@ -25,6 +25,7 @@ export function createViewState(settings: SettingsDocument = DEFAULT_SETTINGS): 
     commitPanelAutoTabHeight: value("commitPanel.autoTabHeight"),
     experimentalNewGraphVisual: value("experimental.newGraphVisual"),
     experimentalHashPills: value("experimental.hashPills"),
+    experimentalReviews: value("experimental.reviews"),
     branchPanelFlattenSingleChildGroups: value("branchPanel.flattenSingleChildGroups"),
     confirmAbortRepoInProgress: value("dialog.repoInProgress.confirmAbort"),
     columnVisibility: value("repository.commits.columnVisibility"),
