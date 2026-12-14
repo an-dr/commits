@@ -119,7 +119,7 @@ export const CORE_SETTING_DEFINITIONS: readonly CoreSettingDefinition[] = [
   setting("statusBarItem.dirtyIndicator", "string", "Status Bar", "How uncommitted changes are indicated on the status bar item.", "+N -M", ["+N -M", "*", "none"]),
   setting("branchPanel.groupsFirst", "boolean", "Branches", "Lists branch groups before individual branches in the branches panel.", true),
   setting("commitPanel.autoTabHeight", "number", "General", "Panel height in pixels below which the Commit Panel automatically switches to tabbed cards.", 480),
-  setting("experimental.newGraphVisual", "boolean", "Experimental", "Enables the experimental modernized commit graph visual.", false),
+  setting("experimental.newGraphVisual", "boolean", "Experimental", "Enables experimental compact pill-shaped branch and tag badges in the commit graph.", false),
   setting("experimental.reviews", "boolean", "Experimental", "Enables code reviews: review a branch, commit or range in the Review view and comment on its changes.", false),
   setting("branchPanel.flattenSingleChildGroups", "boolean", "Branches", "Collapses a branch group that contains only one branch into that branch.", true),
   setting("dialog.repoInProgress.confirmAbort", "boolean", "General", "Asks for confirmation before aborting an in-progress Git operation (merge, rebase, etc.).", true),

@@ -1090,8 +1090,9 @@ body.filesPanelHidden #filesPanel {
 }
 #commitGraph circle:not(.current) {
   stroke: var(--vscode-editor-background);
-  stroke-width: 1;
-  stroke-opacity: 0.75;
+  stroke-width: 1.5px;
+  stroke-opacity: 1;
+  paint-order: stroke;
 }
 #commitGraph path.shaddow {
   fill: none;
@@ -1171,6 +1172,9 @@ body.filesPanelHidden #filesPanel {
 #commitTable td {
   line-height: 24px;
   padding: 0 4px;
+}
+#commitTable tr.commit td {
+  transition: background-color 100ms ease;
 }
 #commitTable th {
   border-bottom: 1px solid rgba(128, 128, 128, 0.5);
@@ -1621,6 +1625,7 @@ body.vscode-light #commitTable tr.commit.head td {
 }
 #commitTable td.committedCol .committedDate {
   display: inline-block;
+  font-variant-numeric: tabular-nums;
   vertical-align: middle;
   margin-right: 2px;
 }
@@ -3121,44 +3126,43 @@ tr.filterHidden {
   }
 }
 
-/* Experimental: New Graph Visual */
-body.newGraphVisual #commitTable tr.commit {
-  transition: background-color 100ms ease;
-}
-
-body.newGraphVisual #commitTable tr.commit:hover {
-  background-color: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
-}
-
-body.newGraphVisual #commitTable tr.commit.selected {
-  background-color: color-mix(in srgb, var(--git-graph-color, var(--vscode-focusBorder)) 14%, transparent);
-}
-
+/* Experimental: Compact pill branch & tag badge shapes */
 body.newGraphVisual .gitRef {
   border-radius: 999px;
-  padding: 0 7px;
+  padding: 0 6px;
+  margin-right: 3px;
   font-size: 11px;
+  line-height: 16px;
   font-weight: 500;
   letter-spacing: 0.01em;
-  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
 }
-
+body.newGraphVisual .gitRef .gitRefName,
+body.newGraphVisual .gitRef > .gitRefName:first-child {
+  padding: 0;
+  line-height: 16px;
+}
+body.newGraphVisual .gitRef > svg {
+  width: 11px;
+  height: 11px;
+  flex: 0 0 11px;
+  margin: 0 2px 0 -2px;
+}
 body.newGraphVisual .gitRef.head {
   font-weight: 600;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--vscode-foreground) 20%, transparent);
 }
-
-body.newGraphVisual #commitGraph svg circle:not(.current) {
-  stroke: var(--vscode-editor-background);
-  stroke-width: 1.5px;
-  paint-order: stroke;
+body.newGraphVisual .gitRef.head .gitRefName {
+  font-weight: 600;
 }
-
-body.newGraphVisual #commitTable td.date,
-body.newGraphVisual #commitTable td.commit {
-  opacity: 0.72;
-  font-variant-numeric: tabular-nums;
+body.newGraphVisual .gitRef.tag {
+  clip-path: polygon(5px 0, 100% 0, 100% 100%, 5px 100%, 0 50%);
+  border-radius: 0 999px 999px 0;
+  border: 0;
+  padding: 0 6px 0 8px;
+}
+body.newGraphVisual .gitRef.tag > .gitRefName:first-child {
+  padding: 0;
 }
 
 /* Clickable copy pills in the graph ID column */

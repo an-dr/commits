@@ -539,7 +539,7 @@
         "commits.experimental.newGraphVisual": {
           "type": "boolean",
           "default": false,
-          "description": "Enables the experimental modernized commit graph visual."
+          "description": "Enables experimental compact pill-shaped branch and tag badges in the commit graph."
         },
         "commits.experimental.reviews": {
           "type": "boolean",
