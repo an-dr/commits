@@ -9,6 +9,7 @@ New to the project? Start with the [README](../README.md) to try the app, then t
 - [Desktop integration](desktop-integration.md) — application registration and folder actions.
 - [Self-updating](updating.md) — installation, release manifests, update, recovery, and publishing a release.
 - [Syntax highlighting](syntax-highlighting.md) — languages and limits in the diff panel.
+- [Reviews](use-cases/reviews.md) — experimental code reviews: commenting on changes and returning to reviews.
 - [Troubleshooting](troubleshooting.md) — first checks and diagnostic logs when the app does not start correctly.
 
 ## Driving Commits from another program
@@ -22,6 +23,7 @@ These contracts are kept stable as recorded in [ADR-013](adr/ADR-013-publish-sta
 
 ## Building and contributing
 
+- [Use cases](use-cases/index.md) — what users reach with Commits and must keep working.
 - [Architecture](architecture.md) — layers, boundaries, native endpoints, and repository layout.
 - [Shared core](shared-core.md) — what the `packages/core-*` packages are and where it differs from upstream.
 - [VS Code extension](../apps/vscode/README.md) — the second product built from the shared core: settings, installation, and development.

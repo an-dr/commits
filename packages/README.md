@@ -15,6 +15,7 @@ The shared code is split into layers, each depending only on those above it
 | -------------------- | ---------------------------------------------------------------- |
 | `core-protocol`      | Message types, models, host ports, localized-string contract     |
 | `core-backend`       | Git queries and actions through simple-git, Git output parsers   |
+| `core-review`        | Review logic: editing, comment placement, follow-ups, export     |
 | `core-ui-widgets`    | Reusable webview widgets: selector, panels, graph, commit rows   |
 | `core-ui-graph-view` | The full graph view, composed from the widgets                   |
 | `webview-shell`      | The page skeleton, localization and stylesheets                  |
