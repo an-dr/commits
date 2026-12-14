@@ -4,10 +4,12 @@ const root = new URL("../../../", import.meta.url);
 const script = await readFile(new URL("dist/ui/page.js", root), "utf8");
 const tablerCss = await readFile(new URL("dist/ui/tabler-icons.css", root), "utf8");
 const css = tablerCss + (await readFile(new URL("dist/ui/page.css", root), "utf8"));
+const changelog = await readFile(new URL("CHANGELOG.md", root), "utf8");
+const changelogBootstrap = `globalThis.__COMMITS_CHANGELOG__ = ${JSON.stringify(changelog)};\n`;
 const template = await readFile(new URL("apps/commits/web/src/index.html", root), "utf8");
 const html = template
   .replace("/*__COMMITS_CSS__*/", css)
-  .replace("/*__COMMITS_JS__*/", script);
+  .replace("/*__COMMITS_JS__*/", `${changelogBootstrap}${script}`);
 const previewIpc = `
 let submodulesFixed = false;
 window.ipc = { postMessage(json) {
@@ -48,7 +50,7 @@ window.ipc = { postMessage(json) {
 } };`;
 const preview = template
   .replace("/*__COMMITS_CSS__*/", css)
-  .replace("/*__COMMITS_JS__*/", `${previewIpc}\n${script}`);
+  .replace("/*__COMMITS_JS__*/", `${changelogBootstrap}${previewIpc}\n${script}`);
 // The page is emitted as a file the host serves at run time, so rebuilding it
 // never requires rebuilding the WebAssembly component.
 await mkdir(new URL("dist/ui/", root), { recursive: true });

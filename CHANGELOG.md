@@ -4,6 +4,10 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- Scrollable **Changelog** window under **Help → Changelog**, rendered from `CHANGELOG.md` with a left-hand version table of contents, scroll-spy, and colour-coded category badges.
+
 ### Changed
 
 - Made selected commits stand out across the commit table with a left accent rail, framed row tint, and highlighted hash pill.

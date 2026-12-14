@@ -995,6 +995,244 @@ body.hasStandaloneTitlebar #view {
   display: none;
 }
 
+/* Changelog modal dialog (two-column: version TOC + scrollable release feed) */
+#standaloneChangelogDialog {
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+  border-radius: 10px;
+  background: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.42);
+  width: min(860px, calc(100vw - 32px));
+  height: min(640px, calc(100vh - 40px));
+  overflow: hidden;
+}
+
+#standaloneChangelogDialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.standaloneChangelogCard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.standaloneChangelogHeader {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+}
+
+.standaloneChangelogHeader h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.standaloneChangelogSubtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  opacity: 0.68;
+}
+
+.standaloneChangelogBody {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.standaloneChangelogToc {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 8px;
+  overflow-y: auto;
+  background: var(--vscode-sideBar-background, color-mix(in srgb, var(--vscode-foreground) 3%, transparent));
+  border-right: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+}
+
+.standaloneChangelogTocItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--vscode-foreground);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 100ms ease, border-color 100ms ease;
+}
+
+.standaloneChangelogTocItem:hover {
+  background: color-mix(in srgb, var(--vscode-foreground) 7%, transparent);
+}
+
+.standaloneChangelogTocItem.active {
+  background: color-mix(in srgb, var(--vscode-focusBorder, #007fd4) 16%, transparent);
+  border-left-color: var(--vscode-focusBorder, #007fd4);
+}
+
+.standaloneChangelogTocVersion {
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.standaloneChangelogTocDate {
+  font-size: 11px;
+  opacity: 0.62;
+  font-variant-numeric: tabular-nums;
+}
+
+.standaloneChangelogContent {
+  position: relative;
+  overflow-y: auto;
+  padding: 18px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  scroll-behavior: smooth;
+}
+
+.standaloneChangelogRelease {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 9%, transparent);
+}
+
+.standaloneChangelogRelease:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.standaloneChangelogReleaseHead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.standaloneChangelogReleaseHead h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.standaloneChangelogDate {
+  font-size: 12px;
+  opacity: 0.62;
+  font-variant-numeric: tabular-nums;
+}
+
+.standaloneChangelogTag {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vscode-focusBorder, #007fd4) 20%, transparent);
+  color: var(--vscode-focusBorder, #007fd4);
+}
+
+.standaloneChangelogGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.standaloneChangelogBadge {
+  align-self: flex-start;
+  margin: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.standaloneChangelogBadge.tone-added {
+  background: color-mix(in srgb, var(--vscode-gitDecoration-addedResourceForeground) 18%, transparent);
+  color: var(--vscode-gitDecoration-addedResourceForeground);
+}
+
+.standaloneChangelogBadge.tone-changed {
+  background: color-mix(in srgb, var(--vscode-focusBorder, #007fd4) 18%, transparent);
+  color: var(--vscode-focusBorder, #007fd4);
+}
+
+.standaloneChangelogBadge.tone-fixed {
+  background: color-mix(in srgb, var(--vscode-editorWarning-foreground) 18%, transparent);
+  color: var(--vscode-editorWarning-foreground);
+}
+
+.standaloneChangelogBadge.tone-removed {
+  background: color-mix(in srgb, var(--vscode-editorError-foreground) 18%, transparent);
+  color: var(--vscode-editorError-foreground);
+}
+
+.standaloneChangelogBadge.tone-other {
+  background: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+  color: var(--vscode-foreground);
+}
+
+.standaloneChangelogList {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.standaloneChangelogList li {
+  color: color-mix(in srgb, var(--vscode-foreground) 92%, transparent);
+}
+
+.standaloneChangelogList code {
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 11.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--vscode-foreground) 9%, transparent);
+}
+
+.standaloneChangelogLink {
+  color: var(--vscode-focusBorder, #007fd4);
+  text-decoration: none;
+}
+
+.standaloneChangelogLink:hover {
+  text-decoration: underline;
+}
+
+.standaloneChangelogEmpty {
+  margin: 0;
+  opacity: 0.68;
+  font-size: 13px;
+}
+
+@media (max-width: 560px) {
+  .standaloneChangelogBody {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+}
+
 /* Inline Recent list in File menu + plain default-tool button on right */
 .standaloneMenuSectionLabel {
   padding: 4px 10px 2px;
@@ -1091,6 +1329,7 @@ body.hasStandaloneTitlebar #view {
 }
 
 #standaloneAboutDialog[open],
+#standaloneChangelogDialog[open],
 #standaloneSettingsDialog[open],
 #standaloneRepoOverlay:not([hidden]) #standaloneRepoForm,
 #standaloneCredentialOverlay:not([hidden]) #standaloneCredentialForm {
@@ -1098,16 +1337,19 @@ body.hasStandaloneTitlebar #view {
 }
 
 #standaloneAboutDialog[open]::backdrop,
+#standaloneChangelogDialog[open]::backdrop,
 #standaloneSettingsDialog[open]::backdrop {
   animation: standaloneBackdropIn 140ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   #standaloneAboutDialog[open],
+  #standaloneChangelogDialog[open],
   #standaloneSettingsDialog[open],
   #standaloneRepoOverlay:not([hidden]) #standaloneRepoForm,
   #standaloneCredentialOverlay:not([hidden]) #standaloneCredentialForm,
   #standaloneAboutDialog[open]::backdrop,
+  #standaloneChangelogDialog[open]::backdrop,
   #standaloneSettingsDialog[open]::backdrop {
     animation: none;
   }
@@ -1130,11 +1372,13 @@ body.hasStandaloneTitlebar #view {
 }
 
 #standaloneAboutDialog.closing,
+#standaloneChangelogDialog.closing,
 #standaloneSettingsDialog.closing {
   animation: standaloneModalOut 130ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 #standaloneAboutDialog.closing::backdrop,
+#standaloneChangelogDialog.closing::backdrop,
 #standaloneSettingsDialog.closing::backdrop {
   animation: standaloneBackdropOut 130ms ease forwards;
 }
@@ -1156,7 +1400,8 @@ textarea,
 .ncdWho,
 .ncdKv,
 .ncdParents,
-.standaloneAboutBody {
+.standaloneAboutBody,
+.standaloneChangelogContent {
   -webkit-user-select: text;
   user-select: text;
 }
