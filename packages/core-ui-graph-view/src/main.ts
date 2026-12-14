@@ -24,6 +24,7 @@ import { ChangesCard } from "@an-dr/commits-core-ui-widgets/changesCard";
 import { closeOverlay, CommitComposer, showOverlay } from "@an-dr/commits-core-ui-widgets/commitComposer";
 import { renderFilesCard } from "@an-dr/commits-core-ui-widgets/changesPanelRender";
 import { CommitSelection, readSelectionGesture, stepHistory, stepVisibleRow } from "./commitSelection";
+import { computeRowPitch } from "./rowPitch";
 import {
   commitDetailsText,
   type DockCommit,
@@ -1884,18 +1885,14 @@ class GitGraphView {
     if (rows.length === 1) {
       return { pitch: first.height, firstCentre };
     }
-    // The smallest gap across the first few pairs, because an expanded commit
-    // puts its details panel between two rows and inflates exactly one gap.
-    let pitch = Infinity;
-    for (let i = 1; i < rows.length && i <= 4; i++) {
-      const gap = rows[i].getBoundingClientRect().top - rows[i - 1].getBoundingClientRect().top;
-      if (gap > 0 && gap < pitch) {
-        pitch = gap;
-      }
+    const tops: number[] = [];
+    for (let i = 0; i < rows.length; i++) {
+      tops.push(rows[i].getBoundingClientRect().top);
     }
+    const pitch = computeRowPitch(tops);
     // A collapsed or mid-animation table can report zero; the computed grid is
     // a better guess than a pitch of nothing.
-    return Number.isFinite(pitch) ? { pitch, firstCentre } : null;
+    return pitch !== null ? { pitch, firstCentre } : null;
   }
 
   private renderGraph() {
@@ -2799,8 +2796,20 @@ class GitGraphView {
         desc.style.paddingLeft = `${this.graph.getRowIndent(id)}px`;
       }
     }
-    if (gridChanged) {
+    const measured = this.measureRowGrid();
+    const verticalChanged =
+      measured !== null &&
+      (Math.abs(measured.pitch - this.config.grid.y) > 0.05 ||
+        Math.abs(measured.firstCentre - this.config.grid.offsetY) > 0.05);
+    if (gridChanged || verticalChanged) {
       this.renderGraph();
+    }
+  }
+
+  /** Re-measures horizontal and vertical row layout after live style changes. */
+  public syncLayout() {
+    if (this.commits.length > 0) {
+      this.applyTableLayout();
     }
   }
 
@@ -3218,6 +3227,7 @@ export function applyLiveSettings(): void {
   // The button set is read from settings too -- a tool configured a moment ago
   // belongs on the bar now, not after the next branch load.
   gitGraph?.renderToolbar();
+  gitGraph?.syncLayout();
   gitGraph?.refresh(false);
 }
 
