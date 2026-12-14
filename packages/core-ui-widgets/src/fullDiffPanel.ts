@@ -1,5 +1,6 @@
 import type { FullDiffData, FullDiffViewMode } from "./fullDiffRender";
 import { renderFullDiff } from "./fullDiffRender";
+import { handleDiffViewClick, modelFromFullDiff, renderDiffView } from "./diffView";
 import { escapeHtml } from "./utils/html";
 import { clamp } from "./utils/math";
 
@@ -49,6 +50,8 @@ export class FullDiffPanel {
   private changeIndex = 0;
   private scrollListenerElem: HTMLElement | null = null;
   private readonly onScroll = () => this.syncChangeIndexToScroll();
+  /** Folds the reader expanded in the shared diff, for the file now open. */
+  private expanded = new Set<number>();
 
   constructor(
     state: Partial<FullDiffPanelState> | undefined,
@@ -86,6 +89,18 @@ export class FullDiffPanel {
         .addEventListener("click", () => this.setMode(mode));
     }
     this.setupResize(document.getElementById("fullDiffResizeHandle")!);
+    // The shared diff (experimental) expands a folded run where it is clicked.
+    this.contentElem.addEventListener("click", (e) => {
+      if (!sharedDiff() || this.data === null) {
+        return;
+      }
+      const state = { mode: this.mode, compact: this.compact, expanded: this.expanded };
+      if (handleDiffViewClick(e, state) === "redraw") {
+        const scroll = this.getScrollElem().scrollTop;
+        this.render(this.data, false);
+        this.getScrollElem().scrollTop = scroll;
+      }
+    });
     this.applyLayout();
     this.renderControls();
   }
@@ -99,6 +114,7 @@ export class FullDiffPanel {
     this.hidden = false;
     this.data = null;
     this.path = filePath;
+    this.expanded = new Set();
     this.filenameElem.textContent = filePath;
     this.contentElem.innerHTML = `<div class="fullDiffMessage">${escapeHtml(l10n.loading)}</div>`;
     this.collectChanges();
@@ -123,7 +139,7 @@ export class FullDiffPanel {
   }
 
   /** Replaces the body with the rendered file, or with a failure message. */
-  public render(data: FullDiffData | null) {
+  public render(data: FullDiffData | null, toTop = true) {
     if (this.hidden) {
       return;
     }
@@ -147,12 +163,20 @@ export class FullDiffPanel {
     } else {
       statsElem.innerHTML = "";
     }
-    this.contentElem.innerHTML = renderFullDiff(data, {
-      mode: this.mode,
-      compact: this.compact,
-      path: this.path
-    });
-    this.contentElem.scrollTop = 0;
+    this.contentElem.innerHTML = sharedDiff()
+      ? renderDiffView(data === null ? null : modelFromFullDiff(this.path, data), {
+          mode: this.mode,
+          compact: this.compact,
+          expanded: this.expanded
+        })
+      : renderFullDiff(data, {
+          mode: this.mode,
+          compact: this.compact,
+          path: this.path
+        });
+    if (toTop) {
+      this.contentElem.scrollTop = 0;
+    }
     this.syncSideBySideScrolling();
     this.collectChanges();
   }
@@ -274,6 +298,11 @@ export class FullDiffPanel {
       document.addEventListener("mouseup", onUp);
     });
   }
+}
+
+/** The shared diff replaces this renderer while code reviews are on (experimental). */
+function sharedDiff(): boolean {
+  return viewState.experimentalReviews === true;
 }
 
 function clampHeight(height: number): number {

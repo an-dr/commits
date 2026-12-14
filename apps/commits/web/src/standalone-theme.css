@@ -737,7 +737,8 @@ body.repoOverlayOpen #standaloneTitlebarToolsSlot {
 
 body.hasStandaloneTitlebar #standaloneRepoOverlay,
 body.hasStandaloneTitlebar #standaloneCredentialOverlay,
-body.hasStandaloneTitlebar #standaloneSettingsOverlay {
+body.hasStandaloneTitlebar #standaloneSettingsOverlay,
+body.hasStandaloneTitlebar .reviewView {
   top: 32px;
 }
 
@@ -1148,6 +1149,7 @@ input,
 textarea,
 [contenteditable],
 #fullDiffContent,
+.diffContent,
 .ncdTitle,
 .ncdBody,
 .ncdHash,

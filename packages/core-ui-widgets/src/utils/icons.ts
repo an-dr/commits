@@ -13,6 +13,12 @@ export const toolbarIcons = {
   sidebar: toolbarIcon(
     '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6.5 3v10"/><path d="M4.2 5.5h.1M4.2 8h.1M4.2 10.5h.1"/>'
   ),
+  /** The sidebar glyph with a dashed rail: a sidebar that hides until pointed at. */
+  sidebarAuto: toolbarIcon(
+    '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6.5 3v10" stroke-dasharray="1.5 1.8"/><path d="M9 8h3"/><path d="m10.5 6.5 1.5 1.5-1.5 1.5"/>'
+  ),
+  /** An empty panel: the sidebar is hidden. */
+  sidebarHidden: toolbarIcon('<rect x="2" y="3" width="12" height="10" rx="1.5"/>'),
   /** The sidebar glyph mirrored: toggle the changed-files panel on the right. */
   filesPanel: toolbarIcon(
     '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M9.5 3v10"/><path d="M11.8 5.5h.1M11.8 8h.1M11.8 10.5h.1"/>'
@@ -32,6 +38,22 @@ export const toolbarIcons = {
    */
   chevronRight: toolbarIcon('<path d="M6 3.5 10.5 8 6 12.5"/>'),
   chevronDown: toolbarIcon('<path d="M3.5 6 8 10.5 12.5 6"/>'),
+  chevronUp: toolbarIcon('<path d="M3.5 10 8 5.5 12.5 10"/>'),
+  /** Magnifier with a plus or minus: make the text larger or smaller. */
+  zoomIn: toolbarIcon('<circle cx="7" cy="7" r="4.2"/><path d="m10.2 10.2 3.3 3.3"/><path d="M5 7h4M7 5v4"/>'),
+  zoomOut: toolbarIcon('<circle cx="7" cy="7" r="4.2"/><path d="m10.2 10.2 3.3 3.3"/><path d="M5 7h4"/>'),
+  /** A line running on to the next: wrap long lines. */
+  wrap: toolbarIcon('<path d="M2.5 4h11"/><path d="M2.5 8h9a2 2 0 0 1 0 4H8"/><path d="M9.5 10.5 8 12l1.5 1.5"/><path d="M2.5 12h3"/>'),
+  /** A page with a plus and a minus: the files a change touched. */
+  changedFiles: toolbarIcon('<path d="M4 2.5h5l3 3v8H4z"/><path d="M6.2 7.5h3.6M8 5.7v3.6M6.2 11.5h3.6"/>'),
+  /** A folder: every file of the tree. */
+  folder: toolbarIcon('<path d="M2.5 4.5a1 1 0 0 1 1-1h3l1.5 1.5h4.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z"/>'),
+  /** A speech bubble: comments. */
+  comment: toolbarIcon('<path d="M3 3.5h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H8l-3 2.5v-2.5H3a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/>'),
+  /** Tick: mark done, or show that something is done. */
+  check: toolbarIcon('<path d="m3.5 8.5 3 3 6-7"/>'),
+  /** Arrow pointing left: go back. */
+  arrowLeft: toolbarIcon('<path d="M13 8H3.5"/><path d="M7.5 4 3.5 8l4 4"/>'),
   /** Indented rows: show files nested in their folders. */
   treeView: toolbarIcon('<path d="M3 4h7"/><path d="M6 8h7"/><path d="M6 12h7"/><path d="M3.5 4v8h2"/><path d="M3.5 8h2"/>'),
   /** Flush rows: show files as one flat list of paths. */
