@@ -4,6 +4,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-14
+
 ### Added
 
 - Experimental code reviews, behind the `experimental.reviews` setting: review a branch, a commit, or the changes between two commits in a Review view with line and file comments (unchanged files included), a verdict, and Markdown or agent to-do export. A **Reviews** toolbar list keeps several reviews, chips mark reviewed branches and commits, and hovering a chip highlights the commits it covers. A branch that moves on gets a follow-up review that carries open comments over, and a merged or deleted branch closes its review. Reviews are stored in `.tmp-code-review` and never committed, from the first comment to the last, with a guide there for agents that work through a review. The Review view's diff can wrap lines and change its text size. While the setting is on, the main window's file diff uses the same shared diff, whose folded lines expand in place.
@@ -331,7 +333,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - The first standalone build: the shared repository graph and commit table in a bones window, native Git, file-backed settings and state, repository discovery, and credential prompts.
 
-[Unreleased]: https://github.com/an-dr/commits/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/an-dr/commits/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/an-dr/commits/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/an-dr/commits/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/an-dr/commits/compare/v2.1.0...v2.2.0
