@@ -1,7 +1,7 @@
 {
   "name": "commits",
   "displayName": "Commits – Git Graph",
-  "version": "4.0.1",
+  "version": "4.1.0",
   "description": "%description%",
   "categories": [
     "SCM Providers",

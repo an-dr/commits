@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-14
+
+### Added
+
+- Right-click context menu on the **Local** branches section header with **Clean up branches…**, **New Branch…**, **Fetch & Prune**, and **Expand/Collapse All Folders**
+- Configurable **Clean Working Tree…** modal in the uncommitted-changes card with remembered options to stash (with an optional message), revert tracked files, clean untracked files, and reset submodules
+- Experimental `commits.experimental.hashPills` setting to render graph `ID` hashes as borderless clickable copy pills
+
+### Changed
+
+- Moved Reset to HEAD out of the top toolbar into the uncommitted-changes card as **Clean Working Tree…**
+- Merged Refresh into the clickable activity status indicator beside the repository selector
+- Tightened the **Dev** and **ID** columns, left-aligned **Dev**, capped the commit-message card to 50% height in Stacked Card mode, and adapted graph indentation with lane compression and width cap fade
+- Renamed VS Code-only settings from `commits-vsc.*` to `commits.vsc.*` with legacy `commits-vsc.*` read fallback
+
+### Fixed
+
+- Restored visibility of the uncommitted-changes and HEAD ring node when `commits.experimental.newGraphVisual` is enabled
+- Displayed folder names consistently in the repository selector for Windows backslash paths
+
 ## [4.0.1] - 2026-12-13
 
 ### Fixed
