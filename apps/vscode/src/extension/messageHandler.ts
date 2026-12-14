@@ -41,6 +41,8 @@ import { commitDetails } from "@an-dr/commits-core-backend/queries/commitDetails
 import { fullDiffContent } from "@an-dr/commits-core-backend/queries/fullDiffContent";
 import { submoduleStatus } from "@an-dr/commits-core-backend/queries/submoduleStatus";
 import { workingTreeChanges } from "@an-dr/commits-core-backend/queries/workingTreeChanges";
+import { reviewGit } from "@an-dr/commits-core-backend/reviews/reviewGit";
+import { reviewStore } from "@an-dr/commits-core-backend/reviews/reviewStore";
 import { abbrevCommit } from "@an-dr/commits-core-backend/utils/string";
 import type { RepoInProgressType } from "@an-dr/commits-core-protocol/git";
 import { GitFileChangeType } from "@an-dr/commits-core-protocol/git";
@@ -128,6 +130,10 @@ export function registerMessageHandlers(
      * repository, so the caller does not echo it back to the view.
      */
     onViewSelectedRepo?: (repo: string) => void;
+    /** Opens a review in its own editor tab. */
+    openReviewTab?: (repo: string, reviewId: string, draft?: string) => void;
+    /** Called after a review file was written or deleted, so other surfaces refresh their marks. */
+    onReviewsChanged?: () => void;
     /** Test seam for the non-interactive Git operation runner. */
     runInProgressOperation?: (
       repo: string,
@@ -295,6 +301,27 @@ export function registerMessageHandlers(
         commitHash: msg.commitHash,
         dateType: config.dateType()
       }))
+    });
+  });
+
+  bridge.onMessage("reviewStore", async (msg) => {
+    const { command: _command, repo, requestId, ...request } = msg;
+    const answer = await reviewStore(repo, requestId, request);
+    bridge.post({ command: "reviewStore", ...answer });
+    if (answer.error === null && (request.op === "write" || request.op === "delete")) {
+      deps.onReviewsChanged?.();
+    }
+  });
+
+  bridge.onMessage("openReviewTab", async (msg) => {
+    deps.openReviewTab?.(msg.repo, msg.reviewId, msg.draft);
+  });
+
+  bridge.onMessage("reviewGit", async (msg) => {
+    const { command: _command, repo: _repo, requestId, ...request } = msg;
+    bridge.post({
+      command: "reviewGit",
+      ...(await reviewGit(gitClient.getInstance(), requestId, request))
     });
   });
 

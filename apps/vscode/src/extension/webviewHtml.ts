@@ -51,6 +51,7 @@ export type WebviewHtmlConfig = Pick<
   | "refreshShortcutKey"
   | "uiDensity"
   | "branchPanelGroupsFirst"
+  | "experimentalReviews"
   | "branchPanelFlattenSingleChildGroups"
   | "confirmAbortRepoInProgress"
 >;
@@ -72,6 +73,8 @@ export function buildWebviewHtml(opts: {
   repoManager: WebviewHtmlRepos;
   /** Which page to build: the full graph tab, or the source-control sidebar. */
   surface?: GraphSurfaceKind;
+  /** Set for a tab that shows one review instead of the graph. */
+  review?: { repo: string; reviewId: string; draft?: string };
 }): { html: string; isGraphLoaded: boolean } {
   const { webview, config, extensionPath, extensionState, repoManager } = opts;
   const surface = opts.surface ?? "graph";
@@ -89,6 +92,9 @@ export function buildWebviewHtml(opts: {
     uiDensity: config.uiDensity(),
     refreshShortcutKey: config.refreshShortcutKey(),
     branchPanelGroupsFirst: config.branchPanelGroupsFirst(),
+    experimentalReviews: config.experimentalReviews(),
+    reviewHost: "tab",
+    ...(opts.review === undefined ? {} : { reviewSurface: opts.review }),
     branchPanelFlattenSingleChildGroups: config.branchPanelFlattenSingleChildGroups(),
     confirmAbortRepoInProgress: config.confirmAbortRepoInProgress(),
     columnVisibility: config.columnVisibility(),

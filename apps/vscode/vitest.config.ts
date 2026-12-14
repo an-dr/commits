@@ -12,6 +12,10 @@ const alias = [
     replacement: path.resolve(__dirname, "../../packages/core-backend/src") + "/"
   },
   {
+    find: /^@an-dr\/commits-core-review\//,
+    replacement: path.resolve(__dirname, "../../packages/core-review/src") + "/"
+  },
+  {
     find: /^@an-dr\/commits-core-ui-widgets\//,
     replacement: path.resolve(__dirname, "../../packages/core-ui-widgets/src") + "/"
   },

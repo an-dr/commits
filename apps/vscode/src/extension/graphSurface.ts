@@ -38,6 +38,8 @@ export interface GraphServices {
   gitStatusMonitor: GitStatusMonitor;
   runRemoteOperation: (operation: "fetch" | "pull" | "push") => Promise<string | null>;
   credentialGit: (repo: string) => SimpleGit;
+  /** Opens a review in its own editor tab; set by the caller that owns the tabs. */
+  openReviewTab?: (repo: string, reviewId: string, draft?: string) => void;
 }
 
 /**
@@ -80,6 +82,9 @@ const REPO_CHANGING_COMMANDS: ReadonlySet<string> = new Set([
 /** Each surface's listener for a repository-changing command run in a surface, given that surface. */
 const repoChangeListeners = new Set<(source: object) => void>();
 
+/** Each surface's listener for a review saved or deleted in a surface, given that surface. */
+const reviewChangeListeners = new Set<(source: object) => void>();
+
 /** The webview options a graph host needs: scripts on, and only out/ readable. */
 export function graphWebviewOptions(extensionPath: string): vscode.WebviewOptions {
   return {
@@ -98,7 +103,8 @@ export function graphWebviewOptions(extensionPath: string): vscode.WebviewOption
 export function attachGraphSurface(
   host: GraphHost,
   services: GraphServices,
-  kind: GraphSurfaceKind = "graph"
+  kind: GraphSurfaceKind = "graph",
+  review?: { repo: string; reviewId: string; draft?: string }
 ): vscode.Disposable {
   const { config, extensionPath, extensionState, avatarManager, repoManager } = services;
   const disposables: vscode.Disposable[] = [];
@@ -136,6 +142,14 @@ export function attachGraphSurface(
   };
   repoChangeListeners.add(onRepoChanged);
   disposables.push({ dispose: () => repoChangeListeners.delete(onRepoChanged) });
+  // A review saved in its tab changes the marks in the graph, and the other way round.
+  const onReviewChanged = (source: object) => {
+    if (source !== surfaceId) {
+      post({ command: "reviewsChanged" });
+    }
+  };
+  reviewChangeListeners.add(onReviewChanged);
+  disposables.push({ dispose: () => reviewChangeListeners.delete(onReviewChanged) });
 
   // One repository selection for the whole extension: the status monitor holds
   // it, every view's selector and the status bar picker set it, and each view
@@ -168,6 +182,12 @@ export function attachGraphSurface(
     credentialGit: services.credentialGit,
     onViewSelectedRepo: (repo) => {
       followedRepo = repo;
+    },
+    openReviewTab: services.openReviewTab,
+    onReviewsChanged: () => {
+      for (const listener of reviewChangeListeners) {
+        listener(surfaceId);
+      }
     }
   });
 
@@ -178,7 +198,8 @@ export function attachGraphSurface(
       extensionPath,
       extensionState,
       repoManager,
-      surface: kind
+      surface: kind,
+      review
     });
     host.webview.html = result.html;
     isGraphLoaded = result.isGraphLoaded;

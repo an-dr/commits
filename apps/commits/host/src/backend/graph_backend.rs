@@ -518,6 +518,117 @@ impl GitGraphBackend {
         })
     }
 
+    /// Answers one `reviewGit` request: the small Git reads reviews need
+    /// beyond diffs (ADR-019). Every revision is validated before it reaches Git.
+    pub fn review_git(&self, repo: &str, message: &Value) -> Value {
+        let op = message.get("op").and_then(Value::as_str).unwrap_or("");
+        let arg = |key: &str| {
+            message
+                .get(key)
+                .and_then(Value::as_str)
+                .filter(|value| is_ref_like(value))
+                .map(str::to_string)
+        };
+        let invalid = || Err("Invalid revision.".to_string());
+        let result: Result<Value, String> = match op {
+            "tree" => match arg("hash") {
+                Some(hash) => {
+                    let out = self.run_read(repo, vec!["ls-tree".into(), "-r".into(), "--name-only".into(), "-z".into(), hash]);
+                    if out.is_ok() {
+                        let paths: Vec<String> = out.stdout_lossy().split('\0').filter(|p| !p.is_empty()).map(str::to_string).collect();
+                        Ok(json!({ "paths": paths }))
+                    } else {
+                        Err(first_line_error(&out, "Unable to list the files of the commit."))
+                    }
+                }
+                None => invalid(),
+            },
+            "range" => match (arg("base"), arg("head")) {
+                (Some(base), Some(head)) => {
+                    let out = self.run_read(repo, vec!["rev-list".into(), "--max-count=5000".into(), format!("{base}..{head}")]);
+                    if out.is_ok() {
+                        let hashes: Vec<String> = out.stdout_lossy().lines().map(str::to_string).collect();
+                        Ok(json!({ "hashes": hashes }))
+                    } else {
+                        Err(first_line_error(&out, "Unable to list the commits of the range."))
+                    }
+                }
+                _ => invalid(),
+            },
+            "resolve" => match arg("ref") {
+                Some(name) => {
+                    let out = self.run_read(repo, vec!["rev-parse".into(), "--verify".into(), "--quiet".into(), format!("{name}^{{commit}}")]);
+                    let hash = out.stdout_lossy().trim().to_string();
+                    Ok(json!({ "hash": if out.is_ok() && !hash.is_empty() { Value::from(hash) } else { Value::Null } }))
+                }
+                None => invalid(),
+            },
+            "mergeBase" => match (arg("a"), arg("b")) {
+                (Some(a), Some(b)) => {
+                    let out = self.run_read(repo, vec!["merge-base".into(), a, b]);
+                    let hash = out.stdout_lossy().trim().to_string();
+                    Ok(json!({ "hash": if out.is_ok() && !hash.is_empty() { Value::from(hash) } else { Value::Null } }))
+                }
+                _ => invalid(),
+            },
+            "isAncestor" => match (arg("ancestor"), arg("descendant")) {
+                (Some(ancestor), Some(descendant)) => {
+                    let out = self.run_read(repo, vec!["merge-base".into(), "--is-ancestor".into(), ancestor, descendant]);
+                    Ok(json!({ "result": out.is_ok() }))
+                }
+                _ => invalid(),
+            },
+            "files" => match (arg("base"), arg("head")) {
+                (Some(base), Some(head)) => {
+                    let comparison = self.load_comparison(repo, &base, &head);
+                    match comparison.get("error").and_then(Value::as_str) {
+                        Some(error) => Err(error.to_string()),
+                        None => Ok(json!({ "fileChanges": comparison["fileChanges"].clone() })),
+                    }
+                }
+                _ => invalid(),
+            },
+            "show" => match (arg("hash"), message.get("path").and_then(Value::as_str)) {
+                (Some(hash), Some(path)) if is_repo_path(path) => {
+                    let out = self.run_read(repo, vec!["show".into(), format!("{hash}:{path}")]);
+                    let (_, content) = read_blob(&out);
+                    Ok(json!({ "content": content }))
+                }
+                _ => invalid(),
+            },
+            "author" => {
+                let out = self.run_read(repo, vec!["config".into(), "user.name".into()]);
+                Ok(json!({ "name": out.stdout_lossy().trim() }))
+            }
+            "heads" => {
+                let out = self.run_read(repo, vec!["for-each-ref".into(), "--format=%(objectname) %(refname:short)".into(), "refs/heads".into()]);
+                if out.is_ok() {
+                    let mut heads = serde_json::Map::new();
+                    for line in out.stdout_lossy().lines() {
+                        if let Some((hash, name)) = line.split_once(' ') {
+                            heads.insert(name.to_string(), Value::from(hash));
+                        }
+                    }
+                    Ok(json!({ "heads": heads }))
+                } else {
+                    Err(first_line_error(&out, "Unable to list the branches."))
+                }
+            }
+            _ => Err(format!("Unknown review Git operation '{op}'.")),
+        };
+        let mut response = match result {
+            Ok(body) => body,
+            Err(error) => json!({ "error": error }),
+        };
+        response["command"] = json!("reviewGit");
+        response["op"] = json!(op);
+        response["requestId"] = message.get("requestId").cloned().unwrap_or(Value::Null);
+        if response.get("error").is_none() {
+            response["error"] = Value::Null;
+        }
+        response
+    }
+
     pub fn load_comparison(&self, repo: &str, from_hash: &str, to_hash: &str) -> Value {
         if !is_revision(from_hash) || !is_revision(to_hash) {
             return json!({ "command": "commitComparison", "fileChanges": [], "error": UNCOMPARABLE_REVISIONS });
@@ -741,6 +852,28 @@ fn history_response(history: &CachedHistory, status_text: &str, hard: bool) -> V
         "moreCommitsAvailable": history.more_commits_available,
         "hard": hard,
     })
+}
+
+/// A branch, tag or hash Git may be given as one argument: never an option,
+/// no whitespace, no range or revision syntax.
+fn is_ref_like(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 255
+        && !value.starts_with('-')
+        && !value.contains("..")
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'-' | b'_' | b'.' | b'+'))
+}
+
+/// A repository-relative file path for `git show <rev>:<path>`: no absolute
+/// path, no `..` segment, no newline.
+fn is_repo_path(path: &str) -> bool {
+    !path.is_empty()
+        && !path.starts_with('/')
+        && !path.contains('\n')
+        && !path.contains(':')
+        && path.split(['/', '\\']).all(|segment| segment != "..")
 }
 
 fn is_revision(value: &str) -> bool {
@@ -996,6 +1129,65 @@ fn file_change_type(status: &str) -> Option<&'static str> {
 mod tests {
     use super::*;
     use crate::backend::working_tree_actions::run_action;
+
+    #[test]
+    fn answers_review_git_reads_on_real_repo() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().to_string_lossy().into_owned();
+        let runner = GitRunner::new(2);
+        let git = |args: &[&str]| {
+            let res = runner.run_simple(
+                &repo,
+                args.iter().map(|s| (*s).into()).collect(),
+                vec![
+                    ("GIT_AUTHOR_NAME".into(), "Test User".into()),
+                    ("GIT_AUTHOR_EMAIL".into(), "test@example.com".into()),
+                    ("GIT_COMMITTER_NAME".into(), "Test User".into()),
+                    ("GIT_COMMITTER_EMAIL".into(), "test@example.com".into()),
+                ],
+                10_000,
+            );
+            assert!(res.is_ok(), "git {:?} failed: {}", args, res.error_message());
+            res.stdout_lossy().trim().to_string()
+        };
+        git(&["init", "-b", "main"]);
+        git(&["config", "user.name", "Test User"]);
+        std::fs::create_dir(dir.path().join("src")).unwrap();
+        std::fs::write(dir.path().join("src/a.txt"), "a
+").unwrap();
+        git(&["add", "."]);
+        git(&["commit", "-m", "base"]);
+        let base = git(&["rev-parse", "HEAD"]);
+        git(&["switch", "-c", "feature"]);
+        std::fs::write(dir.path().join("b.txt"), "b
+").unwrap();
+        git(&["add", "."]);
+        git(&["commit", "-m", "feature"]);
+        let head = git(&["rev-parse", "HEAD"]);
+
+        let backend = GitGraphBackend::new(runner.clone());
+        let ask = |message: Value| backend.review_git(&repo, &message);
+
+        let tree = ask(json!({ "op": "tree", "hash": head, "requestId": 7 }));
+        assert_eq!(tree["paths"], json!(["b.txt", "src/a.txt"]));
+        assert_eq!(tree["requestId"], json!(7));
+        assert_eq!(ask(json!({ "op": "range", "base": "main", "head": "feature" }))["hashes"], json!([head]));
+        assert_eq!(ask(json!({ "op": "resolve", "ref": "main" }))["hash"], json!(base));
+        assert_eq!(ask(json!({ "op": "resolve", "ref": "missing" }))["hash"], Value::Null);
+        assert_eq!(ask(json!({ "op": "mergeBase", "a": "main", "b": "feature" }))["hash"], json!(base));
+        assert_eq!(ask(json!({ "op": "isAncestor", "ancestor": "feature", "descendant": "main" }))["result"], json!(false));
+        assert_eq!(ask(json!({ "op": "isAncestor", "ancestor": "main", "descendant": "feature" }))["result"], json!(true));
+        assert_eq!(ask(json!({ "op": "heads" }))["heads"]["feature"], json!(head));
+        let files = ask(json!({ "op": "files", "base": base, "head": head }));
+        assert_eq!(files["fileChanges"][0]["newFilePath"], json!("b.txt"));
+        assert_eq!(ask(json!({ "op": "show", "hash": head, "path": "src/a.txt" }))["content"], json!("a
+"));
+        assert_eq!(ask(json!({ "op": "show", "hash": base, "path": "b.txt" }))["content"], Value::Null);
+        assert!(ask(json!({ "op": "show", "hash": head, "path": "../x" }))["error"].is_string());
+        assert_eq!(ask(json!({ "op": "author" }))["name"], json!("Test User"));
+        assert!(ask(json!({ "op": "range", "base": "--output=x", "head": "main" }))["error"].is_string());
+        assert!(ask(json!({ "op": "range", "base": "a..b", "head": "main" }))["error"].is_string());
+    }
 
     #[test]
     fn loads_commits_branches_details_working_tree_and_diffs_on_real_repo() {

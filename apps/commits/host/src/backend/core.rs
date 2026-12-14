@@ -646,6 +646,28 @@ impl CommitsCore {
                     let _ = tx.send(CoreEvent::PageMessage(response));
                 });
             }
+            "reviewStore" | "reviewGit" => {
+                let repo = message
+                    .get("repo")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+                    .or_else(|| self.current_repository.clone());
+                let Some(repo) = repo else {
+                    return;
+                };
+                let graph = Arc::clone(&self.graph);
+                let tx = self.tx.clone();
+                let is_store = command == "reviewStore";
+                let message = message.clone();
+                thread::spawn(move || {
+                    let response = if is_store {
+                        super::review_store::handle(&repo, &message)
+                    } else {
+                        graph.review_git(&repo, &message)
+                    };
+                    let _ = tx.send(CoreEvent::PageMessage(response));
+                });
+            }
             "commitComparison" => {
                 let Some(repo) = self.current_repository.clone() else {
                     return;

@@ -5,6 +5,7 @@ pub mod gravatar;
 pub mod health;
 pub mod module;
 pub mod repo_manager;
+pub mod review_store;
 pub mod settings_doc;
 pub mod state;
 pub mod working_tree_actions;

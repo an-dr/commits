@@ -50,6 +50,7 @@ const NODE_MODULES = path.join(__dirname, "node_modules");
 const SHARED_ALIASES = [
   ["@an-dr/commits-core-protocol/", path.join(SHARED_PACKAGES, "core-protocol", "src")],
   ["@an-dr/commits-core-backend/", path.join(SHARED_PACKAGES, "core-backend", "src")],
+  ["@an-dr/commits-core-review/", path.join(SHARED_PACKAGES, "core-review", "src")],
   ["@an-dr/commits-core-ui-widgets/", path.join(SHARED_PACKAGES, "core-ui-widgets", "src")],
   ["@an-dr/commits-core-ui-graph-view/", path.join(SHARED_PACKAGES, "core-ui-graph-view", "src")],
   ["@an-dr/commits-webview-shell/assets/", path.join(SHARED_PACKAGES, "webview-shell", "assets")],

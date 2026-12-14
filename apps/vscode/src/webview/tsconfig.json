@@ -5,6 +5,7 @@
   },
   "include": [
     "**/*.ts",
+    "../../../../packages/core-review/src/**/*.ts",
     "../../../../packages/core-ui-widgets/src/**/*.ts",
     "../../../../packages/core-ui-graph-view/src/**/*.ts"
   ],

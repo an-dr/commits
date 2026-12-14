@@ -42,6 +42,7 @@ function viewStateConfig(viewState: GG.GitGraphViewState): WebviewHtmlConfig {
     refreshShortcutKey: () => viewState.refreshShortcutKey,
     uiDensity: () => viewState.uiDensity,
     branchPanelGroupsFirst: () => viewState.branchPanelGroupsFirst,
+    experimentalReviews: () => viewState.experimentalReviews ?? false,
     branchPanelFlattenSingleChildGroups: () => viewState.branchPanelFlattenSingleChildGroups,
     confirmAbortRepoInProgress: () => viewState.confirmAbortRepoInProgress
   };

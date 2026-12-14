@@ -16,6 +16,7 @@
     "paths": {
       "@an-dr/commits-core-protocol/*": ["../../packages/core-protocol/src/*"],
       "@an-dr/commits-core-backend/*": ["../../packages/core-backend/src/*"],
+      "@an-dr/commits-core-review/*": ["../../packages/core-review/src/*"],
       "@an-dr/commits-core-ui-widgets/*": ["../../packages/core-ui-widgets/src/*"],
       "@an-dr/commits-core-ui-graph-view/*": ["../../packages/core-ui-graph-view/src/*"],
       "@an-dr/commits-webview-shell/assets/*": ["../../packages/webview-shell/assets/*"],
