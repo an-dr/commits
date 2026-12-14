@@ -1137,10 +1137,41 @@ body.filesPanelHidden #filesPanel {
 }
 
 /* Picked out for the side panel. The uncommitted row shares the same
-   treatment: open working-tree changes reads as selected too. */
+   treatment: open working-tree changes reads as selected too.
+   Uses inset shadows instead of borders so row height and graph-lane
+   alignment stay pixel-exact across all densities. */
 #commitTable tr.commit.selected td,
 #commitTable tr.unsavedChanges.selected td {
-  background-color: var(--vscode-list-inactiveSelectionBackground, rgba(128, 128, 128, 0.22));
+  background-color: color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 18%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 42%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 42%, transparent);
+}
+#commitTable tr.commit.selected td:first-child,
+#commitTable tr.unsavedChanges.selected td:first-child {
+  box-shadow:
+    inset 3px 0 0 var(--git-graph-primary, var(--vscode-focusBorder)),
+    inset 0 1px 0 color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 42%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 42%, transparent);
+}
+#commitTable tr.commit.selected td:last-child,
+#commitTable tr.unsavedChanges.selected td:last-child {
+  box-shadow:
+    inset -1px 0 0 color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 42%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 42%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 42%, transparent);
+}
+#commitTable tr.commit.selected td:first-child:last-child,
+#commitTable tr.unsavedChanges.selected td:first-child:last-child {
+  box-shadow:
+    inset 3px 0 0 var(--git-graph-primary, var(--vscode-focusBorder)),
+    inset -1px 0 0 color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 42%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 42%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 42%, transparent);
+}
+#commitTable tr.commit.selected:hover td,
+#commitTable tr.unsavedChanges.selected:hover td {
+  background-color: color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 24%, transparent);
 }
 /* The row a dragged branch or tag would land on. Read against the selection
    highlight rather than the hover one: hover follows the pointer during a
@@ -1494,7 +1525,7 @@ body.vscode-light #commitTable tr.commit.head td {
 #commitTable td:first-child {
   padding-left: 10px;
 }
-#commitTable tr.commit.head:hover td {
+#commitTable tr.commit.head:not(.selected):hover td {
   background-color: var(--vscode-list-hoverBackground);
 }
 
@@ -3106,6 +3137,11 @@ body.hashPills .idHashPill {
   white-space: nowrap;
   vertical-align: middle;
   transition: background-color 120ms ease, border-color 120ms ease;
+}
+body.hashPills #commitTable tr.commit.selected .idHashPill {
+  background: color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 22%, transparent);
+  border-color: color-mix(in srgb, var(--git-graph-primary, var(--vscode-focusBorder)) 60%, transparent);
+  color: var(--vscode-editor-foreground);
 }
 body.hashPills .idHashPill:hover,
 body.hashPills .idHashPill:focus-visible {
