@@ -335,6 +335,11 @@ body.compactUi .gitRefName {
 body.compactUi .gitRef {
   font-size: 11px;
 }
+body.compactUi .idHashPill {
+  font-size: 10.5px;
+  line-height: 14px;
+  padding: 0 5px;
+}
 
 body.extraCompactUi #commitTable th,
 body.extraCompactUi #commitTable td {
@@ -363,6 +368,11 @@ body.extraCompactUi .gitRefName {
 }
 body.extraCompactUi .gitRef {
   font-size: 10px;
+}
+body.extraCompactUi .idHashPill {
+  font-size: 10px;
+  line-height: 12px;
+  padding: 0 4px;
 }
 body.unableToLoad h2,
 body.unableToLoad p {

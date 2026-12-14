@@ -20,6 +20,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - Fixed Review sidebar file icons being covered by a permanent square toggle; files now show their normal icon by default, swap to an unchecked circle on hover, and show a checked circle once marked reviewed.
 - Aligned the top spacing of the **Files** and **Details** / **Commit** cards in tabbed panel mode so both start at the same offset below the tab bar.
+- Fixed commit graph dots drifting vertically out of alignment with commit rows by averaging non-outlier row pitches across all visible rows, re-syncing the graph when vertical row metrics change (such as live density or style changes), and sizing hash pills to fit compact densities.
 
 ## [2.4.0] - 2026-12-14
 
