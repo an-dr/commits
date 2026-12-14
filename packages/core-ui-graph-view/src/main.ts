@@ -1,3 +1,4 @@
+import { startReviewSurface } from "./reviews/reviewHost";
 import type { RepoInProgressState } from "@an-dr/commits-core-protocol/git";
 import type { SubmoduleView } from "@an-dr/commits-core-protocol/models";
 import type {
@@ -65,7 +66,6 @@ import {
   type FileLayout,
   renderFileList,
   renderFileTree,
-  renderLeafFolder
 } from "@an-dr/commits-core-ui-widgets/fileTree";
 import { filterGraph } from "./graphFilter";
 import { DEFAULT_FILES_PANEL_WIDTH, FilesPanel } from "@an-dr/commits-core-ui-widgets/filesPanel";
@@ -78,7 +78,7 @@ import { SubmoduleBanner } from "@an-dr/commits-core-ui-widgets/submoduleBanner"
 import { Toolbar } from "./toolbar";
 import { addListenerToClass } from "@an-dr/commits-core-ui-widgets/utils/dom";
 import { animateClose, animateOpen, foldElement } from "@an-dr/commits-core-ui-widgets/utils/motion";
-import { resolveFileIcon } from "@an-dr/commits-core-ui-widgets/utils/fileIcons";
+import { renderCommitFileRow } from "@an-dr/commits-core-ui-widgets/commitFileRow";
 import { abbrevCommit, arraysEqual, ELLIPSIS } from "@an-dr/commits-core-ui-widgets/utils/git";
 import { UNCOMMITTED } from "@an-dr/commits-core-ui-widgets/utils/graphConstants";
 import { getVSCodeStyle, sendMessage, vscode } from "@an-dr/commits-core-ui-widgets/utils/host";
@@ -87,6 +87,8 @@ import { svgIcons, toolbarIcons } from "@an-dr/commits-core-ui-widgets/utils/ico
 import { getCommitTitleDate, getCompactCommitDate, renderCommitRows } from "@an-dr/commits-core-ui-widgets/commitRows";
 import { repoDropdownOptions } from "@an-dr/commits-core-ui-widgets/repoOptions";
 import { nextBranchSelection } from "./branchSelection";
+import { followUpForSurface } from "./reviews/followUp";
+import { ReviewsController } from "./reviews/reviewsController";
 
 /** Asks the extension host to run a remote operation for the selected repository. */
 function requestRemoteOperation(operation: "fetch" | "pull" | "push") {
@@ -146,6 +148,7 @@ class GitGraphView {
   private repoDropdown: Dropdown;
   private branchPanel: BranchPanel;
   private toolbar: Toolbar;
+  public readonly reviews: ReviewsController;
   private readonly selection = new CommitSelection();
   /** The two commits being compared, or null when not comparing. */
   private comparison: { from: string; to: string } | null = null;
@@ -177,6 +180,17 @@ class GitGraphView {
     this.maxCommits = config.initialLoadCommits;
     this.graph = new Graph("commitGraph", this.config);
     this.tableElem = document.getElementById("commitTable")!;
+    this.reviews = new ReviewsController(
+      {
+        repo: () => this.currentRepo ?? null,
+        localBranches: () => this.gitBranches.filter((b) => !b.startsWith("remotes/")),
+        tags: () => this.gitTags,
+        parentOf: (hash) => this.commits.find((c) => c.hash === hash)?.parentHashes[0] ?? null,
+        tableElement: () => this.tableElem,
+        branchPanelElement: () => document.getElementById("branchPanel")
+      },
+      () => this.renderToolbar()
+    );
     // Delegated once, unlike the per-class row listeners: a re-render replaces
     // every row mid-drag, and a listener re-attached under the pointer would
     // never see the dragend that clears the highlight.
@@ -434,6 +448,7 @@ class GitGraphView {
     this.branchPanel.setHead(this.gitBranchHead, this.commitHead);
     this.renderToolbar();
 
+    void this.reviews.refresh();
     this.triggerLoadBranchesCallback(true, isRepo);
   }
   private triggerLoadBranchesCallback(changes: boolean, isRepo: boolean) {
@@ -1012,6 +1027,14 @@ class GitGraphView {
         syncCount: this.aheadBehind?.ahead ?? 0,
         onClick: () => requestRemoteOperation("push")
       },
+      {
+        id: "reviewsBtn",
+        icon: toolbarIcons.review,
+        title: l10n.reviewsTitle,
+        label: this.reviews.openCount() > 0 ? String(this.reviews.openCount()) : "",
+        visible: viewState.experimentalReviews === true,
+        onClick: () => this.reviews.showList()
+      },
       // Last, so it sits against the app menu, and labelled, because "open in"
       // is a question of which tool -- an icon alone could not say.
       {
@@ -1385,6 +1408,7 @@ class GitGraphView {
           )
       });
       menu.push(...this.pushMenuItems("branch", name, source));
+      menu.push(...this.reviews.branchMenuItems(name));
       if (!current) {
         menu.push(
           {
@@ -2182,6 +2206,7 @@ class GitGraphView {
               );
             }
           },
+          ...this.reviews.commitMenuItems(hash, this.selection.getSelected()),
           null,
           {
             title: l10n.copyCommitHash,
@@ -2410,6 +2435,7 @@ class GitGraphView {
         copyType = "Branch Name";
         copyTitle = l10n.copyBranchName;
       }
+      if (sourceElem.classList.contains("head")) menu.push(...this.reviews.branchMenuItems(refName));
       menu.push(null, {
         title: copyTitle,
         onClick: () => {
@@ -3159,6 +3185,16 @@ let gitGraph!: GitGraphView;
 
 /** Builds the view. The host installs its transport before calling this. */
 export function startCommitsView() {
+  // A VS Code review tab shows one review and no graph (ADR-019).
+  if (viewState.reviewSurface !== undefined) {
+    if (viewState.experimentalReviews) {
+      const surface = viewState.reviewSurface;
+      void followUpForSurface(surface.repo)
+        .catch(() => undefined)
+        .then((decorate) => startReviewSurface(surface, decorate));
+    }
+    return;
+  }
   // Before the view is built, so the loads its constructor starts are the
   // first thing the activity light reports rather than the first it misses.
   initActivityIndicator(() => gitGraph?.refresh(true));
@@ -3244,6 +3280,9 @@ window.addEventListener("message", (event) => {
       break;
     case "deleteTag":
       refreshGraphOrDisplayError(msg.status, l10n.unableToDeleteTag);
+      break;
+    case "reviewsChanged":
+      void gitGraph.reviews.refresh();
       break;
     case "fetchAvatar":
       gitGraph.loadAvatar(msg.email, msg.image);
@@ -3417,50 +3456,6 @@ function refreshGraphOrDisplayError(status: GitCommandStatus, errorMessage: stri
 function generateGitFileTree(gitFiles: GitFileChange[]) {
   return buildFileTree(gitFiles.map((gitFile) => gitFile.newFilePath));
 }
-/**
- * One row of a commit's file list. The shared tree owns the folders around it;
- * this owns only what the row itself says, which is the part the working tree's
- * changes panel renders differently while keeping the same tree.
- */
-function renderCommitFileRow(gitFile: GitFileChange, name: string, folder?: string): string {
-  return (
-    '<li class="gitFile ' +
-    gitFile.type +
-    (gitFile.additions !== null && gitFile.deletions !== null ? " gitDiffPossible" : "") +
-    '" data-oldfilepath="' +
-    encodeURIComponent(gitFile.oldFilePath) +
-    '" data-newfilepath="' +
-    encodeURIComponent(gitFile.newFilePath) +
-    '" data-type="' +
-    gitFile.type +
-    '"' +
-    (gitFile.additions === null || gitFile.deletions === null
-      ? ' title="' + l10n.tooltipBinaryFile + '"'
-      : "") +
-    '><span class="gitFileIcon">' +
-    (resolveFileIcon(viewState.fileIcons, name) ?? svgIcons.file) +
-    '</span><span class="gitFileName">' +
-    escapeHtml(name) +
-    renderLeafFolder(folder) +
-    "</span>" +
-    renderGitFileAddDel(gitFile) +
-    // The status letter sits last, where the working-tree rows show theirs.
-    '<span class="gitFileStatus"' +
-    (gitFile.type === "R"
-      ? ' title="' +
-        escapeHtml(
-          l10n.tooltipRenamedTo
-            .replace("{0}", gitFile.oldFilePath)
-            .replace("{1}", gitFile.newFilePath)
-        ) +
-        '"'
-      : "") +
-    ">" +
-    gitFile.type +
-    "</span>" +
-    "</li>"
-  );
-}
 function generateGitFileTreeHtml(folder: GitFolder, gitFiles: GitFileChange[]) {
   return renderFileTree(folder, (index, name) => renderCommitFileRow(gitFiles[index], name));
 }
@@ -3478,35 +3473,6 @@ function renderCommitFilesCard(folder: GitFolder, gitFiles: GitFileChange[], lay
       : generateGitFileTreeHtml(folder, gitFiles),
     layout
   );
-}
-/**
- * The change count beside a file's name: a binary file (additions/deletions
- * null) shows nothing, an added or deleted file shows only the side that
- * applies to it, and anything else shows both.
- */
-function renderGitFileAddDel(gitFile: GitFileChange): string {
-  if (gitFile.additions === null || gitFile.deletions === null) {
-    return "";
-  }
-  const additionsTitle = (gitFile.additions !== 1
-    ? l10n.tooltipAdditions
-    : l10n.tooltipAddition
-  ).replace("{0}", String(gitFile.additions));
-  const deletionsTitle = (gitFile.deletions !== 1
-    ? l10n.tooltipDeletions
-    : l10n.tooltipDeletion
-  ).replace("{0}", String(gitFile.deletions));
-  const additionsHtml =
-    '<span class="gitFileAdditions" title="' + additionsTitle + '">+' + gitFile.additions + "</span>";
-  const deletionsHtml =
-    '<span class="gitFileDeletions" title="' + deletionsTitle + '">&minus;' + gitFile.deletions + "</span>";
-  if (gitFile.type === "A") {
-    return '<span class="gitFileAddDel">' + additionsHtml + "</span>";
-  }
-  if (gitFile.type === "D") {
-    return '<span class="gitFileAddDel">' + deletionsHtml + "</span>";
-  }
-  return '<span class="gitFileAddDel">' + additionsHtml + deletionsHtml + "</span>";
 }
 function alterGitFileTree(folder: GitFolder, folderPath: string, open: boolean) {
   let path = folderPath.split("/"),
