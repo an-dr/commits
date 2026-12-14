@@ -132,7 +132,6 @@ async function boot(): Promise<void> {
           appearance.update(activeSettings);
           globalThis.viewState = createViewState(activeSettings);
           document.body.classList.toggle("newGraphVisual", Boolean(globalThis.viewState.experimentalNewGraphVisual));
-          document.body.classList.toggle("hashPills", Boolean(globalThis.viewState.experimentalHashPills));
           applyLiveSettings?.();
         }
         settingsEditor.finishSave(activeSettings, data.error ?? "");
@@ -183,7 +182,6 @@ async function boot(): Promise<void> {
   appearance.update(initialSettings);
   globalThis.viewState = createViewState(initialSettings);
   document.body.classList.toggle("newGraphVisual", Boolean(globalThis.viewState.experimentalNewGraphVisual));
-  document.body.classList.toggle("hashPills", Boolean(globalThis.viewState.experimentalHashPills));
   // The shared graph reads viewState while its module is evaluated, so these
   // imports must not begin until the settings-backed global exists.
   const [{ setWebviewHost }, { startCommitsView, applyLiveSettings: applyLive }] = await Promise.all([
