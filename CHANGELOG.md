@@ -4,6 +4,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-14
+
 ### Added
 
 - Right-click context menu on the **Local** branches section header with **Clean up branches…** (fetch & prune, delete `[gone]` branches with optional force-delete, delete merged branches), **New Branch…**, **Fetch & Prune**, and **Expand/Collapse All Folders**.
@@ -325,7 +327,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - The first standalone build: the shared repository graph and commit table in a bones window, native Git, file-backed settings and state, repository discovery, and credential prompts.
 
-[Unreleased]: https://github.com/an-dr/commits/compare/v2.2.1...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/an-dr/commits/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/an-dr/commits/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/an-dr/commits/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/an-dr/commits/compare/v2.0.0...v2.1.0
