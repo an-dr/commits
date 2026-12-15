@@ -51,7 +51,6 @@ export type WebviewHtmlConfig = Pick<
   | "refreshShortcutKey"
   | "uiDensity"
   | "branchPanelGroupsFirst"
-  | "experimentalReviews"
   | "branchPanelFlattenSingleChildGroups"
   | "confirmAbortRepoInProgress"
 >;
@@ -92,7 +91,6 @@ export function buildWebviewHtml(opts: {
     uiDensity: config.uiDensity(),
     refreshShortcutKey: config.refreshShortcutKey(),
     branchPanelGroupsFirst: config.branchPanelGroupsFirst(),
-    experimentalReviews: config.experimentalReviews(),
     reviewHost: "tab",
     ...(opts.review === undefined ? {} : { reviewSurface: opts.review }),
     branchPanelFlattenSingleChildGroups: config.branchPanelFlattenSingleChildGroups(),

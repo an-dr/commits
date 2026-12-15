@@ -1,8 +1,7 @@
 /**
- * The shared file diff (experimental, behind `experimentalReviews`): the main
- * window's renderer -- unified, side-by-side and raw modes, syntax
- * highlighting, compact folding, change navigation -- plus what a review
- * needs on top of it:
+ * The file diff shared by the main window and the Review view: unified,
+ * side-by-side and raw modes, syntax highlighting, compact folding, change
+ * navigation -- plus what a review needs on top of it:
  *
  * - each folded run of unchanged lines expands on click, in place;
  * - new-side line numbers are clickable, for picking the lines a comment is on;

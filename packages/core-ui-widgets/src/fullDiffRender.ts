@@ -1,9 +1,4 @@
-import {
-  highlightLine,
-  highlightLines,
-  languageForPath,
-  type SyntaxLanguage
-} from "./syntaxHighlight";
+import { highlightLine, type SyntaxLanguage } from "./syntaxHighlight";
 import { escapeHtml } from "./utils/html";
 
 export interface FullDiffData {
@@ -385,36 +380,3 @@ const RAW_FILE_HEADER = [
 ];
 
 export type FullDiffViewMode = "unified" | "sideBySide" | "raw";
-
-export interface FullDiffRenderOptions {
-  mode: FullDiffViewMode;
-  compact: boolean;
-  /** The file's path, which alone decides the language it is highlighted as. */
-  path: string;
-}
-
-/** Builds the panel body for one file, or a message when there is nothing to show. */
-export function renderFullDiff(data: FullDiffData | null, options: FullDiffRenderOptions): string {
-  if (data === null || data.diff === null) {
-    return `<div class="fullDiffMessage">${escapeHtml(l10n.fullDiffUnableToLoad)}</div>`;
-  }
-  const language = languageForPath(options.path);
-  if (options.mode === "raw") {
-    return data.diff === ""
-      ? `<div class="fullDiffMessage">${escapeHtml(l10n.fullDiffNoChanges)}</div>`
-      : renderRawView(data.diff, language);
-  }
-  const oldLines = toDisplayLines(data.oldExists ? data.oldContent : null);
-  const newLines = toDisplayLines(data.newExists ? data.newContent : null);
-  const rows = buildUnifiedRows(oldLines, newLines, parseUnifiedDiffHunks(data.diff));
-  if (rows.length === 0) {
-    return `<div class="fullDiffMessage">${escapeHtml(l10n.fullDiffNoChanges)}</div>`;
-  }
-  const sides: HighlightedSides = {
-    old: highlightLines(oldLines, language),
-    new: highlightLines(newLines, language)
-  };
-  return options.mode === "sideBySide"
-    ? renderSideBySideView(compactRows(pairSideBySideRows(rows), options.compact), sides)
-    : renderUnifiedView(compactRows(rows, options.compact), sides);
-}

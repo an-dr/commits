@@ -92,7 +92,6 @@ fn default_core_settings() -> Map<String, Value> {
     insert("branchPanel.groupsFirst", json!(true));
     insert("commitPanel.autoTabHeight", json!(480));
     insert("experimental.newGraphVisual", json!(false));
-    insert("experimental.reviews", json!(false));
     insert("branchPanel.flattenSingleChildGroups", json!(true));
     insert("dialog.repoInProgress.confirmAbort", json!(true));
     insert("uiDensity", json!("Normal"));

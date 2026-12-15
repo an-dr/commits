@@ -3,8 +3,6 @@
  * review from a branch, a commit or two commits, the Reviews list, the chips
  * that mark reviewed branches and commits, the range highlight, and closing
  * reviews whose branch was merged or deleted.
- *
- * Nothing here runs while `experimentalReviews` is off.
  */
 import type { Review, ReviewDiffKind, ReviewTarget } from "@an-dr/commits-core-protocol/review";
 import { closeReview, createReview, reopenReview } from "@an-dr/commits-core-review/edit";
@@ -71,10 +69,6 @@ export class ReviewsController {
     });
   }
 
-  public enabled(): boolean {
-    return viewState.experimentalReviews === true;
-  }
-
   public openCount(): number {
     return this.reviews.filter((review) => review.closed === undefined).length;
   }
@@ -90,7 +84,7 @@ export class ReviewsController {
   /** Rereads the reviews and branch heads, closes reviews whose branch is gone, and redraws the marks. */
   public async refresh(): Promise<void> {
     const repo = this.source.repo();
-    if (!this.enabled() || repo === null) {
+    if (repo === null) {
       this.reviews = [];
       this.decorate();
       return;
@@ -177,9 +171,6 @@ export class ReviewsController {
 
   /** Menu entries for a local branch in the graph or the branch panel. */
   public branchMenuItems(branch: string): ContextMenuElement[] {
-    if (!this.enabled()) {
-      return [];
-    }
     const existing = reviewByBranch(this.reviews).get(branch);
     const items: ContextMenuElement[] = [null];
     if (existing !== undefined) {
@@ -206,9 +197,6 @@ export class ReviewsController {
 
   /** Menu entries for a commit row; with two rows selected, the range between them. */
   public commitMenuItems(hash: string, selected: readonly string[]): ContextMenuElement[] {
-    if (!this.enabled()) {
-      return [];
-    }
     const items: ContextMenuElement[] = [null];
     const existing = chipsByHead(this.reviews).get(hash);
     if (existing !== undefined) {
@@ -573,9 +561,6 @@ export class ReviewsController {
     const table = this.source.tableElement();
     const panel = this.source.branchPanelElement();
     document.querySelectorAll(".reviewChipMark").forEach((chip) => chip.remove());
-    if (!this.enabled()) {
-      return;
-    }
     const byHead = chipsByHead(this.reviews);
     if (table !== null) {
       table.querySelectorAll<HTMLElement>("tr.commit[data-hash]").forEach((row) => {

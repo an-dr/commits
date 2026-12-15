@@ -53,8 +53,6 @@ export type GitGraphViewState = {
   branchPanelGroupsFirst: boolean;
   commitPanelAutoTabHeight?: number;
   experimentalNewGraphVisual?: boolean;
-  /** Shows the review features; off, no review code runs and no review file is touched. */
-  experimentalReviews?: boolean;
   /**
    * Where reviews open: "tab" when the host opens each in its own surface
    * (VS Code), absent when the page shows them over the graph (desktop).

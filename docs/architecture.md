@@ -41,7 +41,7 @@ Dependencies point inward. The web panel exchanges JSON messages with `CommitsMo
 
 ## Reviews
 
-Code reviews are an experimental feature behind `experimental.reviews`; [the review use cases](use-cases/reviews.md) describe what they do. A review is a snapshot of the changes between two fixed commits, and a follow-up review carries open comments to a moved branch ([ADR-018](adr/ADR-018-reviews-are-snapshots-with-follow-ups.md)).
+Code reviews are built into both hosts; [the review use cases](use-cases/reviews.md) describe what they do. A review is a snapshot of the changes between two fixed commits, and a follow-up review carries open comments to a moved branch ([ADR-018](adr/ADR-018-reviews-are-snapshots-with-follow-ups.md)).
 
 All review behaviour runs in the page ([ADR-019](adr/ADR-019-run-review-logic-in-the-page.md)):
 

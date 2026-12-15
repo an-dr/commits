@@ -9,7 +9,7 @@ import * as client from "@an-dr/commits-core-ui-widgets/review/reviewClient";
 import { ReviewView, type ReviewViewOptions } from "@an-dr/commits-core-ui-widgets/review/reviewView";
 import { sendMessage } from "@an-dr/commits-core-ui-widgets/utils/host";
 
-let inPage: { view: ReviewView; root: HTMLElement; onClosed: () => void } | null = null;
+let inPage: { view: ReviewView; root: HTMLElement; onClosed: () => void; closeTimer: number | null } | null = null;
 let authorCache: { repo: string; name: Promise<string> } | null = null;
 
 /** Git `user.name` of `repo`, asked once per repository. */
@@ -41,7 +41,7 @@ export async function openReview(repo: string, review: Review, readOnly: boolean
     });
     return;
   }
-  closeInPageReview();
+  closeInPageReview(true);
   const root = document.createElement("div");
   document.body.appendChild(root);
   document.body.classList.add("reviewOpen");
@@ -54,7 +54,7 @@ export async function openReview(repo: string, review: Review, readOnly: boolean
     onSaved: () => options.onChanged(),
     ...options.decorate
   });
-  inPage = { view, root, onClosed: options.onChanged };
+  inPage = { view, root, onClosed: options.onChanged, closeTimer: null };
   root.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && (e.target as HTMLElement).tagName !== "TEXTAREA") closeInPageReview();
   });
@@ -62,17 +62,34 @@ export async function openReview(repo: string, review: Review, readOnly: boolean
 
 /** True while the desktop Review view covers the graph. */
 export function isInPageReviewOpen(): boolean {
-  return inPage !== null;
+  return inPage !== null && inPage.closeTimer === null;
 }
 
-export function closeInPageReview(): void {
+export function closeInPageReview(immediate = false): void {
   if (inPage === null) return;
-  const { view, root, onClosed } = inPage;
-  inPage = null;
-  view.dispose();
-  root.remove();
-  document.body.classList.remove("reviewOpen");
-  onClosed();
+  const current = inPage;
+  const finish = () => {
+    if (current.closeTimer !== null) {
+      window.clearTimeout(current.closeTimer);
+      current.closeTimer = null;
+    }
+    if (inPage === current) {
+      inPage = null;
+    }
+    current.view.dispose();
+    current.root.remove();
+    document.body.classList.remove("reviewOpen");
+    current.onClosed();
+  };
+  const reducedMotion =
+    typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (immediate || reducedMotion) {
+    finish();
+    return;
+  }
+  if (current.closeTimer !== null) return;
+  current.root.classList.add("closing");
+  current.closeTimer = window.setTimeout(finish, 140);
 }
 
 /**

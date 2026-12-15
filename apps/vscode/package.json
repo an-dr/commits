@@ -540,11 +540,6 @@
           "type": "boolean",
           "default": false,
           "description": "Enables experimental compact pill-shaped branch and tag badges in the commit graph."
-        },
-        "commits.experimental.reviews": {
-          "type": "boolean",
-          "default": false,
-          "description": "Enables code reviews: review a branch, commit or range in the Review view and comment on its changes."
         }
       }
     },
