@@ -23,6 +23,7 @@ function makeViewState(overrides: Partial<GG.GitGraphViewState> = {}): GG.GitGra
     branchPanelFlattenSingleChildGroups: true,
     confirmAbortRepoInProgress: true,
     columnVisibility: { Committed: true, ID: true },
+    diffSizeLimits: { smallToMedium: 20, mediumToLarge: 100, largeToXl: 400 },
     graphColours: ["#0085d9"],
     graphStyle: "rounded",
     initialLoadCommits: 300,

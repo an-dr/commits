@@ -1430,6 +1430,7 @@ export class GitGraphView {
       rowIndent: (i) => this.graph.getRowIndent(i),
       showDiff,
       diffDisplay: viewState.diffDisplay ?? "Size",
+      diffSizeLimits: viewState.diffSizeLimits,
       showCommitted,
       showId,
       config: this.config,

@@ -2,6 +2,8 @@ import { DateType } from "@an-dr/commits-core-protocol/git";
 import type { ConfigChangeEvent, ConfigPort } from "@an-dr/commits-core-protocol/host/port";
 import {
   ColumnVisibility,
+  DEFAULT_DIFF_SIZE_LIMITS,
+  DiffSizeLimits,
   GitGraphViewState,
   GraphStyle
 } from "@an-dr/commits-core-protocol/types";
@@ -97,10 +99,25 @@ export function createConfig(port: ConfigPort) {
       };
     },
     diffDisplay: (): DiffDisplay => getConfig("repository.commits.diffDisplay", "Size"),
+    diffSizeLimits: (): DiffSizeLimits => ({
+      smallToMedium: getConfig(
+        "repository.commits.diffSize.smallToMedium",
+        DEFAULT_DIFF_SIZE_LIMITS.smallToMedium
+      ),
+      mediumToLarge: getConfig(
+        "repository.commits.diffSize.mediumToLarge",
+        DEFAULT_DIFF_SIZE_LIMITS.mediumToLarge
+      ),
+      largeToXl: getConfig(
+        "repository.commits.diffSize.largeToXl",
+        DEFAULT_DIFF_SIZE_LIMITS.largeToXl
+      )
+    }),
     affectsTabAppearance: (event: ConfigChangeEvent): boolean =>
       event.affects(EXTENSION_ID, "uiDensity") ||
       event.affects(EXTENSION_ID, "repository.commits.columnVisibility") ||
-      event.affects(EXTENSION_ID, "repository.commits.diffDisplay"),
+      event.affects(EXTENSION_ID, "repository.commits.diffDisplay") ||
+      event.affects(EXTENSION_ID, "repository.commits.diffSize"),
 
     logLevel: (): LogLevel => getConfig("logLevel", "Info"),
     statusBarDirtyIndicator: (): DirtyIndicator =>

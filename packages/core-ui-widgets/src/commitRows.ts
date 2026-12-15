@@ -1,4 +1,5 @@
 import type { GitCommitNode } from "@an-dr/commits-core-protocol/git";
+import { DEFAULT_DIFF_SIZE_LIMITS, type DiffSizeLimits } from "@an-dr/commits-core-protocol/types";
 
 import { renderAuthorVisualHtml } from "./utils/avatarVisuals";
 import { formatIsoDate, formatShortDate, formatShortTime, isSameLocalDay, pad2 } from "./utils/date";
@@ -24,6 +25,8 @@ export interface CommitRowsModel {
   rowIndent?: (index: number) => number;
   showDiff?: boolean;
   diffDisplay?: "Size" | "Numbers";
+  /** Changed-line limits of the S, M, and L tiers; the defaults when omitted. */
+  diffSizeLimits?: DiffSizeLimits;
   showCommitted: boolean;
   showId: boolean;
   config: Config;
@@ -125,7 +128,7 @@ export function renderCommitRows(m: CommitRowsModel): string {
         '<span class="commitMessage">' +
         (m.commits[i].hash === m.commitHead ? "<b>" + message + "</b>" : message) +
         "</span>" +
-        (showDiff ? renderDiffStatSpan(m.commits[i], diffDisplay) : "") +
+        (showDiff ? renderDiffStatSpan(m.commits[i], diffDisplay, m.diffSizeLimits ?? DEFAULT_DIFF_SIZE_LIMITS) : "") +
         "</span></td>" +
         (m.showCommitted
           ? '<td class="committedCol text" title="' +
@@ -184,12 +187,22 @@ export function getCompactCommitDate(dateVal: number): string {
     : formatIsoDate(date);
 }
 
-/** Buckets a commit's total changed lines into a 4-level size tier (S/M/L/XL). */
-export function classifyDiffSize(totalChangedLines: number): "S" | "M" | "L" | "XL" | null {
+/**
+ * Buckets a commit's total changed lines into a 4-level size tier (S/M/L/XL).
+ * A limit below the one before it is raised to that one, so limits saved out
+ * of order still give a tier for every size instead of skipping one.
+ */
+export function classifyDiffSize(
+  totalChangedLines: number,
+  limits: DiffSizeLimits = DEFAULT_DIFF_SIZE_LIMITS
+): "S" | "M" | "L" | "XL" | null {
   if (totalChangedLines <= 0) return null;
-  if (totalChangedLines <= 20) return "S";
-  if (totalChangedLines <= 100) return "M";
-  if (totalChangedLines <= 400) return "L";
+  const small = Math.max(limits.smallToMedium, 1);
+  const medium = Math.max(limits.mediumToLarge, small);
+  const large = Math.max(limits.largeToXl, medium);
+  if (totalChangedLines <= small) return "S";
+  if (totalChangedLines <= medium) return "M";
+  if (totalChangedLines <= large) return "L";
   return "XL";
 }
 
@@ -213,7 +226,11 @@ function renderDiffSizeIcon(size: "S" | "M" | "L" | "XL"): string {
   return `<svg class="commitDiffSizeIcon" viewBox="0 0 16 14" width="16" height="14" aria-hidden="true">${rects}</svg>`;
 }
 
-function renderDiffStatSpan(commit: GitCommitNode, mode: "Size" | "Numbers"): string {
+function renderDiffStatSpan(
+  commit: GitCommitNode,
+  mode: "Size" | "Numbers",
+  limits: DiffSizeLimits
+): string {
   if (commit.hash === UNCOMMITTED) {
     return "";
   }
@@ -229,7 +246,7 @@ function renderDiffStatSpan(commit: GitCommitNode, mode: "Size" | "Numbers"): st
     return "";
   }
   if (mode === "Size") {
-    const size = classifyDiffSize(total);
+    const size = classifyDiffSize(total, limits);
     if (size === null) return "";
     return (
       `<span class="commitDiffStat"><span class="commitDiffSize tone-${size.toLowerCase()}" title="${size} · +${a} -${d} (${total} lines)">${renderDiffSizeIcon(size)}</span></span>`

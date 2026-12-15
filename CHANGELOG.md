@@ -4,14 +4,13 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- Settings for the Diff column's size indicator: `repository.commits.diffSize.smallToMedium`, `repository.commits.diffSize.mediumToLarge`, and `repository.commits.diffSize.largeToXl` set the changed-line counts above which a commit moves from S to M, M to L, and L to XL (20, 100, and 400 by default).
+
 ### Changed
 
-- The column chooser on the commit table header saves to the `repository.commits.columnVisibility` setting, so the choice reaches the settings editor and other windows instead of staying in one page's local storage.
-- The commit table and the branch panel offer the same branch menu, built in one place: a remote branch's checkout is marked as opening a dialog in both, and review entries sit before delete and merge.
-
-### Removed
-
-- The `dateFormat` setting, which no view read: the Dev column always shows its fixed today-or-date format. A saved value is kept in the settings file and ignored.
+- Internal refactoring of the shared packages, with small visible effects: the column chooser saves to the `repository.commits.columnVisibility` setting, the commit table and the branch panel offer the same branch menu, and the unused `dateFormat` setting is gone (a saved value is ignored).
 
 ## [2.5.0] - 2026-12-15
 

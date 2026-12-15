@@ -27,6 +27,11 @@ export function createViewState(settings: SettingsDocument = DEFAULT_SETTINGS): 
     confirmAbortRepoInProgress: value("dialog.repoInProgress.confirmAbort"),
     columnVisibility: value("repository.commits.columnVisibility"),
     diffDisplay: value("repository.commits.diffDisplay"),
+    diffSizeLimits: {
+      smallToMedium: value("repository.commits.diffSize.smallToMedium"),
+      mediumToLarge: value("repository.commits.diffSize.mediumToLarge"),
+      largeToXl: value("repository.commits.diffSize.largeToXl")
+    },
     graphColours: value("graphColours"),
     graphStyle: value("graphStyle"),
     initialLoadCommits: value("initialLoadCommits"),

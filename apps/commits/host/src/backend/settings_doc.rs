@@ -99,6 +99,9 @@ fn default_core_settings() -> Map<String, Value> {
         json!({ "Diff": true, "Committed": true, "ID": true }),
     );
     insert("repository.commits.diffDisplay", json!("Size"));
+    insert("repository.commits.diffSize.smallToMedium", json!(20));
+    insert("repository.commits.diffSize.mediumToLarge", json!(100));
+    insert("repository.commits.diffSize.largeToXl", json!(400));
     insert("keyboardShortcut.refresh", json!("CTRL/CMD + R"));
     map
 }

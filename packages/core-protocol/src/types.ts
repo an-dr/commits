@@ -62,6 +62,7 @@ export type GitGraphViewState = {
   confirmAbortRepoInProgress: boolean;
   columnVisibility: ColumnVisibility;
   diffDisplay?: "Size" | "Numbers";
+  diffSizeLimits: DiffSizeLimits;
   graphColours: string[];
   graphStyle: GraphStyle;
   initialLoadCommits: number;
@@ -157,6 +158,18 @@ export type RequestSaveRepoState = {
 
 /** The optional columns of the commit table, in display order. */
 export const COMMIT_TABLE_COLUMNS = ["Diff", "Committed", "ID"] as const;
+/**
+ * The changed-line counts above which the Diff column moves a commit from S
+ * to M, M to L, and L to XL.
+ */
+export interface DiffSizeLimits {
+  smallToMedium: number;
+  mediumToLarge: number;
+  largeToXl: number;
+}
+
+export const DEFAULT_DIFF_SIZE_LIMITS: DiffSizeLimits = { smallToMedium: 20, mediumToLarge: 100, largeToXl: 400 };
+
 export type CommitTableColumn = (typeof COMMIT_TABLE_COLUMNS)[number];
 /** Which optional commit table columns are shown; an absent Diff means shown. */
 export type ColumnVisibility = { Diff?: boolean; Committed: boolean; ID: boolean };
