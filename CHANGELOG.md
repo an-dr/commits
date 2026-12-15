@@ -7,6 +7,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 ### Added
 
 - Scrollable **Changelog** window under **Help → Changelog**, rendered from `CHANGELOG.md` with a left-hand version table of contents, scroll-spy, and colour-coded category badges.
+- **Help → VS Code Extension** link to the [Commits – Git Graph](https://marketplace.visualstudio.com/items?itemName=an-dr.commits) Visual Studio Marketplace listing.
 
 ### Changed
 

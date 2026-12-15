@@ -8,7 +8,7 @@ A standalone desktop Git client for exploring and working with repositories on W
 
 ## Why Commits
 
-Open a repository to browse its commit graph, inspect changes, and use Git actions in one place. The same repository builds a VS Code extension, [Commits – Git Graph](apps/vscode/README.md), from the same shared core and webview; the desktop app runs independently of VS Code.
+Open a repository to browse its commit graph, inspect changes, and use Git actions in one place. The same repository builds a VS Code extension, [Commits – Git Graph](apps/vscode/README.md) ([Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=an-dr.commits)), from the same shared core and webview; the desktop app runs independently of VS Code.
 
 This is an **AI-driven project**: AI tools help develop and maintain it. People are welcome to contribute with or without AI. **A human reviews every contribution** before it is accepted; contributors should understand and verify the changes they submit. See [Contributing](CONTRIBUTING.md) for the review process.
 
