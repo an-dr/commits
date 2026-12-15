@@ -33,7 +33,6 @@ Settings shared with the Commits desktop app are named `commits.<name>`, and set
 
 | Setting                              | Default         | Description                                        |
 | ------------------------------------ | --------------- | -------------------------------------------------- |
-| `commits.dateFormat`                 | `"Date & Time"` | `"Date & Time"`, `"Date Only"`, or `"Relative"`    |
 | `commits.vsc.dateType`               | `"Author Date"` | `"Author Date"` or `"Commit Date"`                 |
 | `commits.fetchAvatars`               | `true`          | Fetch avatars (sends email to external services)   |
 | `commits.graphColours`               | 12 defaults     | Colors for graph lines                             |

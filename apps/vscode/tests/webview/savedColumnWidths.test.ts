@@ -1,4 +1,5 @@
 import type { GitCommitNode } from "@an-dr/commits-core-protocol/git";
+import type { GitRepoState } from "@an-dr/commits-core-protocol/types";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { FIXTURE_REPO, viewStateFixture } from "./fixtures";
@@ -17,16 +18,14 @@ const commits: GitCommitNode[] = [
 ];
 
 /**
- * Re-renders the table with the given saved column widths.
- *
- * The widths are read from repository state on every table render, so they can
- * be swapped through a repository message rather than by rebuilding the view —
- * which also keeps this file to a single import of the webview module.
+ * Re-renders the table for a repository whose state still carries column
+ * widths, as state saved by an older version does. The table takes its widths
+ * from the stylesheet, so the saved ones must be ignored, whatever their length.
  */
 function renderWithSavedWidths(columnWidths: number[] | null) {
   receive({
     command: "loadRepos",
-    repos: { [FIXTURE_REPO]: { columnWidths } },
+    repos: { [FIXTURE_REPO]: { columnWidths } as GitRepoState },
     lastActiveRepo: FIXTURE_REPO
   });
   receive({

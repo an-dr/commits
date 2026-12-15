@@ -10,10 +10,10 @@ import { createRepoManager, nestRepos } from "@/repoManager";
 describe("nestRepos", () => {
   it("indents submodules under the outermost root's scan", () => {
     const repos = {
-      "C:/suite": { columnWidths: null },
-      "C:/suite/app": { columnWidths: null },
-      "C:/suite/app/vendor/lib": { columnWidths: null },
-      "C:/suite/clone": { columnWidths: null }
+      "C:/suite": {},
+      "C:/suite/app": {},
+      "C:/suite/app/vendor/lib": {},
+      "C:/suite/clone": {}
     };
     const submodules = new Map([
       [
@@ -28,20 +28,19 @@ describe("nestRepos", () => {
     ]);
 
     expect(nestRepos(repos, submodules)).toEqual({
-      "C:/suite": { columnWidths: null, depth: 0 },
-      "C:/suite/app": { columnWidths: null, depth: 1, submodule: "upToDate" },
+      "C:/suite": { depth: 0 },
+      "C:/suite/app": { depth: 1, submodule: "upToDate" },
       "C:/suite/app/vendor/lib": {
-        columnWidths: null,
         depth: 2,
         submodule: "outOfDate"
       },
-      "C:/suite/clone": { columnWidths: null, depth: 0 }
+      "C:/suite/clone": { depth: 0 }
     });
   });
 
   it("adds no rows for submodules that are not listed", () => {
     const nested = nestRepos(
-      { "C:/repo": { columnWidths: null } },
+      { "C:/repo": {} },
       new Map([["C:/repo", [{ path: "missing", state: "uninitialized" as const }]]])
     );
     expect(Object.keys(nested)).toEqual(["C:/repo"]);

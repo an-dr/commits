@@ -58,7 +58,6 @@ fn default_core_settings() -> Map<String, Value> {
     );
     insert("repository.commits.avatar.size", json!("Normal"));
     insert("repository.commits.avatar.shape", json!("Circle"));
-    insert("dateFormat", json!("Date & Time"));
     insert("dateType", json!("Author Date"));
     insert("fetchAvatars", json!(true));
     insert(

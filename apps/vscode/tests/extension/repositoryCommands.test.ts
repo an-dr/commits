@@ -107,7 +107,7 @@ function createManager(repos: string[]) {
       addRepo,
       removeRepo,
       sendRepos,
-      getRepos: () => Object.fromEntries(repos.map((repo) => [repo, { columnWidths: null }]))
+      getRepos: () => Object.fromEntries(repos.map((repo) => [repo, {}]))
     }
   };
 }

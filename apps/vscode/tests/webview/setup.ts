@@ -32,7 +32,6 @@ function viewStateConfig(viewState: GG.GitGraphViewState): WebviewHtmlConfig {
     columnVisibility: () => viewState.columnVisibility,
     diffDisplay: () => viewState.diffDisplay ?? "Size",
     committedVisual: () => viewState.committedVisual,
-    dateFormat: () => viewState.dateFormat,
     timeFormat: () => viewState.timeFormat,
     fetchAvatars: () => viewState.fetchAvatars,
     graphColours: () => viewState.graphColours,

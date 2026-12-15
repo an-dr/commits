@@ -197,6 +197,16 @@ async function boot(): Promise<void> {
         settingsEditor.open(activeSettings, loadSettingsError);
         return;
       }
+      // Settings are this page's to save; the column chooser writes one.
+      if (message.command === "setColumnVisibility") {
+        const core = { ...activeSettings.core, "repository.commits.columnVisibility": message.visibility };
+        post({
+          command: "standaloneSaveSettings",
+          requestId: nextSettingsRequestId++,
+          settings: { ...activeSettings, core },
+        });
+        return;
+      }
       post(message);
     },
     getState: () => readState(),

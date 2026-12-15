@@ -15,7 +15,6 @@ function makeConfig(overrides: Partial<WebviewHtmlConfig> = {}): WebviewHtmlConf
     avatarMode: () => "Auto (Fetched then Pattern)",
     avatarSize: () => "Normal",
     avatarShape: () => "Circle",
-    dateFormat: () => "Date & Time",
     timeFormat: () => "system",
     fetchAvatars: () => false,
     graphColours: () => ["#0085d9", "#d9008f"],
@@ -40,7 +39,7 @@ function build(
     config?: Partial<WebviewHtmlConfig>;
   } = {}
 ) {
-  const repos = options.repos ?? { "/ws/a": { columnWidths: null } };
+  const repos = options.repos ?? { "/ws/a": {} };
   return buildWebviewHtml({
     webview: createWebviewStub() as never,
     config: makeConfig(options.config),
@@ -110,7 +109,7 @@ describe("buildWebviewHtml", () => {
         .replace(/\\u003e/g, ">")
         .replace(/\\u0026/g, "&")
     );
-    expect(state.repos).toEqual({ "/ws/a": { columnWidths: null } });
+    expect(state.repos).toEqual({ "/ws/a": {} });
     expect(state.lastActiveRepo).toBe("/ws/a");
     expect(state.avatarMode).toBe("Auto (Fetched then Pattern)");
   });

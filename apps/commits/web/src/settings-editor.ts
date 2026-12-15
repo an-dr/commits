@@ -1,3 +1,4 @@
+import { COMMIT_TABLE_COLUMNS } from "@an-dr/commits-core-protocol/types";
 import {
   CORE_SETTING_DEFINITIONS,
   MAX_TOOLS,
@@ -263,7 +264,7 @@ export class SettingsEditor {
     }
     if (definition.kind === "columns") {
       const group = document.createElement("fieldset");
-      for (const name of ["Diff", "Committed", "ID"]) {
+      for (const name of COMMIT_TABLE_COLUMNS) {
         const label = document.createElement("label");
         const input = document.createElement("input");
         input.type = "checkbox";
