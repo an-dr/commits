@@ -13,6 +13,7 @@ export type UiDensity = "Big" | "Normal" | "Compact";
 
 /** Which optional commit table columns are shown. */
 export type ColumnVisibility = { Diff?: boolean; Committed: boolean; ID: boolean };
+export type DiffDisplay = "Size" | "Numbers";
 
 /** How the working-tree state is shown in the status bar. */
 type DirtyIndicator = "+N -M" | "*" | "none";
@@ -92,9 +93,11 @@ export function createConfig(port: ConfigPort) {
         ID: value.ID !== false
       };
     },
+    diffDisplay: (): DiffDisplay => getConfig("repository.commits.diffDisplay", "Size"),
     affectsTabAppearance: (event: ConfigChangeEvent): boolean =>
       event.affects(EXTENSION_ID, "uiDensity") ||
-      event.affects(EXTENSION_ID, "repository.commits.columnVisibility"),
+      event.affects(EXTENSION_ID, "repository.commits.columnVisibility") ||
+      event.affects(EXTENSION_ID, "repository.commits.diffDisplay"),
 
     logLevel: (): LogLevel => getConfig("logLevel", "Info"),
     statusBarDirtyIndicator: (): DirtyIndicator =>

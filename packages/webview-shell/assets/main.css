@@ -1263,6 +1263,38 @@ body.filesPanelHidden #filesPanelResizeHandle {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.commitDiffSize {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+.commitDiffSizeIcon {
+  display: block;
+}
+.commitDiffSizeIcon rect.lit {
+  fill: currentColor;
+}
+.commitDiffSizeIcon rect.dim {
+  fill: color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+}
+.commitDiffSize.tone-s {
+  color: color-mix(in srgb, var(--vscode-foreground) 52%, transparent);
+}
+.commitDiffSize.tone-m {
+  color: var(--git-graph-primary, #6ba2f2);
+}
+body.vscode-light .commitDiffSize.tone-m {
+  color: #0066cc;
+}
+.commitDiffSize.tone-l {
+  color: #d6940a;
+}
+.commitDiffSize.tone-xl {
+  color: #e03e8c;
+}
+body.vscode-light .commitDiffSize.tone-xl {
+  color: #d81b78;
+}
 #commitTable table,
 #commitTable tbody,
 #commitTable tr,

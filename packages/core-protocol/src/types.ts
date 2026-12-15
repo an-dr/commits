@@ -63,6 +63,7 @@ export type GitGraphViewState = {
   branchPanelFlattenSingleChildGroups: boolean;
   confirmAbortRepoInProgress: boolean;
   columnVisibility: { Diff?: boolean; Committed: boolean; ID: boolean };
+  diffDisplay?: "Size" | "Numbers";
   graphColours: string[];
   graphStyle: GraphStyle;
   initialLoadCommits: number;

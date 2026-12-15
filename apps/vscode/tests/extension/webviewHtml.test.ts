@@ -28,7 +28,8 @@ function makeConfig(overrides: Partial<WebviewHtmlConfig> = {}): WebviewHtmlConf
     branchPanelGroupsFirst: () => true,
     branchPanelFlattenSingleChildGroups: () => true,
     confirmAbortRepoInProgress: () => true,
-    columnVisibility: () => ({ Committed: true, ID: true })
+    columnVisibility: () => ({ Committed: true, ID: true }),
+    diffDisplay: () => "Size"
   };
   return { ...base, ...overrides };
 }

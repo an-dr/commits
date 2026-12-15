@@ -30,6 +30,7 @@ function viewStateConfig(viewState: GG.GitGraphViewState): WebviewHtmlConfig {
     avatarShape: () => viewState.avatarShape,
     avatarSize: () => viewState.avatarSize,
     columnVisibility: () => viewState.columnVisibility,
+    diffDisplay: () => viewState.diffDisplay ?? "Size",
     committedVisual: () => viewState.committedVisual,
     dateFormat: () => viewState.dateFormat,
     timeFormat: () => viewState.timeFormat,

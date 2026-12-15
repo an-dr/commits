@@ -99,6 +99,7 @@ fn default_core_settings() -> Map<String, Value> {
         "repository.commits.columnVisibility",
         json!({ "Diff": true, "Committed": true, "ID": true }),
     );
+    insert("repository.commits.diffDisplay", json!("Size"));
     insert("keyboardShortcut.refresh", json!("CTRL/CMD + R"));
     map
 }
