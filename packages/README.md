@@ -20,6 +20,8 @@ The shared code is split into layers, each depending only on those above it
 | `core-ui-graph-view` | The full graph view, composed from the widgets                   |
 | `webview-shell`      | The page skeleton, localization and stylesheets                  |
 
+A package's public interface is the list of modules in its `package.json` `exports`; other packages and the apps import only those. `npm run check` runs [`scripts/check-boundaries.mjs`](../scripts/check-boundaries.mjs), which holds the allowed layers and fails on an import that skips them, names an unexported module, or reaches into another package by a relative path.
+
 The whole repository is MIT-licensed, so this directory is not a license
 boundary; it is a host-independence boundary, and that is the only rule that
 decides what belongs in it. The packages carry their own `LICENSE` and

@@ -18,6 +18,10 @@ export default defineConfig({
         replacement: at("./packages/webview-shell/assets/$1"),
       },
       {
+        find: /^@an-dr\/commits-webview-shell$/,
+        replacement: at("./packages/webview-shell/src/index.ts"),
+      },
+      {
         find: /^@an-dr\/commits-webview-shell\/(.*)$/,
         replacement: at("./packages/webview-shell/src/$1"),
       },

@@ -10,6 +10,7 @@
       "@an-dr/commits-core-review/*": ["packages/core-review/src/*"],
       "@an-dr/commits-core-ui-widgets/*": ["packages/core-ui-widgets/src/*"],
       "@an-dr/commits-core-ui-graph-view/*": ["packages/core-ui-graph-view/src/*"],
+      "@an-dr/commits-webview-shell": ["packages/webview-shell/src/index.ts"],
       "@an-dr/commits-webview-shell/assets/*": ["packages/webview-shell/assets/*"],
       "@an-dr/commits-webview-shell/*": ["packages/webview-shell/src/*"]
     },
