@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-15
+
 ### Added
 
 - Settings for the Diff column's size indicator: `commits.repository.commits.diffSize.smallToMedium`, `.mediumToLarge`, and `.largeToXl` set the changed-line counts above which a commit moves from S to M, M to L, and L to XL (20, 100, and 400 by default)
@@ -215,7 +217,8 @@ progress in `docs/roadmap/compatibility/transition-plan.md`.
 
 Initial release
 
-[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v4.3.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v4.4.0...HEAD
+[4.4.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.4.0
 [4.3.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.3.0
 [4.2.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.2.0
 [4.1.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.1.0

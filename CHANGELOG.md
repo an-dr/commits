@@ -4,6 +4,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-15
+
 ### Added
 
 - Settings for the Diff column's size indicator: `repository.commits.diffSize.smallToMedium`, `repository.commits.diffSize.mediumToLarge`, and `repository.commits.diffSize.largeToXl` set the changed-line counts above which a commit moves from S to M, M to L, and L to XL (20, 100, and 400 by default).
@@ -367,7 +369,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - The first standalone build: the shared repository graph and commit table in a bones window, native Git, file-backed settings and state, repository discovery, and credential prompts.
 
-[Unreleased]: https://github.com/an-dr/commits/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/an-dr/commits/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/an-dr/commits/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/an-dr/commits/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/an-dr/commits/compare/v2.2.1...v2.3.0
