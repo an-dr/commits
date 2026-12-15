@@ -351,7 +351,18 @@ body.compactUi .gitRef {
 body.compactUi .idHashPill {
   font-size: 10.5px;
   line-height: 14px;
-  padding: 0 5px;
+  min-width: calc(8ch + 8px);
+  padding: 0 4px;
+}
+body.compactUi #commitTable td.committedCol,
+body.compactUi #commitTable th.committedCol {
+  width: 110px;
+  max-width: 110px;
+}
+body.compactUi #commitTable td.idCol,
+body.compactUi #commitTable th.idCol {
+  width: 76px;
+  max-width: 76px;
 }
 
 body.extraCompactUi #commitTable th,
@@ -385,7 +396,18 @@ body.extraCompactUi .gitRef {
 body.extraCompactUi .idHashPill {
   font-size: 10px;
   line-height: 12px;
-  padding: 0 4px;
+  min-width: calc(8ch + 6px);
+  padding: 0 3px;
+}
+body.extraCompactUi #commitTable td.committedCol,
+body.extraCompactUi #commitTable th.committedCol {
+  width: 102px;
+  max-width: 102px;
+}
+body.extraCompactUi #commitTable td.idCol,
+body.extraCompactUi #commitTable th.idCol {
+  width: 70px;
+  max-width: 70px;
 }
 body.unableToLoad h2,
 body.unableToLoad p {
@@ -1200,11 +1222,16 @@ body.filesPanelHidden #filesPanelResizeHandle {
   max-width: 0;
 }
 /* Fixed, tight programmatic widths: just wide enough for avatar + compact
-   date/time or short hash, leaving maximum room for commit messages. */
+   date/time or short hash with minimal breathing room, leaving maximum space
+   for commit messages. */
+#commitTable th,
+#commitTable td {
+  box-sizing: border-box;
+}
 #commitTable td.committedCol,
 #commitTable th.committedCol {
-  width: 112px;
-  max-width: 112px;
+  width: 118px;
+  max-width: 118px;
 }
 #commitTable td.idCol,
 #commitTable th.idCol {
@@ -1750,9 +1777,13 @@ body.vscode-light #commitTable tr.commit.head td {
     display: none;
   }
   #commitTable td.committedCol,
-  #commitTable th.committedCol {
-    width: 28px;
-    max-width: 28px;
+  #commitTable th.committedCol,
+  body.compactUi #commitTable td.committedCol,
+  body.compactUi #commitTable th.committedCol,
+  body.extraCompactUi #commitTable td.committedCol,
+  body.extraCompactUi #commitTable th.committedCol {
+    width: 34px;
+    max-width: 34px;
   }
 }
 @container graphContent (max-width: 420px) {
@@ -3260,12 +3291,12 @@ body.newGraphVisual .gitRef.tag > .gitRefName:first-child {
 .idHashPill {
   all: unset;
   display: inline-block;
-  min-width: calc(8ch + 14px);
+  min-width: calc(8ch + 10px);
   box-sizing: border-box;
   text-align: center;
   font: 11px var(--vscode-editor-font-family, monospace);
   line-height: 16px;
-  padding: 1px 6px;
+  padding: 1px 5px;
   border: 1px solid transparent;
   border-radius: 4px;
   background: color-mix(in srgb, var(--vscode-foreground) 7%, transparent);
