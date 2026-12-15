@@ -91,7 +91,8 @@ export function renderAgentGuide(): string {
     "   comments are the discussion. `startLine`..`endLine` and `anchorText` show the lines it is about; the code may have",
     "   moved since `target.head`, so find the lines by their text.",
     "2. Make the change in the working tree. Do not edit the reviewed commits.",
-    "3. Close each thread you fixed, in the review file:",
+    "3. Close each thread yourself, in the review file, as soon as its fix is in the working tree. Do not wait for a",
+    "   commit, and do not leave it to the reviewer or ask them to do it:",
     "   - set its `status` to `\"resolved\"`;",
     "   - append to its `comments` one entry `{ \"id\": <new unique id>, \"author\": <your agent name>, \"body\": <what you",
     "     changed, in one or two sentences>, \"createdAt\": <ISO 8601 time> }`;",
@@ -100,7 +101,8 @@ export function renderAgentGuide(): string {
     "5. Change nothing else: not the `verdict`, not `reviewedFiles`, not other threads or other reviews. The reviewer",
     "   decides those in Commits, which shows your replies and resolved threads.",
     "6. Keep the file valid JSON with the same `schemaVersion`. Write it whole, in one step.",
-    "7. When you worked from `" + AGENT_TODO_FILE + "`, delete it once every entry is resolved or answered.",
+    "7. Before you report the work as done, read the file again: every thread you fixed is resolved and has your reply.",
+    "8. When you worked from `" + AGENT_TODO_FILE + "`, delete it once every entry is resolved or answered.",
     ""
   ].join("\n");
 }

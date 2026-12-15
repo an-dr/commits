@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The guide for coding agents in the review folder tells them to resolve each comment themselves as soon as they fixed it, and to check that before reporting the work as done
+
 ## [4.4.0] - 2026-12-15
 
 ### Added
