@@ -4,6 +4,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-15
+
 ### Added
 
 - Scrollable **Changelog** window under **Help → Changelog**, rendered from `CHANGELOG.md` with a left-hand version table of contents, scroll-spy, and colour-coded category badges.
@@ -357,7 +359,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - The first standalone build: the shared repository graph and commit table in a bones window, native Git, file-backed settings and state, repository discovery, and credential prompts.
 
-[Unreleased]: https://github.com/an-dr/commits/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/an-dr/commits/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/an-dr/commits/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/an-dr/commits/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/an-dr/commits/compare/v2.2.0...v2.2.1
