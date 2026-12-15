@@ -97,7 +97,7 @@ fn default_core_settings() -> Map<String, Value> {
     insert("uiDensity", json!("Normal"));
     insert(
         "repository.commits.columnVisibility",
-        json!({ "Committed": true, "ID": true }),
+        json!({ "Diff": true, "Committed": true, "ID": true }),
     );
     insert("keyboardShortcut.refresh", json!("CTRL/CMD + R"));
     map
@@ -355,7 +355,7 @@ fn validates_core_value(key: &str, value: &Value, default_val: &Value) -> bool {
     if key.ends_with("columnVisibility") {
         return value.as_object().is_some_and(|map| {
             map.iter()
-                .all(|(k, v)| (k == "Committed" || k == "ID") && v.is_boolean())
+                .all(|(k, v)| (k == "Diff" || k == "Committed" || k == "ID") && v.is_boolean())
         });
     }
     match default_val {

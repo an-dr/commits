@@ -56,7 +56,7 @@ if (colours?.items?.type !== "string" || colours.items.pattern !== colourPattern
 const columns = properties["commits.repository.commits.columnVisibility"];
 const columnNames = Object.keys(columns?.properties ?? {}).sort();
 const booleanColumns = columnNames.every((name) => columns.properties[name]?.type === "boolean");
-if (JSON.stringify(columnNames) !== JSON.stringify(["Committed", "ID"])
+if (JSON.stringify(columnNames) !== JSON.stringify(["Committed", "Diff", "ID"])
   || !booleanColumns || columns?.additionalProperties !== false) {
   failures.push("repository.commits.columnVisibility: property schema differs");
 }

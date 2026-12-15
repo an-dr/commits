@@ -123,7 +123,7 @@ export const CORE_SETTING_DEFINITIONS: readonly CoreSettingDefinition[] = [
   setting("branchPanel.flattenSingleChildGroups", "boolean", "Branches", "Collapses a branch group that contains only one branch into that branch.", true),
   setting("dialog.repoInProgress.confirmAbort", "boolean", "General", "Asks for confirmation before aborting an in-progress Git operation (merge, rebase, etc.).", true),
   setting("uiDensity", "string", "General", "Overall spacing and sizing of the interface.", "Normal", ["Big", "Normal", "Compact"]),
-  setting("repository.commits.columnVisibility", "columns", "Commits Table", "Which optional columns (Committed, ID) are shown in the commits table.", { Committed: true, ID: true }),
+  setting("repository.commits.columnVisibility", "columns", "Commits Table", "Which optional columns (Diff, Committed, ID) are shown in the commits table.", { Diff: true, Committed: true, ID: true }),
   setting("keyboardShortcut.refresh", "string", "General", "Keyboard shortcut that refreshes the commit graph.", "CTRL/CMD + R", shortcutOptions),
 ];
 
@@ -362,7 +362,7 @@ function validates(definition: CoreSettingDefinition, value: unknown): boolean {
   if (definition.kind === "string") return typeof value === "string";
   if (definition.kind === "colours") return Array.isArray(value) && value.every((colour) => typeof colour === "string" && COLOUR.test(colour));
   return isRecord(value)
-    && Object.keys(value).every((key) => (key === "Committed" || key === "ID") && typeof value[key] === "boolean");
+    && Object.keys(value).every((key) => (key === "Diff" || key === "Committed" || key === "ID") && typeof value[key] === "boolean");
 }
 
 function cloneValue(value: SettingValue): SettingValue {

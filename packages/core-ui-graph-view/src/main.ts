@@ -1921,9 +1921,30 @@ class GitGraphView {
     }
     this.graph.render();
   }
+  private isColumnVisible(column: "Diff" | "Committed" | "ID"): boolean {
+    return viewState.columnVisibility[column] !== false;
+  }
+
+  private toggleColumnVisibility(column: "Diff" | "Committed" | "ID") {
+    const next = {
+      Diff: this.isColumnVisible("Diff"),
+      Committed: this.isColumnVisible("Committed"),
+      ID: this.isColumnVisible("ID")
+    };
+    next[column] = !next[column];
+    viewState.columnVisibility = next;
+    try {
+      localStorage.setItem("commits.columnVisibility", JSON.stringify(next));
+    } catch {
+      // Ignore storage failures.
+    }
+    this.render();
+  }
+
   private renderTable() {
-    const showCommitted = viewState.columnVisibility.Committed;
-    const showId = viewState.columnVisibility.ID;
+    const showDiff = this.isColumnVisible("Diff");
+    const showCommitted = this.isColumnVisible("Committed");
+    const showId = this.isColumnVisible("ID");
     const maxGraphWidth = this.computeGraphMaxWidth();
     this.graph.adaptToMaxWidth(maxGraphWidth);
     const messageIndent = Math.max(this.graph.getWidth() + this.config.grid.offsetX, 0);
@@ -1933,6 +1954,7 @@ class GitGraphView {
       branchHead: this.gitBranchHead,
       messageIndent,
       rowIndent: (i) => this.graph.getRowIndent(i),
+      showDiff,
       showCommitted,
       showId,
       config: this.config,
@@ -2458,6 +2480,33 @@ class GitGraphView {
    * the user still says which, and every choice confirms before Git runs.
    */
   private registerRefDragAndDrop() {
+    this.tableElem.addEventListener("contextmenu", (e: MouseEvent) => {
+      const header = (<Element>e.target).closest<HTMLElement>("#tableColHeaders");
+      if (header === null) {
+        return;
+      }
+      e.stopPropagation();
+      const mark = (visible: boolean) => (visible ? "✓ " : "   ");
+      showContextMenu(
+        e,
+        [
+          {
+            title: `${mark(this.isColumnVisible("Diff"))}${l10n.diff}`,
+            onClick: () => this.toggleColumnVisibility("Diff")
+          },
+          {
+            title: `${mark(this.isColumnVisible("Committed"))}${l10n.dev}`,
+            onClick: () => this.toggleColumnVisibility("Committed")
+          },
+          {
+            title: `${mark(this.isColumnVisible("ID"))}${l10n.id}`,
+            onClick: () => this.toggleColumnVisibility("ID")
+          }
+        ],
+        header
+      );
+    });
+
     this.tableElem.addEventListener(
       "click",
       (e: MouseEvent) => {
@@ -2712,14 +2761,14 @@ class GitGraphView {
       // sentinel, and the two only coincide by accident. Both cells are
       // omitted when their column is hidden, or this row would not line up
       // with the rest of the table.
-      (viewState.columnVisibility.Committed
+      (this.isColumnVisible("Committed")
         ? '<td class="committedCol text" title="' +
           escapeHtml(dateTitle) +
           '"><span class="committedMeta"><span class="committedDate">' +
           escapeHtml(dateCompact) +
           "</span></span></td>"
         : "") +
-      (viewState.columnVisibility.ID ? '<td class="idCol text" title="*">*</td>' : "");
+      (this.isColumnVisible("ID") ? '<td class="idCol text" title="*">*</td>' : "");
   }
   private renderShowLoading() {
     hideDialogAndContextMenu();
@@ -3186,6 +3235,20 @@ function applyUiDensity(density: GG.GitGraphViewState["uiDensity"]) {
 }
 applyUiDensity(viewState.uiDensity);
 applyGraphPrimaryColour(viewState.graphColours);
+try {
+  const savedCols = JSON.parse(localStorage.getItem("commits.columnVisibility") ?? "null") as
+    | Partial<{ Diff: boolean; Committed: boolean; ID: boolean }>
+    | null;
+  if (savedCols && typeof savedCols === "object") {
+    viewState.columnVisibility = {
+      Diff: typeof savedCols.Diff === "boolean" ? savedCols.Diff : viewState.columnVisibility.Diff !== false,
+      Committed: typeof savedCols.Committed === "boolean" ? savedCols.Committed : viewState.columnVisibility.Committed,
+      ID: typeof savedCols.ID === "boolean" ? savedCols.ID : viewState.columnVisibility.ID
+    };
+  }
+} catch {
+  // Ignore storage failures.
+}
 
 let gitGraph!: GitGraphView;
 
@@ -3219,6 +3282,11 @@ export function startCommitsView() {
  */
 export function applyLiveSettings(): void {
   refreshShortcutKey = viewState.refreshShortcutKey;
+  try {
+    localStorage.removeItem("commits.columnVisibility");
+  } catch {
+    // Ignore storage failures.
+  }
   applyUiDensity(viewState.uiDensity);
   applyGraphPrimaryColour(viewState.graphColours);
   gitGraph?.updateConfig(configFromViewState());

@@ -62,7 +62,7 @@ export type GitGraphViewState = {
   reviewSurface?: { repo: string; reviewId: string; draft?: string };
   branchPanelFlattenSingleChildGroups: boolean;
   confirmAbortRepoInProgress: boolean;
-  columnVisibility: { Committed: boolean; ID: boolean };
+  columnVisibility: { Diff?: boolean; Committed: boolean; ID: boolean };
   graphColours: string[];
   graphStyle: GraphStyle;
   initialLoadCommits: number;

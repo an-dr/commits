@@ -263,7 +263,7 @@ export class SettingsEditor {
     }
     if (definition.kind === "columns") {
       const group = document.createElement("fieldset");
-      for (const name of ["Committed", "ID"]) {
+      for (const name of ["Diff", "Committed", "ID"]) {
         const label = document.createElement("label");
         const input = document.createElement("input");
         input.type = "checkbox";

@@ -483,10 +483,14 @@
         "commits.repository.commits.columnVisibility": {
           "type": "object",
           "default": {
+            "Diff": true,
             "Committed": true,
             "ID": true
           },
           "properties": {
+            "Diff": {
+              "type": "boolean"
+            },
             "Committed": {
               "type": "boolean"
             },

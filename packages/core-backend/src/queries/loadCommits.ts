@@ -66,8 +66,8 @@ async function getLog(
   dateType: DateType
 ): Promise<GitLogEntry[]> {
   const dateField = dateType === "Author Date" ? "%at" : "%ct";
-  const format = ["%H", "%P", "%an", "%ae", dateField, "%s"].join(gitLogSeparator);
-  const args = ["log", `--max-count=${maxCommits}`, `--format=${format}`, "--date-order"];
+  const format = "%x1e" + ["%H", "%P", "%an", "%ae", dateField, "%s"].join(gitLogSeparator);
+  const args = ["log", `--max-count=${maxCommits}`, `--format=${format}`, "--numstat", "--date-order"];
   if (branches.length > 0) {
     // An option-like name is dropped so a branch can never extend the arguments.
     args.push(...branches.filter((branch) => !branch.startsWith("-")));
@@ -79,20 +79,36 @@ async function getLog(
   }
   try {
     const stdout = await git.raw(args);
-    const lines = stdout.split(eolRegex);
+    const records = stdout.split("\x1e");
     const commits: GitLogEntry[] = [];
-    for (let i = 0; i < lines.length - 1; i++) {
-      const line = lines[i].split(gitLogSeparator);
-      if (line.length !== 6) {
-        break;
+    for (const record of records) {
+      if (record === "") continue;
+      const lines = record.split(eolRegex);
+      const header = lines[0]?.split(gitLogSeparator);
+      if (!header || header.length !== 6) {
+        continue;
+      }
+      let additions = 0;
+      let deletions = 0;
+      for (let j = 1; j < lines.length; j++) {
+        const statLine = lines[j];
+        if (!statLine) continue;
+        const parts = statLine.split("\t");
+        if (parts.length < 3) continue;
+        const adds = parseInt(parts[0], 10);
+        const dels = parseInt(parts[1], 10);
+        if (!Number.isNaN(adds)) additions += adds;
+        if (!Number.isNaN(dels)) deletions += dels;
       }
       commits.push({
-        hash: line[0],
-        parentHashes: line[1].split(" "),
-        author: line[2],
-        email: line[3],
-        date: parseInt(line[4]),
-        message: line[5]
+        hash: header[0],
+        parentHashes: header[1] === "" ? [] : header[1].split(" "),
+        author: header[2],
+        email: header[3],
+        date: parseInt(header[4]),
+        message: header[5],
+        additions,
+        deletions
       });
     }
     return commits;
@@ -171,7 +187,9 @@ export async function loadCommits(
       email: commits[i].email,
       date: commits[i].date,
       message: commits[i].message,
-      refs: []
+      refs: [],
+      ...(commits[i].additions !== undefined ? { additions: commits[i].additions } : {}),
+      ...(commits[i].deletions !== undefined ? { deletions: commits[i].deletions } : {})
     });
   }
   for (const ref of refData.refs) {

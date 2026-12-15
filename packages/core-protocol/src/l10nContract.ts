@@ -141,6 +141,7 @@ export interface LocalizedStrings {
   readonly filterPlaceholder: string;
   readonly noResultsFound: string;
   readonly graph: string;
+  readonly diff: string;
   readonly dev: string;
   readonly id: string;
   readonly unableToLoadCommitDetails: string;
