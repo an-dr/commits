@@ -86,6 +86,9 @@ export class ReviewView {
   private hideReviewed = false;
   /** The sidebar tab: the changed files, every file of the head commit, or the comments. */
   private tab: "changes" | "all" | "comments" = "changes";
+  private lastRenderedTab: "changes" | "all" | "comments" | null = null;
+  private lastScrolledPath: string | null = null;
+  private readonly sidebarScroll = new Map<"changes" | "all" | "comments", { top: number; left: number }[]>();
   private showResolved = true;
   private expanded = false;
   private readonly diffState: DiffViewState = newDiffViewState();
@@ -577,7 +580,21 @@ export class ReviewView {
 
   private render(): void {
     const focusedReply = (document.activeElement as HTMLElement | null)?.dataset?.reply;
-    const scroll = this.root.querySelector(".reviewDiff")?.scrollTop ?? 0;
+    const prevDiff = this.root.querySelector<HTMLElement>(".reviewDiff");
+    const diffScroll = prevDiff ? { top: prevDiff.scrollTop, left: prevDiff.scrollLeft } : null;
+    const prevSbsOld = this.root.querySelector<HTMLElement>(".reviewDiff .diffSbsPaneOld");
+    const prevSbsNew = this.root.querySelector<HTMLElement>(".reviewDiff .diffSbsPaneNew");
+    const sbsOldScroll = prevSbsOld ? { top: prevSbsOld.scrollTop, left: prevSbsOld.scrollLeft } : null;
+    const sbsNewScroll = prevSbsNew ? { top: prevSbsNew.scrollTop, left: prevSbsNew.scrollLeft } : null;
+    if (this.lastRenderedTab !== null) {
+      const scrollers = this.root.querySelectorAll<HTMLElement>(".reviewSideBody, .reviewSideBody .ncdChangesList");
+      if (scrollers.length > 0) {
+        this.sidebarScroll.set(
+          this.lastRenderedTab,
+          Array.from(scrollers, (el) => ({ top: el.scrollTop, left: el.scrollLeft }))
+        );
+      }
+    }
     this.root.innerHTML =
       this.renderHeader() +
       (this.options.banner?.(this.review) ?? "") +
@@ -585,16 +602,45 @@ export class ReviewView {
       `<div class="reviewBody sidebar-${this.sidebarMode}${this.sidebarPeek ? " peek" : ""}">${this.sidebarMode === "hidden" ? "" : this.renderSidebar()}${this.renderFile()}</div>`;
     this.root.style.setProperty("--review-sidebar-width", this.sidebarWidth + "px");
     this.options.bindBanner?.(this.root, this.review);
-    const diff = this.root.querySelector(".reviewDiff");
+    const diff = this.root.querySelector<HTMLElement>(".reviewDiff");
     if (diff !== null) {
-      diff.scrollTop = scroll;
-      syncSideBySidePanes(diff as HTMLElement);
-      this.fitAnnotations(diff as HTMLElement);
-      this.alignWrappedRows(diff as HTMLElement);
+      if (diffScroll !== null) {
+        diff.scrollTop = diffScroll.top;
+        diff.scrollLeft = diffScroll.left;
+      }
+      const sbsOld = diff.querySelector<HTMLElement>(".diffSbsPaneOld");
+      const sbsNew = diff.querySelector<HTMLElement>(".diffSbsPaneNew");
+      if (sbsOld !== null && sbsOldScroll !== null) {
+        sbsOld.scrollTop = sbsOldScroll.top;
+        sbsOld.scrollLeft = sbsOldScroll.left;
+      }
+      if (sbsNew !== null && sbsNewScroll !== null) {
+        sbsNew.scrollTop = sbsNewScroll.top;
+        sbsNew.scrollLeft = sbsNewScroll.left;
+      }
+      syncSideBySidePanes(diff);
+      this.fitAnnotations(diff);
+      this.alignWrappedRows(diff);
       this.markCurrentChange();
     }
-    // The sidebar follows the open file, as the main window's lists do.
-    this.root.querySelector(".reviewSidebar .gitFile.selected")?.scrollIntoView({ block: "nearest" });
+    const savedSidebar = this.sidebarScroll.get(this.tab);
+    if (savedSidebar !== undefined) {
+      const scrollers = this.root.querySelectorAll<HTMLElement>(".reviewSideBody, .reviewSideBody .ncdChangesList");
+      scrollers.forEach((el, i) => {
+        const pos = savedSidebar[i];
+        if (pos !== undefined) {
+          el.scrollTop = pos.top;
+          el.scrollLeft = pos.left;
+        }
+      });
+    }
+    // Only scroll the selected file into view when selection actually changed,
+    // not on folder folds, reviewed toggles, or other in-place redraws.
+    if (this.selectedPath !== this.lastScrolledPath) {
+      this.root.querySelector(".reviewSidebar .gitFile.selected")?.scrollIntoView({ block: "nearest" });
+      this.lastScrolledPath = this.selectedPath;
+    }
+    this.lastRenderedTab = this.tab;
     const compose = this.live<HTMLTextAreaElement>("[data-role=compose]");
     compose?.focus();
     if (focusedReply !== undefined) this.live<HTMLElement>(`[data-reply="${focusedReply}"]`)?.focus();
