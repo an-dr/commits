@@ -1,12 +1,15 @@
 import type { GitCommitNode } from "@an-dr/commits-core-protocol/git";
+import type { LocalizedStrings } from "@an-dr/commits-core-protocol/l10nContract";
 import { Graph } from "@an-dr/commits-core-ui-widgets/graph";
+import { setLocalizedStrings } from "@an-dr/commits-core-ui-widgets/strings";
+import type { Config } from "@an-dr/commits-core-ui-widgets/webviewTypes";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 /** Each circle carries a hint read from the page's strings. */
 beforeAll(() => {
-  (globalThis as Record<string, unknown>).l10n = {
+  setLocalizedStrings({
     ncdNodeHint: "Click for all details"
-  };
+  } as LocalizedStrings);
 });
 
 const config: Config = {

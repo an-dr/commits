@@ -43,6 +43,9 @@ import { sumChanges } from "../commitDetailsDock";
 import { renderCommitFileRow } from "../commitFileRow";
 import { buildFileTree, renderFileList, renderFileTree, type FileLayout } from "../fileTree";
 import * as client from "./reviewClient";
+import { widgetSettings } from "../widgetSettings";
+import type { GitFolder } from "../webviewTypes";
+import { l10n } from "../strings";
 
 export interface ReviewViewOptions {
   repo: string;
@@ -857,7 +860,7 @@ export class ReviewView {
         return (
           '<div class="reviewComment">' +
           `<span class="reviewAuthor">${escapeHtml(comment.author)}</span>` +
-          `<span class="reviewTime">${escapeHtml(new Date(comment.editedAt ?? comment.createdAt).toLocaleString(viewState.locale))}${comment.editedAt ? " · " + escapeHtml(l10n.reviewEdited) : ""}</span>` +
+          `<span class="reviewTime">${escapeHtml(new Date(comment.editedAt ?? comment.createdAt).toLocaleString(widgetSettings().locale))}${comment.editedAt ? " · " + escapeHtml(l10n.reviewEdited) : ""}</span>` +
           (own
             ? `<span class="reviewCommentActions"><button data-action="editComment" data-thread="${thread.id}" data-comment="${comment.id}">${escapeHtml(l10n.reviewEdit)}</button>` +
               `<button data-action="deleteComment" data-thread="${thread.id}" data-comment="${comment.id}">${escapeHtml(l10n.reviewDelete)}</button></span>`

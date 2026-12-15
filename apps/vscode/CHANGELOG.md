@@ -5,6 +5,7 @@
 ### Changed
 
 - The column chooser on the commit table header saves to the `commits.repository.commits.columnVisibility` setting instead of the webview's local storage
+- The commit table and the branch panel offer the same branch menu: a remote branch's checkout is marked as opening a dialog in both, and review entries sit before delete and merge
 
 ### Removed
 

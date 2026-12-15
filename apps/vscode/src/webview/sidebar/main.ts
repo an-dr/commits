@@ -9,9 +9,12 @@ import { Dropdown } from "@an-dr/commits-core-ui-widgets/dropdown";
 import type { FileLayout } from "@an-dr/commits-core-ui-widgets/fileTree";
 import { RepoInProgressBanner } from "@an-dr/commits-core-ui-widgets/repoInProgressBanner";
 import { repoDropdownOptions } from "@an-dr/commits-core-ui-widgets/repoOptions";
+import { l10n, setLocalizedStrings } from "@an-dr/commits-core-ui-widgets/strings";
 import { abbrevCommit } from "@an-dr/commits-core-ui-widgets/utils/git";
 import { sendMessage, setWebviewHost } from "@an-dr/commits-core-ui-widgets/utils/host";
 import { escapeHtml } from "@an-dr/commits-core-ui-widgets/utils/html";
+import type { WebViewState } from "@an-dr/commits-core-ui-widgets/webviewTypes";
+import { configureWidgets } from "@an-dr/commits-core-ui-widgets/widgetSettings";
 
 /**
  * The Commits sidebar: a source-control page for one repository.
@@ -37,6 +40,7 @@ interface HeadStatusMessage {
   sync: { ahead: number; behind: number } | null;
 }
 
+setLocalizedStrings(globalThis.l10n);
 const api = acquireVsCodeApi();
 const saved = api.getState() as unknown as Partial<SidebarState> | null;
 const state: SidebarState = {
@@ -53,6 +57,7 @@ setWebviewHost({
   getStyleValue: (name) => document.documentElement.style.getPropertyValue(name)
 });
 
+configureWidgets(viewState);
 let repos: GitRepoSet = viewState.repos;
 let currentRepo: string | null = null;
 let branchHead: string | null = null;

@@ -7,6 +7,8 @@ import {
   renderChangesPanel,
 } from "@an-dr/commits-core-ui-widgets/changesPanelRender";
 import { renderWorkingTreeDock } from "@an-dr/commits-core-ui-widgets/commitDetailsDock";
+import { configureWidgets } from "@an-dr/commits-core-ui-widgets/widgetSettings";
+import { setLocalizedStrings } from "@an-dr/commits-core-ui-widgets/strings";
 
 /** The commit form for a draft, with the rest of the working tree held fixed. */
 const renderChangesFooter = (draft: { title: string; body: string }, amend: boolean) =>
@@ -23,8 +25,8 @@ const renderChangesFooter = (draft: { title: string; body: string }, amend: bool
 
 /** The panel reads strings and file icons from the page globals. */
 beforeAll(() => {
-  globalThis.l10n = createLocalizedStrings((text) => text);
-  globalThis.viewState = { fileIcons: {} } as typeof globalThis.viewState;
+  setLocalizedStrings(createLocalizedStrings((text) => text));
+  configureWidgets({ locale: "en", timeFormat: "24h", fileIcons: {}, branchPanelGroupsFirst: true, branchPanelFlattenSingleChildGroups: true });
 });
 
 describe("renderChangesPanel", () => {

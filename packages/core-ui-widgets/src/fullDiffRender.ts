@@ -1,5 +1,6 @@
 import { highlightLine, type SyntaxLanguage } from "./syntaxHighlight";
 import { escapeHtml } from "./utils/html";
+import { l10n } from "./strings";
 
 export interface FullDiffData {
   diff: string | null;

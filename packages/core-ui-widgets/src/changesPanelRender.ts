@@ -3,6 +3,9 @@ import { buildFileTree, type FileLayout, renderFileList, renderFileTree, renderL
 import { resolveFileIcon } from "./utils/fileIcons";
 import { escapeHtml } from "./utils/html";
 import { svgIcons, toolbarIcons } from "./utils/icons";
+import { widgetSettings } from "./widgetSettings";
+import type { GitFolder } from "./webviewTypes";
+import { l10n } from "./strings";
 
 /**
  * One changed file, rendered as a leaf of the same tree a commit's file list
@@ -18,7 +21,7 @@ function renderRow(change: GitWorkingTreeChange, name: string, folder?: string):
     ` data-path="${escapeHtml(change.path)}"` +
     ` data-staged="${change.staged}" data-status="${change.status}"` +
     ` title="${escapeHtml(change.path)}${renamedFrom}">` +
-    `<span class="changesFileIcon">${resolveFileIcon(viewState.fileIcons, name) ?? svgIcons.file}</span>` +
+    `<span class="changesFileIcon">${resolveFileIcon(widgetSettings().fileIcons, name) ?? svgIcons.file}</span>` +
     `<span class="changesFileName ${change.status}">${escapeHtml(name)}${renderLeafFolder(folder)}</span>` +
     `<span class="changesFileStaged" title="${escapeHtml(
       change.staged ? l10n.changesStagedSection : l10n.changesUnstagedSection

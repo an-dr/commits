@@ -1,6 +1,7 @@
 import { showContextMenu } from "@an-dr/commits-core-ui-widgets/contextMenu";
 import { escapeHtml } from "@an-dr/commits-core-ui-widgets/utils/html";
 import { toolbarIcons } from "@an-dr/commits-core-ui-widgets/utils/icons";
+import type { ContextMenuElement } from "@an-dr/commits-core-ui-widgets/webviewTypes";
 
 /** Marks a button the toolbar has folded away into the more menu. */
 const OVERFLOW_HIDDEN = "overflowHidden";
@@ -150,13 +151,11 @@ export class Toolbar {
   }
 
   /**
-   * `applyLayout()` used to re-run only on a real OS window resize, but the
-   * files panel and the branch panel both change how much width `#controls`
-   * actually has via CSS variables, with no window resize involved -- the
-   * toolbar's fitted button set went stale, and buttons crowded or shifted
-   * instead of folding into the more menu. A `ResizeObserver` on `#controls`
-   * itself catches every case uniformly (window resize included) rather than
-   * only the ones some other code remembers to call `refresh()` for.
+   * The files panel and the branch panel change how much width `#controls`
+   * has through CSS variables, with no window resize involved, so a window
+   * resize listener alone would leave the fitted button set stale. A
+   * `ResizeObserver` on `#controls` itself catches every case, window resize
+   * included, without relying on callers to call `refresh()`.
    *
    * Safe from the feedback loop a naive version of this can fall into
    * (compare `--top-bar-height`'s own fix): `applyLayout()` only toggles

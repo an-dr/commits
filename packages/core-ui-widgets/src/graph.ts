@@ -1,4 +1,5 @@
 import type { GitCommitNode } from "@an-dr/commits-core-protocol/git";
+import type { Config, Line, PlacedLine, Point } from "./webviewTypes";
 
 interface UnavailablePoint {
   connectsTo: VertexOrNull;

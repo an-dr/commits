@@ -7,6 +7,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 ### Changed
 
 - The column chooser on the commit table header saves to the `repository.commits.columnVisibility` setting, so the choice reaches the settings editor and other windows instead of staying in one page's local storage.
+- The commit table and the branch panel offer the same branch menu, built in one place: a remote branch's checkout is marked as opening a dialog in both, and review entries sit before delete and merge.
 
 ### Removed
 

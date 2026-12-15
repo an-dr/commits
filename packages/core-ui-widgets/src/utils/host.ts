@@ -1,4 +1,5 @@
 import type { RequestMessage } from "@an-dr/commits-core-protocol/types";
+import type { WebViewState } from "../webviewTypes";
 
 /**
  * The webview's view of its host: a message channel, a place to persist view
@@ -29,10 +30,14 @@ function host(): WebviewHost {
   return current;
 }
 
-export const vscode = {
-  getState: () => host().getState(),
-  setState: (state: WebViewState) => host().setState(state)
-};
+/** The view state the host kept from before the last reload, if any. */
+export function loadWebviewState(): WebViewState | null {
+  return host().getState();
+}
+
+export function saveWebviewState(state: WebViewState) {
+  host().setState(state);
+}
 
 type SentMessageListener = (message: RequestMessage) => void;
 
@@ -52,6 +57,7 @@ export function sendMessage(msg: RequestMessage) {
   host().postMessage(msg);
 }
 
-export function getVSCodeStyle(name: string) {
+/** A theme value the host provides as a CSS custom property. */
+export function getHostStyle(name: string) {
   return host().getStyleValue(name);
 }

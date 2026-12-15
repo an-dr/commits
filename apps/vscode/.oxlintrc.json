@@ -94,9 +94,9 @@
         "browser": true
       },
       // Injected into the page by the host before the bundle runs, and declared
-      // ambiently in the webview's .d.ts files.
+      // in the graph view's and the VS Code webview's global.d.ts. The localized
+      // strings are injected too, but only the entries read them, through globalThis.
       "globals": {
-        "l10n": "readonly",
         "viewState": "readonly",
         "acquireVsCodeApi": "readonly"
       }

@@ -1,7 +1,9 @@
 import * as path from "node:path";
 
 import type * as GG from "@an-dr/commits-core-protocol/types";
+import { setLocalizedStrings } from "@an-dr/commits-core-ui-widgets/strings";
 import { setWebviewHost } from "@an-dr/commits-core-ui-widgets/utils/host";
+import type { WebViewState } from "@an-dr/commits-core-ui-widgets/webviewTypes";
 import { createLocalizedStrings } from "@an-dr/commits-webview-shell";
 import * as vscode from "vscode";
 
@@ -109,14 +111,12 @@ export function setupHtml(viewState: GG.GitGraphViewState) {
 
   (global as unknown as { viewState: GG.GitGraphViewState }).viewState = viewState;
   global["l10n"] = createLocalizedStrings(vscode.l10n.t);
+  setLocalizedStrings(global["l10n"]);
 }
 
-/**
- * Installs only the injected `l10n` global, for pure renderers that read it
- * without touching the DOM.
- */
+/** Installs only the widgets' strings, for pure renderers that never touch the DOM. */
 export function setupL10n() {
-  global["l10n"] = createLocalizedStrings(vscode.l10n.t);
+  setLocalizedStrings(createLocalizedStrings(vscode.l10n.t));
 }
 
 export function receive(msg: GG.ResponseMessage) {

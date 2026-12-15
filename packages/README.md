@@ -22,6 +22,8 @@ The shared code is split into layers, each depending only on those above it
 
 A package's public interface is the list of modules in its `package.json` `exports`; other packages and the apps import only those. `npm run check` runs [`scripts/check-boundaries.mjs`](../scripts/check-boundaries.mjs), which holds the allowed layers and fails on an import that skips them, names an unexported module, or reaches into another package by a relative path.
 
+The widgets read nothing from the page's globals. A page entry installs what they need before it builds the view: the host transport with `setWebviewHost` (`utils/host`), the localized strings with `setLocalizedStrings` (`strings`), and the widget settings with `configureWidgets` (`widgetSettings`). Only the graph view reads the host's `viewState` global, and the boundary check holds it to that.
+
 The whole repository is MIT-licensed, so this directory is not a license
 boundary; it is a host-independence boundary, and that is the only rule that
 decides what belongs in it. The packages carry their own `LICENSE` and

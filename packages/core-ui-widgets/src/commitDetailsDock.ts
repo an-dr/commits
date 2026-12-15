@@ -11,6 +11,7 @@ import {
 import { escapeHtml } from "./utils/html";
 import { renderMarkdown } from "./utils/markdown";
 import { renderTagPill } from "./utils/refPills";
+import { l10n } from "./strings";
 
 /*
  * The details area at the bottom of the files panel, which follows the

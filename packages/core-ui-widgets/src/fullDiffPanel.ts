@@ -13,6 +13,7 @@ import { handleDiffViewClick, modelFromFullDiff, renderDiffView } from "./diffVi
 import { escapeHtml } from "./utils/html";
 import { toolbarIcons } from "./utils/icons";
 import { clamp } from "./utils/math";
+import { l10n } from "./strings";
 
 /** Shortest and tallest the panel may be dragged, in pixels. */
 const MIN_HEIGHT = 120;

@@ -1,5 +1,6 @@
 import type { SubmoduleState, SubmoduleView } from "@an-dr/commits-core-protocol/models";
 import { escapeHtml } from "./utils/html";
+import { l10n } from "./strings";
 
 /** How many paths the banner names before it counts the rest. */
 const LISTED_PATHS = 4;

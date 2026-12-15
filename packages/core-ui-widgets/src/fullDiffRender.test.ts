@@ -1,12 +1,14 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { modelFromFullDiff, newDiffViewState, renderDiffView } from "./diffView";
 import type { FullDiffData, FullDiffViewMode } from "./fullDiffRender";
+import { setLocalizedStrings } from "./strings";
+import type { LocalizedStrings } from "@an-dr/commits-core-protocol/l10nContract";
 
 /** Answers every string lookup with its own key, so a test can assert on it. */
 const l10nStub = new Proxy({}, { get: (_target, key) => String(key) });
 
 beforeAll(() => {
-  (globalThis as Record<string, unknown>).l10n = l10nStub;
+  setLocalizedStrings(l10nStub as LocalizedStrings);
 });
 
 const oldContent = "/* note\n   more */\nlet a = 1;\n";

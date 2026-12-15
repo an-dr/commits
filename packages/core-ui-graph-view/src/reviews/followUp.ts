@@ -20,6 +20,7 @@ import * as client from "@an-dr/commits-core-ui-widgets/review/reviewClient";
 import { escapeHtml } from "@an-dr/commits-core-ui-widgets/utils/html";
 
 import { authorOf, openReview, type OpenReviewOptions } from "./reviewHost";
+import { l10n } from "@an-dr/commits-core-ui-widgets/strings";
 
 /** What the follow-up flow reads from the page that hosts it. */
 export interface FollowUpSource {

@@ -8,12 +8,14 @@ import {
   renderDiffView,
   rowsFromLineDiff
 } from "./diffView";
+import { setLocalizedStrings } from "./strings";
+import type { LocalizedStrings } from "@an-dr/commits-core-protocol/l10nContract";
 
 /** Answers every string lookup with its own key, so a test can assert on it. */
 const l10nStub = new Proxy({}, { get: (_target, key) => String(key) });
 
 beforeAll(() => {
-  (globalThis as Record<string, unknown>).l10n = l10nStub;
+  setLocalizedStrings(l10nStub as LocalizedStrings);
 });
 
 const oldLines = Array.from({ length: 20 }, (_, i) => "line " + (i + 1));

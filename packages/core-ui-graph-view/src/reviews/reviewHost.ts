@@ -8,6 +8,7 @@ import type { Review } from "@an-dr/commits-core-protocol/review";
 import * as client from "@an-dr/commits-core-ui-widgets/review/reviewClient";
 import { ReviewView, type ReviewViewOptions } from "@an-dr/commits-core-ui-widgets/review/reviewView";
 import { sendMessage } from "@an-dr/commits-core-ui-widgets/utils/host";
+import { l10n } from "@an-dr/commits-core-ui-widgets/strings";
 
 let inPage: { view: ReviewView; root: HTMLElement; onClosed: () => void; closeTimer: number | null } | null = null;
 let authorCache: { repo: string; name: Promise<string> } | null = null;

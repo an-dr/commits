@@ -1,6 +1,7 @@
 import type { RequestMessage, ResponseMessage } from "@an-dr/commits-core-protocol/types";
 import type { LocalizedStrings } from "@an-dr/commits-core-protocol/l10nContract";
 import { observeMessagesSent } from "./utils/host";
+import { l10n } from "./strings";
 
 /**
  * The toolbar's ready/busy light, sitting beside the repo selector.

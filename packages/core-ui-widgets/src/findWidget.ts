@@ -1,4 +1,5 @@
 import { toolbarIcons } from "./utils/icons";
+import { l10n } from "./strings";
 
 const MATCH_CLASS = "findMatch";
 const CURRENT_CLASS = "findCurrentMatch";
