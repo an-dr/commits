@@ -10,6 +10,7 @@
     "./commitSelection": "./src/commitSelection.ts",
     "./main": "./src/main.ts",
     "./observers/urlEvents": "./src/observers/urlEvents.ts",
+    "./reviews/reviewHost": "./src/reviews/reviewHost.ts",
     "./toolbar": "./src/toolbar.ts"
   }
 }

@@ -2,7 +2,6 @@
  * The graph page's entry: starts the view or a review surface, applies live
  * settings, and routes the host's messages to the view.
  */
-import { startReviewSurface } from "./reviews/reviewHost";
 import type { GitCommandStatus } from "@an-dr/commits-core-protocol/git";
 import { initActivityIndicator, noteActivityResponse } from "@an-dr/commits-core-ui-widgets/activityIndicator";
 import { configureWidgets } from "@an-dr/commits-core-ui-widgets/widgetSettings";
@@ -10,7 +9,6 @@ import { hideContextMenuIfOpen, isContextMenuOpen, showContextMenu } from "@an-d
 import { isDialogOpen, showErrorDialog } from "@an-dr/commits-core-ui-widgets/dialog";
 import { observeExternalUrls } from "./observers/urlEvents";
 import { loadWebviewState, sendMessage } from "@an-dr/commits-core-ui-widgets/utils/host";
-import { followUpForSurface } from "./reviews/followUp";
 import { generateGitFileTree } from "./commitFiles";
 import { GitGraphView, hideDialogAndContextMenu } from "./graphView";
 import type { Config } from "@an-dr/commits-core-ui-widgets/webviewTypes";
@@ -87,14 +85,6 @@ let gitGraph!: GitGraphView;
 
 /** Builds the view. The host installs its transport before calling this. */
 export function startCommitsView() {
-  // A VS Code review tab shows one review and no graph (ADR-019).
-  if (viewState.reviewSurface !== undefined) {
-    const surface = viewState.reviewSurface;
-    void followUpForSurface(surface.repo)
-      .catch(() => undefined)
-      .then((decorate) => startReviewSurface(surface, decorate));
-    return;
-  }
   // Before the view is built, so the loads its constructor starts are the
   // first thing the activity light reports rather than the first it misses.
   initActivityIndicator(() => gitGraph?.refresh(true));

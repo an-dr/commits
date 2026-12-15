@@ -62,7 +62,7 @@ Code reviews are built into Commits. A review covers the changes between two fix
 - **Actor**: Reviewer.
 - **Goal**: pick up a review where it was left.
 - **Flow**: click a review chip, or Reviews → pick from the list of open and closed reviews.
-- **Success**: the review opens exactly as it was left: comments, reviewed files, verdict.
+- **Success**: the review opens in place of the graph exactly as it was left: comments, reviewed files, verdict. Back returns to the graph. Looking at another window or editor tab in between loses nothing, not even a half-typed comment.
 
 ### UC-REV-10: Follow up after the branch received new commits
 

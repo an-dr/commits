@@ -4,10 +4,12 @@
 
 ### Changed
 
+- A review opens in the Commits tab in place of the graph, with a **Back** button, instead of in an editor tab of its own. It stays open, with any half-typed comment, while you look at other editors
 - The guide for coding agents in the review folder tells them to resolve each comment themselves as soon as they fixed it, and to check that before reporting the work as done
 
 ### Fixed
 
+- A review no longer reads from the wrong repository after another one is selected
 - A renamed file is one row in the uncommitted changes, also when it is edited, instead of a deleted and an untracked file or a renamed and a modified one. Staging, unstaging, discarding, and the diff act on the whole rename
 
 ## [4.4.0] - 2026-12-15

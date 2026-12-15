@@ -50,7 +50,6 @@
   "Unsupported repository operation action.": "Unsupported repository operation action.",
   "The repository operation has changed. Refresh and try again.": "The repository operation has changed. Refresh and try again.",
   "Commits could not finish loading. Please retry.": "Commits could not finish loading. Please retry.",
-  "Review": "Review",
   "Git is requesting credentials": "Git is requesting credentials",
   "Everything is pushed": "Everything is pushed",
   "Push {0} commit(s)": "Push {0} commit(s)",

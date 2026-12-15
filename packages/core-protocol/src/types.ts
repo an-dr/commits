@@ -51,13 +51,6 @@ export type GitGraphViewState = {
   branchPanelGroupsFirst: boolean;
   commitPanelAutoTabHeight?: number;
   experimentalNewGraphVisual?: boolean;
-  /**
-   * Where reviews open: "tab" when the host opens each in its own surface
-   * (VS Code), absent when the page shows them over the graph (desktop).
-   */
-  reviewHost?: "tab";
-  /** Set in a surface that shows one review instead of the graph. */
-  reviewSurface?: { repo: string; reviewId: string; draft?: string };
   branchPanelFlattenSingleChildGroups: boolean;
   confirmAbortRepoInProgress: boolean;
   columnVisibility: ColumnVisibility;
@@ -336,18 +329,17 @@ export type ResponseRunTool = {
 };
 
 /**
- * Asks a host that shows reviews in their own surface, the VS Code extension,
- * to open one there. A host that shows reviews in the page ignores it.
+ * Sent when a review opens over the graph and when the graph is back. A host
+ * that rebuilds a hidden page, the VS Code extension, then keeps it.
  */
-/** `draft` carries a review not stored yet, as JSON, for the tab to show. */
-export type RequestOpenReviewTab = { command: "openReviewTab"; repo: string; reviewId: string; draft?: string };
+export type RequestReviewOpen = { command: "reviewOpen"; open: boolean };
 
 /** Sent to every surface after a review file was written or deleted, so marks refresh. */
 export type ResponseReviewsChanged = { command: "reviewsChanged" };
 
 export type RequestMessage =
   | RequestRepoInProgress
-  | RequestOpenReviewTab
+  | RequestReviewOpen
   | RequestSubmoduleStatus
   | RequestSubmoduleUpdate
   | RequestInProgressAction

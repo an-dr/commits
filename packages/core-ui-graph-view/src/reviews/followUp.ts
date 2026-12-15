@@ -19,7 +19,7 @@ import { hideDialog, showDialog, showErrorDialog } from "@an-dr/commits-core-ui-
 import * as client from "@an-dr/commits-core-ui-widgets/review/reviewClient";
 import { escapeHtml } from "@an-dr/commits-core-ui-widgets/utils/html";
 
-import { authorOf, openReview, type OpenReviewOptions } from "./reviewHost";
+import { authorOf, type OpenReviewOptions } from "./reviewHost";
 import { l10n } from "@an-dr/commits-core-ui-widgets/strings";
 
 /** What the follow-up flow reads from the page that hosts it. */
@@ -230,23 +230,4 @@ export class FollowUpFlow {
     }
     return html;
   }
-}
-
-/**
- * The follow-up banner for the VS Code review tab, which has no graph: branch
- * heads and the other reviews are read once when the tab opens, and a new or
- * previous review opens in a tab of its own.
- */
-export async function followUpForSurface(repo: string): Promise<OpenReviewOptions["decorate"]> {
-  const [heads, parsed] = await Promise.all([client.branchHeads(repo), client.listReviews(repo)]);
-  const reviews = parsed.flatMap((result) => (result.ok ? [result.review] : []));
-  const openTab = (review: Review) =>
-    void openReview(repo, review, false, { onChanged: () => undefined });
-  const flow = new FollowUpFlow({
-    repo: () => repo,
-    headOf: (branch) => heads[branch] ?? null,
-    reviews: () => reviews,
-    open: openTab
-  });
-  return flow.decorate(openTab);
 }

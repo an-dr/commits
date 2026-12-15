@@ -8,7 +8,7 @@ Reviews ship in both products. The desktop app runs Git in its Rust host and nev
 
 - Review behaviour — the review model, placing comments on lines, sorting comments for a follow-up review, working out which commits a review covers, and export — is TypeScript in shared packages and runs in the page.
 - Hosts provide only storage and Git reads: list, read, write, and delete review files, and answer small Git queries. Diffs and file contents reuse the existing `commitComparison` and `fullDiffContent` queries.
-- The desktop app shows the Review view in its one window, switching between the graph and the review. The VS Code extension opens the Review view in its own editor tab.
+- Both apps show the Review view in place of the graph, with a button back to it: the desktop app in its one window, the VS Code extension in its one Commits tab.
 - Everything is behind the `experimental.reviews` setting; with it off, no review code runs and no review file is touched.
 
 ## Rationale
@@ -21,3 +21,4 @@ Reviews ship in both products. The desktop app runs Git in its Rust host and nev
 
 - **Review logic in each backend:** written in Rust and in TypeScript, kept equal by hand.
 - **A second desktop window:** needs a multi-window capability in bones first, which belongs upstream and is a separate project.
+- **A VS Code editor tab for each review:** allows several reviews side by side, but Commits then behaves differently in each product, and the review has no way back to the graph.

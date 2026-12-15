@@ -54,7 +54,7 @@ All review behaviour runs in the page ([ADR-019](adr/ADR-019-run-review-logic-in
 | File diff                  | One file's diff with expandable folds and the review's line picker and comment threads           | `packages/core-ui-widgets` (`diffView.ts`)                |
 | Review store and Git reads | Review files under `.tmp-code-review/reviews/`; tree at a commit, commits in a range, merge base | `apps/commits/host` and `packages/core-backend`           |
 
-Reviews only read the repository. Each change is saved at once by replacing the review's file atomically, and a review file with an unknown format version is shown read-only. The desktop app switches its one window between the graph and the Review view; the VS Code extension opens the Review view in its own editor tab. While the setting is on, the main window's file diff uses the same shared diff, without the review layer.
+Reviews only read the repository. Each change is saved at once by replacing the review's file atomically, and a review file with an unknown format version is shown read-only. Both apps show the Review view in place of the graph, with Back returning to it: the desktop app in its one window, the VS Code extension in its one Commits tab. The extension rebuilds that tab's page each time the tab is shown, except while a review is open. While the setting is on, the main window's file diff uses the same shared diff, without the review layer.
 
 ## Repository layout
 

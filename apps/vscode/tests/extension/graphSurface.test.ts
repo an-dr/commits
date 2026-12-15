@@ -1,0 +1,82 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { attachGraphSurface, type GraphServices } from "@/extension/graphSurface";
+
+import { createWebviewStub } from "@tests/extension/__mocks__/vscode";
+
+vi.mock("@/extension/webviewHtml", () => ({
+  buildWebviewHtml: () => ({ html: `page ${++pages}`, isGraphLoaded: true })
+}));
+
+let pages = 0;
+/** A folder that exists, as Git insists on. */
+const repo = process.cwd();
+
+/** A Commits tab that can be hidden and shown, with the services it reads. */
+function createTab() {
+  const webview = createWebviewStub();
+  let visible = true;
+  let onVisibility: (() => void) | undefined;
+  const disposable = { dispose: () => {} };
+  const services = {
+    config: { gitPath: () => "git" },
+    extensionPath: "/ext",
+    extensionState: { getLastActiveRepo: () => repo },
+    avatarManager: { registerBridge: () => disposable },
+    repoManager: {
+      getRepos: () => ({ [repo]: {} }),
+      onDidChangeRepos: () => disposable
+    },
+    gitStatusMonitor: {
+      getStatus: () => ({ repo }),
+      onDidChangeStatus: () => disposable
+    }
+  } as unknown as GraphServices;
+  attachGraphSurface(
+    {
+      webview: webview as never,
+      get visible() {
+        return visible;
+      },
+      onDidChangeVisibility: (listener) => {
+        onVisibility = listener;
+        return disposable;
+      },
+      onDidDispose: () => disposable
+    },
+    services
+  );
+  return {
+    webview,
+    show(next: boolean) {
+      visible = next;
+      onVisibility?.();
+    },
+    commands: () => webview.postedMessages.map((msg) => (msg as { command: string }).command)
+  };
+}
+
+describe("the Commits tab when it is hidden and shown again", () => {
+  it("rebuilds its page while it shows the graph", () => {
+    const tab = createTab();
+    const first = tab.webview.html;
+    tab.show(false);
+    tab.show(true);
+    expect(tab.webview.html).not.toBe(first);
+  });
+
+  it("keeps its page while a review is open, and catches up", async () => {
+    const tab = createTab();
+    const first = tab.webview.html;
+    await tab.webview.receiveMessage({ command: "reviewOpen", open: true });
+    tab.show(false);
+    tab.show(true);
+    expect(tab.webview.html).toBe(first);
+    expect(tab.commands()).toEqual(["loadRepos", "refresh"]);
+
+    await tab.webview.receiveMessage({ command: "reviewOpen", open: false });
+    tab.show(false);
+    tab.show(true);
+    expect(tab.webview.html).not.toBe(first);
+  });
+});
