@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-15
+
 ### Added
 
 - Right-aligned per-commit **Diff** indicator in the commit table (defaulting to a 4-bar `S` / `M` / `L` / `XL` size icon, configurable to exact `+N -M` numbers via `commits.repository.commits.diffDisplay`), plus a right-click context menu on the graph table header to toggle optional columns (**Diff**, **Dev**, **ID**)
@@ -205,7 +207,8 @@ progress in `docs/roadmap/compatibility/transition-plan.md`.
 
 Initial release
 
-[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v4.2.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v4.3.0...HEAD
+[4.3.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.3.0
 [4.2.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.2.0
 [4.1.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.1.0
 [4.0.1]: https://github.com/an-dr/commits/releases/tag/vscode-v4.0.1
