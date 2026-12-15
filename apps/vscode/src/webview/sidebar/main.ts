@@ -1,7 +1,7 @@
 import type { GitCommitNode } from "@an-dr/commits-core-protocol/git";
 import type { GitWorkingTreeChange } from "@an-dr/commits-core-protocol/models";
 import type { GitRepoSet, ResponseMessage } from "@an-dr/commits-core-protocol/types";
-import { ChangesCard } from "@an-dr/commits-core-ui-widgets/changesCard";
+import { ChangesCard, changeIndexMessage } from "@an-dr/commits-core-ui-widgets/changesCard";
 import type { CommitDraft } from "@an-dr/commits-core-ui-widgets/changesPanelRender";
 import { closeOverlay, CommitComposer } from "@an-dr/commits-core-ui-widgets/commitComposer";
 import { showConfirmationDialog, showErrorDialog } from "@an-dr/commits-core-ui-widgets/dialog";
@@ -229,15 +229,7 @@ function getChangesCard(): ChangesCard {
         if (currentRepo === null) {
           return;
         }
-        const repo = currentRepo;
-        const files = [change.path];
-        if (action === "stage") {
-          sendMessage({ command: "stageFiles", repo, files });
-        } else if (action === "unstage") {
-          sendMessage({ command: "unstageFiles", repo, files });
-        } else {
-          sendMessage({ command: "discardFiles", repo, files, untracked: change.status === "U" });
-        }
+        sendMessage(changeIndexMessage(currentRepo, action, change));
       },
       // An editor host opens the file itself, where it can be edited.
       open: (change) => {

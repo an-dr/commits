@@ -14,6 +14,11 @@ export interface GitWorkingTreeChange {
   /** `C`: unmerged, still holding a conflict. */
   readonly status: "A" | "M" | "D" | "R" | "U" | "C";
   readonly staged: boolean;
+  /**
+   * Set on a staged rename whose file was edited again: one row stands for both
+   * sides of the index, and its counts add them up.
+   */
+  readonly editedSinceStaged?: true;
   readonly additions: number | null;
   readonly deletions: number | null;
   readonly submodule: null;

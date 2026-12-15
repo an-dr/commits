@@ -57,6 +57,16 @@ describe("renderChangesPanel", () => {
     expect(html).toContain('data-status="D"');
   });
 
+  it("offers both sides' actions on a staged rename edited since", () => {
+    const html = renderChangesPanel(
+      [change("b.ts", { oldPath: "a.ts", status: "R", staged: true, editedSinceStaged: true })],
+      null
+    );
+
+    expect([...html.matchAll(/data-action="(\w+)"/g)].map((m) => m[1])).toEqual(["unstage", "stage", "discard"]);
+    expect(html).toContain('title="changesEditedSinceStaged"');
+  });
+
   it("marks a conflicted file apart from a modified one", () => {
     const html = renderChangesPanel([change("merge.ts", { status: "C" })], null);
 

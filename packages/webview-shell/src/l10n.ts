@@ -56,6 +56,8 @@ export function createLocalizedStrings(t: Translate): LocalizedStrings {
     changesDiscardFile: t("Discard changes"),
     changesDiscardConfirm: t("Discard the changes to {0}? This cannot be undone."),
     changesDiscardUntrackedConfirm: t("Delete the untracked file {0}? This cannot be undone."),
+    changesDiscardRenameConfirm: t("Undo the rename to {0} and discard its changes? This cannot be undone."),
+    changesEditedSinceStaged: t("Staged, then edited again"),
     changesTitlePlaceholder: t("Commit title"),
     changesBodyPlaceholder: t("Description (optional)"),
     changesAmend: t("Amend last commit"),

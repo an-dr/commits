@@ -71,7 +71,18 @@ pub fn run_action(runner: &GitRunner, repo: &str, command: &str, message: &Value
                     vec!["checkout".into(), "--quiet".into(), "--".into()]
                 };
                 args.extend(files);
-                run(args, DEFAULT_TIMEOUT_MS)
+                // The old path of a rename comes back before the new one goes,
+                // so a failure loses nothing.
+                let renamed_from = str_field("renamedFrom");
+                let restored = if renamed_from.is_empty() {
+                    None
+                } else {
+                    run(
+                        vec!["checkout".into(), "--quiet".into(), "--".into(), renamed_from.into()],
+                        DEFAULT_TIMEOUT_MS,
+                    )
+                };
+                restored.or_else(|| run(args, DEFAULT_TIMEOUT_MS))
             }
         }
         "cleanWorkingTree" => {

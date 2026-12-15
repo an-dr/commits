@@ -1475,6 +1475,10 @@ svg.fileIcon {
   background: var(--commits-added);
   border-color: var(--commits-added);
 }
+/* Staged, then edited again: both sides in one row, so half filled. */
+.changesFile.edited .changesFileStaged {
+  background: linear-gradient(90deg, var(--commits-added) 50%, transparent 50%);
+}
 .changesFileCounts {
   margin-left: auto;
   flex: 0 0 auto;

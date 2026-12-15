@@ -48,7 +48,11 @@ export function gitEnvironment(extra: Readonly<Record<string, string>> = {}): Re
  * the host process, never from a repository, so they are let through as Git
  * would have seen them without an explicit environment.
  */
-export function createGit(baseDir: string, gitPath: string): SimpleGit {
+export function createGit(
+  baseDir: string,
+  gitPath: string,
+  extra: Readonly<Record<string, string>> = {}
+): SimpleGit {
   return simpleGit({
     baseDir,
     binary: gitPath,
@@ -60,7 +64,7 @@ export function createGit(baseDir: string, gitPath: string): SimpleGit {
       allowUnsafeFsMonitor: true,
       allowUnsafeTemplateDir: true
     }
-  }).env(gitEnvironment());
+  }).env(gitEnvironment(extra));
 }
 
 export function gitClientFactory(repoPath: string, gitPath: string) {
@@ -68,6 +72,9 @@ export function gitClientFactory(repoPath: string, gitPath: string) {
 
   return {
     getInstance: (): SimpleGit => git,
+    /** A separate instance on the same repository, with extra environment variables. */
+    withEnv: (extra: Readonly<Record<string, string>>): SimpleGit =>
+      createGit(repoPath, gitPath, extra),
     setRepo(newRepoPath: string) {
       repoPath = newRepoPath;
       git = createGit(repoPath, gitPath);

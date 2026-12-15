@@ -102,7 +102,7 @@ export class CommitComposer {
         branch,
         head,
         staged: changes.filter((change) => change.staged).length,
-        unstaged: changes.filter((change) => !change.staged).length,
+        unstaged: changes.filter((change) => !change.staged || change.editedSinceStaged).length,
         author: this.author(),
         preview: this.preview
       })

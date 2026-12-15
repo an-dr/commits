@@ -6,6 +6,10 @@
 
 - The guide for coding agents in the review folder tells them to resolve each comment themselves as soon as they fixed it, and to check that before reporting the work as done
 
+### Fixed
+
+- A renamed file is one row in the uncommitted changes, also when it is edited, instead of a deleted and an untracked file or a renamed and a modified one. Staging, unstaging, discarding, and the diff act on the whole rename
+
 ## [4.4.0] - 2026-12-15
 
 ### Added

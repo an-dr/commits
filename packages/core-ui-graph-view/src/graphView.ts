@@ -16,7 +16,7 @@ import {
   TAG_PREFIX,
   type BranchPanelRemoteInfo
 } from "@an-dr/commits-core-ui-widgets/branchPanel";
-import { ChangesCard } from "@an-dr/commits-core-ui-widgets/changesCard";
+import { ChangesCard, changeIndexMessage } from "@an-dr/commits-core-ui-widgets/changesCard";
 import { closeOverlay, CommitComposer, showOverlay } from "@an-dr/commits-core-ui-widgets/commitComposer";
 import { CommitSelection, readSelectionGesture } from "./commitSelection";
 import { isColumnVisible, registerColumnChooser } from "./columnChooser";
@@ -1797,15 +1797,7 @@ export class GitGraphView {
   /** A working-tree row opens in the docked panel, as a commit's file does. */
   /** Sends one stage, unstage, or (already confirmed) discard to the host. */
   private changeIndex(action: "stage" | "unstage" | "discard", change: GitWorkingTreeChange) {
-    const repo = this.currentRepo!;
-    const files = [change.path];
-    if (action === "stage") {
-      sendMessage({ command: "stageFiles", repo, files });
-    } else if (action === "unstage") {
-      sendMessage({ command: "unstageFiles", repo, files });
-    } else {
-      sendMessage({ command: "discardFiles", repo, files, untracked: change.status === "U" });
-    }
+    sendMessage(changeIndexMessage(this.currentRepo!, action, change));
   }
 
   /** Opens one working-tree change in the docked diff panel. */
@@ -1821,7 +1813,8 @@ export class GitGraphView {
       // An untracked file has no old side at all, which is what "added" means
       // to the query; a conflicted one diffs as a modification.
       type: change.status === "U" ? "A" : change.status === "C" ? "M" : change.status,
-      staged: change.staged
+      // A row for both sides of the index compares HEAD with the working tree.
+      ...(change.editedSinceStaged ? {} : { staged: change.staged })
     });
   }
 

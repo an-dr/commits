@@ -46,7 +46,8 @@ export function parseNumStatCounts(output: string): Map<string, ChangeCounts> {
  *
  * Ordinary and renamed entries carry an index status and a working-tree status,
  * and each one that is not "." becomes its own row; an untracked file has no
- * index side at all.
+ * index side at all. A staged rename edited since is the exception: its second
+ * row would read as a different file, so both sides share one.
  */
 export function parseWorkingTreeChanges(
   status: string,
@@ -83,6 +84,18 @@ export function parseWorkingTreeChanges(
     const oldPath = renamed ? entries[++index] : undefined;
     const indexStatus = fields[1][0];
     const workTreeStatus = fields[1][1];
+    if (indexStatus === "R" && workTreeStatus === "M") {
+      changes.push({
+        path,
+        oldPath,
+        status: "R",
+        staged: true,
+        editedSinceStaged: true,
+        ...addCounts(staged.get(path) ?? NO_COUNTS, unstaged.get(path) ?? NO_COUNTS),
+        submodule: null,
+      });
+      continue;
+    }
     if (indexStatus !== ".") {
       changes.push({
         path,
@@ -96,6 +109,7 @@ export function parseWorkingTreeChanges(
     if (workTreeStatus !== ".") {
       changes.push({
         path,
+        ...(workTreeStatus === "R" ? { oldPath } : {}),
         status: workingTreeStatus(workTreeStatus),
         staged: false,
         ...(unstaged.get(path) ?? NO_COUNTS),
@@ -104,6 +118,46 @@ export function parseWorkingTreeChanges(
     }
   }
   return changes;
+}
+
+function addCounts(a: ChangeCounts, b: ChangeCounts): ChangeCounts {
+  const add = (x: number | null, y: number | null) => (x === null || y === null ? null : x + y);
+  return { additions: add(a.additions, b.additions), deletions: add(a.deletions, b.deletions) };
+}
+
+/**
+ * Joins renames that are not staged. Git lists one as a deletion and an
+ * untracked file; `renames` is a `diff --numstat -z` listing that pairs them,
+ * and each pair becomes one unstaged `R` row in the untracked file's place.
+ */
+export function joinUnstagedRenames(changes: GitWorkingTreeChange[], renames: string): GitWorkingTreeChange[] {
+  const counts = parseNumStatCounts(renames);
+  const oldPaths = parseNumStatRenames(renames);
+  const deleted = new Set(changes.filter((c) => !c.staged && c.status === "D").map((c) => c.path));
+  const joined = new Map<string, string>();
+  for (const change of changes) {
+    const oldPath = oldPaths.get(change.path);
+    if (change.status === "U" && oldPath !== undefined && deleted.has(oldPath)) joined.set(change.path, oldPath);
+  }
+  const gone = new Set(joined.values());
+  return changes
+    .filter((c) => c.staged || c.status !== "D" || !gone.has(c.path))
+    .map((c) => {
+      const oldPath = c.status === "U" ? joined.get(c.path) : undefined;
+      return oldPath === undefined ? c : { ...c, ...(counts.get(c.path) ?? NO_COUNTS), oldPath, status: "R" };
+    });
+}
+
+/** The old path of each rename in a `diff --numstat -z` listing, by new path. */
+function parseNumStatRenames(output: string): Map<string, string> {
+  const fields = output.split("\0");
+  const renames = new Map<string, string>();
+  for (let index = 0; index < fields.length && fields[index] !== ""; ) {
+    const renamed = fields[index].split("\t")[2] === "";
+    if (renamed && fields[index + 2] !== undefined) renames.set(fields[index + 2], fields[index + 1]);
+    index += renamed ? 3 : 1;
+  }
+  return renames;
 }
 
 function workingTreeStatus(letter: string): GitWorkingTreeChange["status"] {

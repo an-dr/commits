@@ -48,6 +48,8 @@ export interface LocalizedStrings {
   readonly changesDiscardFile: string;
   readonly changesDiscardConfirm: string;
   readonly changesDiscardUntrackedConfirm: string;
+  readonly changesDiscardRenameConfirm: string;
+  readonly changesEditedSinceStaged: string;
   readonly changesTitlePlaceholder: string;
   readonly changesBodyPlaceholder: string;
   readonly changesAmend: string;

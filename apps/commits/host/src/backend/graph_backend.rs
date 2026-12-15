@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 
 use super::git_parsers::{
     parse_author_identity, parse_numstat_counts, parse_remotes, parse_upstreams,
-    parse_working_tree_changes,
+    join_unstaged_renames, parse_working_tree_changes, GitWorkingTreeChange,
 };
 
 pub const MAX_LOADED_COMMITS: usize = 2_000;
@@ -20,6 +20,8 @@ const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const UNCOMMITTED: &str = "*";
 const UNCOMPARABLE_REVISIONS: &str = "These two rows cannot be compared in the standalone host yet.";
 const READ_TIMEOUT_MS: u32 = 15_000;
+/// Beyond this many untracked files, looking for renames would cost more than it tells.
+const MAX_RENAME_CANDIDATES: usize = 1000;
 const MAX_PROJECTIONS_PER_REPO: usize = 24;
 
 #[derive(Debug, Clone, Serialize)]
@@ -477,7 +479,57 @@ impl GitGraphBackend {
             &parse_numstat_counts(&success_text(&staged)),
             &parse_numstat_counts(&success_text(&unstaged)),
         );
+        let renames = self.unstaged_renames(repo, &changes).unwrap_or_default();
+        let changes = join_unstaged_renames(changes, &renames);
         json!({ "command": "workingTreeChanges", "changes": changes, "error": null })
+    }
+
+    /// The renames among unstaged deletions and untracked files, as a numstat
+    /// listing. Git compares only files its index knows, so the untracked ones
+    /// are added to a copy of the index; the repository's own index is never
+    /// written. Any failure means no renames, which leaves the two rows Git
+    /// reported.
+    fn unstaged_renames(&self, repo: &str, changes: &[GitWorkingTreeChange]) -> Option<String> {
+        let untracked: Vec<&str> = changes
+            .iter()
+            .filter(|c| c.status == "U")
+            .map(|c| c.path.as_str())
+            .collect();
+        let deleted = changes.iter().any(|c| !c.staged && c.status == "D");
+        if !deleted || untracked.is_empty() || untracked.len() > MAX_RENAME_CANDIDATES {
+            return None;
+        }
+        let git_dir = self.run_read(repo, vec!["rev-parse".into(), "--absolute-git-dir".into()]);
+        if !git_dir.is_ok() {
+            return None;
+        }
+        let scratch = tempfile::Builder::new().prefix("commits-index-").tempdir().ok()?;
+        let index = scratch.path().join("index");
+        let paths = scratch.path().join("paths");
+        std::fs::copy(Path::new(git_dir.stdout_lossy().trim()).join("index"), &index).ok()?;
+        std::fs::write(&paths, untracked.join("\0")).ok()?;
+        let run = |args: Vec<String>| {
+            let env = vec![
+                ("GIT_OPTIONAL_LOCKS".into(), "0".into()),
+                ("GIT_INDEX_FILE".into(), index.to_string_lossy().into_owned()),
+            ];
+            let result = self.runner.run_simple(repo, args, env, READ_TIMEOUT_MS);
+            result.is_ok().then(|| result.stdout_lossy().to_string())
+        };
+        run(vec![
+            "--literal-pathspecs".into(),
+            "add".into(),
+            "--intent-to-add".into(),
+            format!("--pathspec-from-file={}", paths.display()),
+            "--pathspec-file-nul".into(),
+        ])?;
+        run(vec![
+            "diff".into(),
+            "--numstat".into(),
+            "--find-renames".into(),
+            "--diff-filter=R".into(),
+            "-z".into(),
+        ])
     }
 
     pub fn load_author_identity(&self, repo: &str) -> Value {
@@ -706,7 +758,7 @@ impl GitGraphBackend {
         old_file_path: &str,
         new_file_path: &str,
         change_type: &str,
-        staged: bool,
+        staged: Option<bool>,
     ) -> Value {
         if to_hash == UNCOMMITTED {
             return self.load_working_tree_diff(repo, old_file_path, new_file_path, change_type, staged);
@@ -756,37 +808,48 @@ impl GitGraphBackend {
         })
     }
 
+    /// One file of the working tree: the staged side, the unstaged side, or,
+    /// with no side named, everything since HEAD.
     fn load_working_tree_diff(
         &self,
         repo: &str,
         old_file_path: &str,
         new_file_path: &str,
         change_type: &str,
-        staged: bool,
+        staged: Option<bool>,
     ) -> Value {
+        // An empty revision reads the index: `git show :<path>`.
+        let old_revision = if staged == Some(false) { "" } else { "HEAD" };
+        let old_spec = format!("{old_revision}:{old_file_path}");
+        let staged_side = staged == Some(true);
+        let renamed = change_type == "R" && old_file_path != new_file_path;
         let mut diff_args = vec!["diff".into(), "--no-color".into(), "--no-ext-diff".into(), "-M".into()];
-        if staged {
+        if staged_side {
             diff_args.push("--cached".into());
+        } else if renamed {
+            // The new side may be untracked, which a plain diff leaves out;
+            // naming the old blob compares the two files themselves.
+            diff_args.push(old_spec.clone());
+        } else if staged.is_none() {
+            diff_args.push("HEAD".into());
         }
         diff_args.push("--".into());
+        if staged_side && renamed {
+            diff_args.push(old_file_path.into());
+        }
         diff_args.push(new_file_path.into());
         let diff_res = self.run_read(repo, diff_args);
 
         let old_blob = if change_type == "A" || change_type == "U" {
             (false, None)
         } else {
-            let spec = if staged {
-                format!("HEAD:{old_file_path}")
-            } else {
-                format!(":{old_file_path}")
-            };
-            let res = self.run_read(repo, vec!["show".into(), spec]);
+            let res = self.run_read(repo, vec!["show".into(), old_spec]);
             read_blob(&res)
         };
 
         let new_blob = if change_type == "D" {
             (false, None)
-        } else if staged {
+        } else if staged_side {
             let res = self.run_read(repo, vec!["show".into(), format!(":{new_file_path}")]);
             read_blob(&res)
         } else {
@@ -1271,7 +1334,7 @@ mod tests {
         assert_eq!(wt["changes"].as_array().unwrap().len(), 1);
         assert_eq!(wt["changes"][0]["path"], "hello.txt");
 
-        let diff = backend.load_full_diff(&repo, "*", "*", "hello.txt", "hello.txt", "M", false);
+        let diff = backend.load_full_diff(&repo, "*", "*", "hello.txt", "hello.txt", "M", Some(false));
         assert_eq!(diff["oldExists"], true);
         assert_eq!(diff["newExists"], true);
         assert!(diff["diff"].as_str().unwrap().contains("+world"));
@@ -1291,5 +1354,75 @@ mod tests {
         let after = backend.load_commits(&repo, "", None, 100, true, false);
         assert_eq!(after["commits"].as_array().unwrap().len(), 2);
         assert_eq!(after["commits"][0]["message"], "Second commit");
+    }
+
+    #[test]
+    fn an_edited_rename_is_one_row_on_either_side_of_the_index() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().to_string_lossy().into_owned();
+        let runner = GitRunner::new(2);
+        let git = |args: &[&str]| {
+            let res = runner.run_simple(&repo, args.iter().map(|s| (*s).into()).collect(), vec![], 10_000);
+            assert!(res.is_ok(), "git {:?} failed: {}", args, res.error_message());
+        };
+        let act = |command: &str, message: Value| {
+            let done = run_action(&runner, &repo, command, &message).unwrap();
+            assert_eq!(done["status"], Value::Null, "{command}");
+        };
+        git(&["init", "-b", "main"]);
+        git(&["config", "user.name", "Test User"]);
+        git(&["config", "user.email", "test@example.com"]);
+        git(&["config", "core.autocrlf", "false"]);
+        let body: String = (1..30).map(|n| format!("line {n}\n")).collect();
+        std::fs::write(dir.path().join("old.txt"), &body).unwrap();
+        std::fs::write(dir.path().join("kept.txt"), "kept\n").unwrap();
+        git(&["add", "."]);
+        git(&["commit", "-m", "Initial commit"]);
+        let backend = GitGraphBackend::new(runner.clone());
+
+        std::fs::remove_file(dir.path().join("old.txt")).unwrap();
+        std::fs::write(dir.path().join("new [1].txt"), format!("{body}edited\n")).unwrap();
+        std::fs::write(dir.path().join("other.txt"), "unrelated\n").unwrap();
+        std::fs::write(dir.path().join("kept.txt"), "kept\nmore\n").unwrap();
+        let index = std::fs::read(dir.path().join(".git/index")).unwrap();
+        let changes = backend.load_working_tree_changes(&repo)["changes"].clone();
+        let rows: Vec<_> = changes
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| (c["path"].as_str().unwrap(), c["status"].as_str().unwrap()))
+            .collect();
+        assert_eq!(rows, [("kept.txt", "M"), ("new [1].txt", "R"), ("other.txt", "U")]);
+        assert_eq!(changes[1]["oldPath"], "old.txt");
+        assert_eq!(changes[1]["additions"], 1);
+        assert_eq!(index, std::fs::read(dir.path().join(".git/index")).unwrap());
+
+        let diff = backend.load_full_diff(&repo, "*", "*", "old.txt", "new [1].txt", "R", Some(false));
+        assert!(diff["diff"].as_str().unwrap().contains("+edited"));
+        assert!(!diff["diff"].as_str().unwrap().contains("-line 1\n"));
+
+        act("stageFiles", json!({ "files": ["old.txt", "new [1].txt"] }));
+        std::fs::write(dir.path().join("new [1].txt"), format!("{body}edited\nagain\n")).unwrap();
+        let changes = backend.load_working_tree_changes(&repo)["changes"].clone();
+        let renamed: Vec<_> = changes
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|c| c["path"] == "new [1].txt")
+            .collect();
+        assert_eq!(renamed.len(), 1);
+        assert_eq!(renamed[0]["editedSinceStaged"], true);
+        assert_eq!(renamed[0]["additions"], 2);
+        let diff = backend.load_full_diff(&repo, "*", "*", "old.txt", "new [1].txt", "R", None);
+        assert!(diff["diff"].as_str().unwrap().contains("+again"));
+        assert_eq!(diff["oldContent"], body);
+
+        act("unstageFiles", json!({ "files": ["old.txt", "new [1].txt"] }));
+        act(
+            "discardFiles",
+            json!({ "files": ["new [1].txt"], "untracked": true, "renamedFrom": "old.txt" }),
+        );
+        assert!(dir.path().join("old.txt").exists());
+        assert!(!dir.path().join("new [1].txt").exists());
     }
 }
