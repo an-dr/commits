@@ -3528,6 +3528,7 @@ body.newGraphVisual .gitRef.tag > .gitRefName:first-child {
   opacity: 0.6;
 }
 /* An unchanged file in the All files list: no change colour. */
+.reviewFile.reviewUnchanged,
 .reviewFile:not(.A):not(.M):not(.D):not(.R) {
   color: var(--vscode-foreground);
 }
@@ -4015,6 +4016,7 @@ body:has(> .reviewView) #dialog.active {
   opacity: 0.6;
 }
 /* An unchanged file in the All files list: no change colour. */
+.reviewFile.reviewUnchanged,
 .reviewFile:not(.A):not(.M):not(.D):not(.R) {
   color: var(--vscode-foreground);
 }
