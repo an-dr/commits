@@ -7,6 +7,8 @@ import { renderLeafFolder } from "./fileTree";
 import { resolveFileIcon } from "./utils/fileIcons";
 import { escapeHtml } from "./utils/html";
 import { svgIcons } from "./utils/icons";
+import { widgetSettings } from "./widgetSettings";
+import { l10n } from "./strings";
 
 /** What a caller adds to a row: classes, and markup before the status letter. */
 export interface CommitFileRowExtra {
@@ -50,7 +52,7 @@ export function renderCommitFileRow(
       : "") +
     '><span class="gitFileIcon">' +
     (extra.iconOverlayHtml ?? "") +
-    (resolveFileIcon(viewState.fileIcons, name) ?? svgIcons.file) +
+    (resolveFileIcon(widgetSettings().fileIcons, name) ?? svgIcons.file) +
     '</span><span class="gitFileName">' +
     escapeHtml(name) +
     renderLeafFolder(folder) +

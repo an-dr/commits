@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { RequestMessage, ResponseMessage } from "@an-dr/commits-core-protocol/types";
 import { ActivityTracker, activityTooltip, requestLabel } from "./activityIndicator";
+import { setLocalizedStrings } from "./strings";
+import type { LocalizedStrings } from "@an-dr/commits-core-protocol/l10nContract";
 
 /** Answers every string lookup with its own key, so a test can assert on it. */
 const l10nStub = new Proxy(
@@ -14,7 +16,7 @@ const l10nStub = new Proxy(
 );
 
 beforeAll(() => {
-  (globalThis as Record<string, unknown>).l10n = l10nStub;
+  setLocalizedStrings(l10nStub as LocalizedStrings);
 });
 
 const NOW = 1_700_000_000_000;

@@ -4,6 +4,8 @@ import { PanelBar } from "./panelBar";
 import { animateClose, animateOpen } from "./utils/motion";
 import { toolbarIcons } from "./utils/icons";
 import { clamp } from "./utils/math";
+import { widgetSettings } from "./widgetSettings";
+import { l10n } from "./strings";
 
 export const DEFAULT_BRANCH_PANEL_WIDTH = 220;
 
@@ -356,8 +358,8 @@ export class BranchPanel {
       remoteInfo: this.remoteInfo,
       filter: this.filter,
       collapsedFolders: this.collapsedFolders,
-      groupsFirst: viewState.branchPanelGroupsFirst,
-      flattenSingleChildGroups: viewState.branchPanelFlattenSingleChildGroups,
+      groupsFirst: widgetSettings().branchPanelGroupsFirst,
+      flattenSingleChildGroups: widgetSettings().branchPanelFlattenSingleChildGroups,
       defaultBranchUseRemote: this.defaultBranchUseRemote
     });
     this.fitTracking();

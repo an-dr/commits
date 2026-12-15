@@ -1,6 +1,8 @@
 import { refInvalid } from "./utils/git";
 import { escapeHtml } from "./utils/html";
 import { svgIcons } from "./utils/icons";
+import type { DialogInput } from "./webviewTypes";
+import { l10n } from "./strings";
 
 /** The element a dialog was opened from, highlighted while it is open. */
 let sourceElem: HTMLElement | null = null;

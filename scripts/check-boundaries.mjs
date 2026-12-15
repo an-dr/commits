@@ -24,6 +24,15 @@ export const LAYERS = {
   "webview-shell": ["core-protocol"]
 };
 
+/**
+ * Page globals and the only components that may read them. The host's whole
+ * settings object belongs to the view that composes the page; widgets receive
+ * the settings they need through configureWidgets.
+ */
+export const GLOBALS = {
+  viewState: ["core-ui-graph-view", "app"]
+};
+
 /** Source trees checked, each with the component it belongs to. */
 const TREES = [
   ...Object.keys(LAYERS).map((name) => ({ dir: `packages/${name}`, component: name })),
@@ -69,6 +78,14 @@ export function check() {
     for (const file of sourceFiles(base)) {
       const text = readFileSync(file, "utf8");
       const where = relative(root, file).split(sep).join("/");
+      for (const [name, readers] of Object.entries(GLOBALS)) {
+        if (readers.includes(tree.component)) continue;
+        const use = new RegExp(`(?<![\\w.])${name}\\b`).exec(text);
+        if (use !== null) {
+          const line = text.slice(0, use.index).split("\n").length;
+          problems.push(`${where}:${line} ${tree.component} reads the ${name} global`);
+        }
+      }
       for (const match of text.matchAll(IMPORT)) {
         const spec = match[1];
         const line = text.slice(0, match.index).split("\n").length;

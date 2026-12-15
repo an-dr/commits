@@ -1,5 +1,6 @@
 import type { GitRepoSet } from "@an-dr/commits-core-protocol/types";
 import type { SubmoduleState } from "@an-dr/commits-core-protocol/models";
+import { l10n } from "./strings";
 
 /** One row of the repository selector, as the Dropdown widget takes it. */
 export interface RepoOption {

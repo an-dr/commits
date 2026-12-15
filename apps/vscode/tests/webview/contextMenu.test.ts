@@ -4,6 +4,7 @@ import {
   isContextMenuOpen,
   showContextMenu
 } from "@an-dr/commits-core-ui-widgets/contextMenu";
+import type { ContextMenuElement } from "@an-dr/commits-core-ui-widgets/webviewTypes";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { viewStateFixture } from "./fixtures";

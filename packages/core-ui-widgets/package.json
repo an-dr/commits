@@ -28,6 +28,7 @@
     "./repoOptions": "./src/repoOptions.ts",
     "./review/reviewClient": "./src/review/reviewClient.ts",
     "./review/reviewView": "./src/review/reviewView.ts",
+    "./strings": "./src/strings.ts",
     "./submoduleBanner": "./src/submoduleBanner.ts",
     "./utils/avatarVisuals": "./src/utils/avatarVisuals.ts",
     "./utils/committedColumn": "./src/utils/committedColumn.ts",
@@ -40,7 +41,9 @@
     "./utils/icons": "./src/utils/icons.ts",
     "./utils/motion": "./src/utils/motion.ts",
     "./utils/outsideClick": "./src/utils/outsideClick.ts",
-    "./utils/refPills": "./src/utils/refPills.ts"
+    "./utils/refPills": "./src/utils/refPills.ts",
+    "./webviewTypes": "./src/webviewTypes.ts",
+    "./widgetSettings": "./src/widgetSettings.ts"
   },
   "dependencies": {
     "highlight.js": "^11.12.0"

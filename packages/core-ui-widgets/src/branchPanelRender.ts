@@ -8,6 +8,7 @@ import {
 import { abbrevCommit } from "./utils/git";
 import { escapeHtml } from "./utils/html";
 import { toolbarIcons } from "./utils/icons";
+import { l10n } from "./strings";
 
 const REMOTE_PREFIX = "remotes/";
 

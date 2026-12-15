@@ -5,6 +5,7 @@ import type { FileLayout } from "./fileTree";
 import { escapeHtml } from "./utils/html";
 import { svgIcons } from "./utils/icons";
 import { foldElement } from "./utils/motion";
+import { l10n } from "./strings";
 
 /**
  * What a host supplies to the Changes card: the things only it knows. The card

@@ -6,6 +6,7 @@
 import { showContextMenu } from "@an-dr/commits-core-ui-widgets/contextMenu";
 import { sendMessage } from "@an-dr/commits-core-ui-widgets/utils/host";
 import { COMMIT_TABLE_COLUMNS, type CommitTableColumn } from "@an-dr/commits-core-protocol/types";
+import { l10n } from "@an-dr/commits-core-ui-widgets/strings";
 
 export function isColumnVisible(column: CommitTableColumn): boolean {
   return viewState.columnVisibility[column] !== false;

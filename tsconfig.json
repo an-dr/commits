@@ -20,7 +20,7 @@
     "types": ["node", "vitest/globals"]
   },
   "include": [
-    "packages/core-ui-widgets/src/**/*.d.ts",
+    "packages/core-ui-graph-view/src/**/*.d.ts",
     "packages/webview-shell/**/*.ts",
     "apps/commits/web/**/*.ts"
   ]

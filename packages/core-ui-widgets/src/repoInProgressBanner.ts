@@ -1,6 +1,7 @@
 import type { RepoInProgressState, RepoInProgressType, WorkingTreeStatus } from "@an-dr/commits-core-protocol/git";
 
 import { escapeHtml } from "./utils/html";
+import { l10n } from "./strings";
 
 /** How the operation is named in the banner heading. */
 function stateLabel(type: RepoInProgressType): string {

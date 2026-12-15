@@ -7,6 +7,9 @@ import { UNCOMMITTED } from "./utils/graphConstants";
 import { escapeHtml } from "./utils/html";
 import { svgIcons } from "./utils/icons";
 import { renderTagPill } from "./utils/refPills";
+import { widgetSettings } from "./widgetSettings";
+import type { AvatarImageCollection, Config } from "./webviewTypes";
+import { l10n } from "./strings";
 
 /** What the commit rows need from the view that shows them. */
 export interface CommitRowsModel {
@@ -163,7 +166,7 @@ export function renderCommitRows(m: CommitRowsModel): string {
 /** Full date and time for the committedCol tooltip, independent of the compact display. */
 export function getCommitTitleDate(dateVal: number): string {
   const date = new Date(dateVal * 1000);
-  const dateStr = formatShortDate(date, viewState.locale);
+  const dateStr = formatShortDate(date, widgetSettings().locale);
   const timeStr = pad2(date.getHours()) + ":" + pad2(date.getMinutes());
   return dateStr + " " + timeStr;
 }
@@ -177,7 +180,7 @@ export function getCommitTitleDate(dateVal: number): string {
 export function getCompactCommitDate(dateVal: number): string {
   const date = new Date(dateVal * 1000);
   return isSameLocalDay(date, new Date())
-    ? formatShortTime(date, viewState.locale, viewState.timeFormat)
+    ? formatShortTime(date, widgetSettings().locale, widgetSettings().timeFormat)
     : formatIsoDate(date);
 }
 

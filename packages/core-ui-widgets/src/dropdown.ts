@@ -1,6 +1,7 @@
 import { escapeHtml } from "./utils/html";
 import { svgIcons } from "./utils/icons";
 import { addOutsideClickListener } from "./utils/outsideClick";
+import { l10n } from "./strings";
 
 interface DropdownOption {
   name: string;

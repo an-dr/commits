@@ -1,13 +1,16 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { GitWorkingTreeChange } from "@an-dr/commits-core-protocol/models";
 import { renderChangesCard, renderChangesPanel, renderFilesCard } from "./changesPanelRender";
+import { configureWidgets } from "./widgetSettings";
+import { setLocalizedStrings } from "./strings";
+import type { LocalizedStrings } from "@an-dr/commits-core-protocol/l10nContract";
 
 /** Answers every string lookup with its own key, so a test can assert on it. */
 const l10nStub = new Proxy({}, { get: (_target, key) => String(key) });
 
 beforeAll(() => {
-  (globalThis as Record<string, unknown>).l10n = l10nStub;
-  (globalThis as Record<string, unknown>).viewState = { fileIcons: {} };
+  setLocalizedStrings(l10nStub as LocalizedStrings);
+  configureWidgets({ locale: "en", timeFormat: "24h", fileIcons: {}, branchPanelGroupsFirst: true, branchPanelFlattenSingleChildGroups: true });
 });
 
 const change = (

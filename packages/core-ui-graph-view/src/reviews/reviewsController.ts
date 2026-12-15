@@ -26,6 +26,8 @@ import { escapeHtml } from "@an-dr/commits-core-ui-widgets/utils/html";
 
 import { FollowUpFlow } from "./followUp";
 import { authorOf, isInPageReviewOpen, openReview } from "./reviewHost";
+import type { ContextMenuElement } from "@an-dr/commits-core-ui-widgets/webviewTypes";
+import { l10n } from "@an-dr/commits-core-ui-widgets/strings";
 
 const ELLIPSIS = "…";
 

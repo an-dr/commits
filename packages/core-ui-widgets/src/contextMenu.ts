@@ -1,4 +1,5 @@
 import { addListenerToClass } from "./utils/dom";
+import type { ContextMenuElement } from "./webviewTypes";
 
 /** The element the open menu belongs to, highlighted while it is open. */
 let sourceElem: HTMLElement | null = null;

@@ -1,13 +1,15 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { repoDropdownOptions } from "./repoOptions";
+import { setLocalizedStrings } from "./strings";
+import type { LocalizedStrings } from "@an-dr/commits-core-protocol/l10nContract";
 
 beforeAll(() => {
-  (globalThis as Record<string, unknown>).l10n = {
+  setLocalizedStrings({
     submodulesUninitialized: "not initialized",
     submodulesOutOfDate: "out of date",
     submodulesConflicted: "conflicted"
-  };
+  } as LocalizedStrings);
 });
 
 describe("repoDropdownOptions", () => {

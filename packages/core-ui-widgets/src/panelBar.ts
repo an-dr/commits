@@ -1,4 +1,5 @@
 import { toolbarIcons } from "./utils/icons";
+import { l10n } from "./strings";
 
 /**
  * The button bar every side panel wears along its top edge.

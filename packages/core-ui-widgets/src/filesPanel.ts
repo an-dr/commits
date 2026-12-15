@@ -3,6 +3,8 @@ import { nextPanelMode, type PanelMode, readPanelMode, savePanelMode } from "./p
 import { createTabBar, type TabBarHandle } from "./tabBar";
 import { toolbarIcons } from "./utils/icons";
 import { clamp } from "./utils/math";
+import { widgetSettings } from "./widgetSettings";
+import { l10n } from "./strings";
 
 /** Narrowest and widest the panel may be dragged, in pixels. */
 const MIN_WIDTH = 140;
@@ -268,10 +270,7 @@ export class FilesPanel {
   private syncContentEdges() {
     const hasFooter = this.footerElem.childElementCount > 0;
     const panelHeight = this.panel.clientHeight;
-    const threshold =
-      typeof viewState !== "undefined" && typeof viewState.commitPanelAutoTabHeight === "number"
-        ? viewState.commitPanelAutoTabHeight
-        : MIN_STACKED_HEIGHT;
+    const threshold = widgetSettings().commitPanelAutoTabHeight ?? MIN_STACKED_HEIGHT;
     const forcedCompact = hasFooter && panelHeight > 0 && panelHeight < threshold;
     const compact = hasFooter && (forcedCompact || this.preferTabbed);
     this.modeBtn.hidden = !hasFooter || forcedCompact;

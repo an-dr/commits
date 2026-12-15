@@ -15,6 +15,8 @@ import { createViewState } from "./settings";
 import { SettingsEditor } from "./settings-editor";
 import { createAppearanceController } from "./themes";
 import { wireIntegration } from "./integration";
+import type { WebViewState } from "@an-dr/commits-core-ui-widgets/webviewTypes";
+import { setLocalizedStrings } from "@an-dr/commits-core-ui-widgets/strings";
 
 const STATE_KEY = "commits.webview.state";
 /** Where the view state lived before; read once so an upgrade keeps it. */
@@ -80,7 +82,7 @@ declare global {
 
 async function boot(): Promise<void> {
   const translate = (message: string) => message;
-  globalThis.l10n = createLocalizedStrings(translate);
+  setLocalizedStrings(createLocalizedStrings(translate));
   document.body.innerHTML =
     `${titlebarHtml()}${buildGraphShell(translate)}${repositoryOverlayHtml()}${credentialPromptHtml()}${aboutDialogHtml()}`;
   document.getElementById("standaloneTitlebarMenuSlot")!.innerHTML = appMenuHtml();
@@ -683,7 +685,7 @@ function showMenuStatus(message: string): void {
 }
 
 function repositoryOverlayHtml(): string {
-  return `<div id="standaloneRepoOverlay" hidden>
+  return `<div id="standaloneRepoOverlay" role="dialog" aria-modal="true" hidden>
     <form id="standaloneRepoForm">
       <h1>Open a Git repository</h1>
       <div id="standaloneRepoControls">
@@ -715,7 +717,7 @@ function wireRepositoryOverlay(): void {
 }
 
 function credentialPromptHtml(): string {
-  return `<div id="standaloneCredentialOverlay" hidden>
+  return `<div id="standaloneCredentialOverlay" role="dialog" aria-modal="true" hidden>
     <form id="standaloneCredentialForm">
       <h1>Git needs credentials</h1>
       <p id="standaloneCredentialMessage"></p>

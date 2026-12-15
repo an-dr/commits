@@ -28,6 +28,7 @@ import {
 } from "./fullDiffRender";
 import { highlightLines, languageForPath } from "./syntaxHighlight";
 import { escapeHtml } from "./utils/html";
+import { l10n } from "./strings";
 
 /** One file's two sides and the rows that compare them. */
 export interface DiffModel {

@@ -1,5 +1,6 @@
 import { escapeHtml } from "./utils/html";
 import { svgIcons } from "./utils/icons";
+import type { GitFolder } from "./webviewTypes";
 
 /**
  * Renders one leaf of the tree. The tree owns structure, sorting and folder
