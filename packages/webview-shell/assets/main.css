@@ -3227,8 +3227,28 @@ body.newGraphVisual .gitRef.tag > .gitRefName:first-child {
   white-space: nowrap;
 }
 
-/* ---------- Review view (experimental.reviews) ---------- */
+/* ---------- Review view ---------- */
 
+@keyframes reviewViewIn {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes reviewViewOut {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(14px) scale(0.992);
+  }
+}
 .reviewView {
   position: fixed;
   inset: 0;
@@ -3238,6 +3258,11 @@ body.newGraphVisual .gitRef.tag > .gitRefName:first-child {
   background: var(--vscode-editor-background);
   color: var(--vscode-foreground);
   font-size: 13px;
+  animation: reviewViewIn 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.reviewView.closing {
+  pointer-events: none;
+  animation: reviewViewOut 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 .reviewView code,
 .reviewAnchor {
@@ -3548,7 +3573,7 @@ body.newGraphVisual .gitRef.tag > .gitRefName:first-child {
   margin-right: 6px;
 }
 
-/* Reviews list and graph marks (experimental.reviews) */
+/* Reviews list and graph marks */
 .reviewListBody {
   flex: 1;
   overflow: auto;
@@ -4035,7 +4060,7 @@ body:has(> .reviewView) #dialog.active {
   margin-right: 6px;
 }
 
-/* Reviews list and graph marks (experimental.reviews) */
+/* Reviews list and graph marks */
 .reviewListBody {
   flex: 1;
   overflow: auto;

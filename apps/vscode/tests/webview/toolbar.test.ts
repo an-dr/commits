@@ -90,11 +90,12 @@ describe("tab toolbar", () => {
         .querySelector<HTMLElement>('[data-value="feature"]')!
         .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
 
-      // Checkout, rename, push, push to, delete, merge, copy name.
-      expect(document.querySelectorAll("#contextMenu .contextMenuItem")).toHaveLength(7);
+      // Checkout, rename, push, push to, delete, merge, copy name, start review.
+      expect(document.querySelectorAll("#contextMenu .contextMenuItem")).toHaveLength(8);
       expect(document.getElementById("contextMenu")!.textContent).toContain(l10n.renameBranch);
       expect(document.getElementById("contextMenu")!.textContent).toContain(l10n.deleteBranch);
       expect(document.getElementById("contextMenu")!.textContent).toContain(l10n.merge);
+      expect(document.getElementById("contextMenu")!.textContent).toContain(l10n.reviewStartBranch);
     });
 
     it("checks out a local branch on double-click", () => {

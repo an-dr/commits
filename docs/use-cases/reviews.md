@@ -1,15 +1,6 @@
 # Reviews
 
-Code reviews are experimental: they appear only while the `experimental.reviews` setting is on. A review covers the changes between two fixed commits, its base and its head, and is stored only in the local clone.
-
-## Turning the feature on
-
-### UC-REV-01: Try reviews without affecting everyday use
-
-- **Actor**: Reviewer.
-- **Goal**: use reviews while they are experimental, and keep the app unchanged otherwise.
-- **Flow**: Settings → Experimental → enable `experimental.reviews` (`commits.experimental.reviews` in VS Code).
-- **Success**: the Reviews button, review menu entries and review chips appear immediately. Disabled, none of them shows and no review file is read or written.
+Code reviews are built into Commits. A review covers the changes between two fixed commits, its base and its head, and is stored only in the local clone.
 
 ## Creating a review
 

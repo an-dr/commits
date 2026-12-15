@@ -26,7 +26,6 @@ function makeConfig(overrides: Partial<WebviewHtmlConfig> = {}): WebviewHtmlConf
     uiDensity: () => "Normal",
     refreshShortcutKey: () => "r",
     branchPanelGroupsFirst: () => true,
-    experimentalReviews: () => false,
     branchPanelFlattenSingleChildGroups: () => true,
     confirmAbortRepoInProgress: () => true,
     columnVisibility: () => ({ Committed: true, ID: true })

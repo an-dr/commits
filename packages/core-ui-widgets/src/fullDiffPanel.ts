@@ -1,5 +1,4 @@
 import type { FullDiffData, FullDiffViewMode } from "./fullDiffRender";
-import { renderFullDiff } from "./fullDiffRender";
 import { handleDiffViewClick, modelFromFullDiff, renderDiffView } from "./diffView";
 import { escapeHtml } from "./utils/html";
 import { clamp } from "./utils/math";
@@ -89,9 +88,9 @@ export class FullDiffPanel {
         .addEventListener("click", () => this.setMode(mode));
     }
     this.setupResize(document.getElementById("fullDiffResizeHandle")!);
-    // The shared diff (experimental) expands a folded run where it is clicked.
+    // The shared diff expands a folded run where it is clicked.
     this.contentElem.addEventListener("click", (e) => {
-      if (!sharedDiff() || this.data === null) {
+      if (this.data === null) {
         return;
       }
       const state = { mode: this.mode, compact: this.compact, expanded: this.expanded };
@@ -163,17 +162,14 @@ export class FullDiffPanel {
     } else {
       statsElem.innerHTML = "";
     }
-    this.contentElem.innerHTML = sharedDiff()
-      ? renderDiffView(data === null ? null : modelFromFullDiff(this.path, data), {
-          mode: this.mode,
-          compact: this.compact,
-          expanded: this.expanded
-        })
-      : renderFullDiff(data, {
-          mode: this.mode,
-          compact: this.compact,
-          path: this.path
-        });
+    this.contentElem.innerHTML = renderDiffView(
+      data === null ? null : modelFromFullDiff(this.path, data),
+      {
+        mode: this.mode,
+        compact: this.compact,
+        expanded: this.expanded
+      }
+    );
     if (toTop) {
       this.contentElem.scrollTop = 0;
     }
@@ -298,11 +294,6 @@ export class FullDiffPanel {
       document.addEventListener("mouseup", onUp);
     });
   }
-}
-
-/** The shared diff replaces this renderer while code reviews are on (experimental). */
-function sharedDiff(): boolean {
-  return viewState.experimentalReviews === true;
 }
 
 function clampHeight(height: number): number {

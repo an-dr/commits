@@ -1033,7 +1033,7 @@ class GitGraphView {
         icon: toolbarIcons.review,
         title: l10n.reviewsTitle,
         label: this.reviews.openCount() > 0 ? String(this.reviews.openCount()) : "",
-        visible: viewState.experimentalReviews === true,
+        visible: true,
         onClick: () => this.reviews.showList()
       },
       // Last, so it sits against the app menu, and labelled, because "open in"
@@ -3193,12 +3193,10 @@ let gitGraph!: GitGraphView;
 export function startCommitsView() {
   // A VS Code review tab shows one review and no graph (ADR-019).
   if (viewState.reviewSurface !== undefined) {
-    if (viewState.experimentalReviews) {
-      const surface = viewState.reviewSurface;
-      void followUpForSurface(surface.repo)
-        .catch(() => undefined)
-        .then((decorate) => startReviewSurface(surface, decorate));
-    }
+    const surface = viewState.reviewSurface;
+    void followUpForSurface(surface.repo)
+      .catch(() => undefined)
+      .then((decorate) => startReviewSurface(surface, decorate));
     return;
   }
   // Before the view is built, so the loads its constructor starts are the

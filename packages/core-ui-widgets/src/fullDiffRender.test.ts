@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { type FullDiffData, renderFullDiff } from "./fullDiffRender";
+import { modelFromFullDiff, newDiffViewState, renderDiffView } from "./diffView";
+import type { FullDiffData, FullDiffViewMode } from "./fullDiffRender";
 
 /** Answers every string lookup with its own key, so a test can assert on it. */
 const l10nStub = new Proxy({}, { get: (_target, key) => String(key) });
@@ -23,9 +24,14 @@ function cells(html: string): string[] {
   return [...html.matchAll(/<span class="diffRowContent">(.*?)<\/span><\/div>/g)].map((m) => m[1]);
 }
 
-describe("renderFullDiff highlighting", () => {
+/** Renders one file the way the diff panel does. */
+function renderFullDiff(d: FullDiffData, options: { mode: FullDiffViewMode; path: string }): string {
+  return renderDiffView(modelFromFullDiff(options.path, d), newDiffViewState(options.mode, false));
+}
+
+describe("diff highlighting", () => {
   it("colours a block comment on every row it spans in unified mode", () => {
-    const rows = cells(renderFullDiff(data, { mode: "unified", compact: false, path: "a.js" }));
+    const rows = cells(renderFullDiff(data, { mode: "unified", path: "a.js" }));
 
     expect(rows).toHaveLength(4);
     expect(rows[0]).toMatch(/^<span class="hljs-comment">\/\* note<\/span>$/);
@@ -33,14 +39,14 @@ describe("renderFullDiff highlighting", () => {
   });
 
   it("takes removed rows from the old side and added rows from the new one", () => {
-    const html = renderFullDiff(data, { mode: "unified", compact: false, path: "a.js" });
+    const html = renderFullDiff(data, { mode: "unified", path: "a.js" });
 
     expect(html).toMatch(/diffRemoved[^>]*>.*<span class="hljs-keyword">let<\/span> a/);
     expect(html).toMatch(/diffAdded[^>]*>.*<span class="hljs-keyword">let<\/span> b/);
   });
 
   it("highlights each pane from its own side in side-by-side mode", () => {
-    const html = renderFullDiff(data, { mode: "sideBySide", compact: false, path: "a.js" });
+    const html = renderFullDiff(data, { mode: "sideBySide", path: "a.js" });
     const [left, right] = html.split('diffSbsPaneNew');
 
     expect(left).toContain("hljs-number\">1<");
@@ -50,7 +56,7 @@ describe("renderFullDiff highlighting", () => {
   it("highlights raw code lines after their marker and leaves headers alone", () => {
     const raw: FullDiffData = { ...data, diff: "--- a/a.js\n+++ b/a.js\n@@ -3 +3 @@\n-let a = 1;\n+let b = 2;\n" };
 
-    const rows = cells(renderFullDiff(raw, { mode: "raw", compact: false, path: "a.js" }));
+    const rows = cells(renderFullDiff(raw, { mode: "raw", path: "a.js" }));
 
     expect(rows[0]).toBe("--- a&#x2F;a.js");
     expect(rows[2]).toBe("@@ -3 +3 @@");
@@ -61,7 +67,7 @@ describe("renderFullDiff highlighting", () => {
   it("keeps an unrecognised file as escaped plain text", () => {
     const html = renderFullDiff(
       { ...data, oldContent: "<b>\n", newContent: "<i>\n", diff: "@@ -1 +1 @@\n-<b>\n+<i>\n" },
-      { mode: "unified", compact: false, path: "LICENSE" }
+      { mode: "unified", path: "LICENSE" }
     );
 
     expect(html).not.toContain("hljs-");
