@@ -495,6 +495,21 @@
           ],
           "description": "How per-commit diff size is shown in the commits table: compact T-shirt size badges (S, M, L, XL) or exact +N -M line counts."
         },
+        "commits.repository.commits.diffSize.smallToMedium": {
+          "type": "number",
+          "default": 20,
+          "description": "Changed lines above which a commit shows as M instead of S in the Diff column."
+        },
+        "commits.repository.commits.diffSize.mediumToLarge": {
+          "type": "number",
+          "default": 100,
+          "description": "Changed lines above which a commit shows as L instead of M in the Diff column."
+        },
+        "commits.repository.commits.diffSize.largeToXl": {
+          "type": "number",
+          "default": 400,
+          "description": "Changed lines above which a commit shows as XL instead of L in the Diff column."
+        },
         "commits.keyboardShortcut.refresh": {
           "type": "string",
           "default": "CTRL/CMD + R",

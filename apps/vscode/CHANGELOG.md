@@ -2,14 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- Settings for the Diff column's size indicator: `commits.repository.commits.diffSize.smallToMedium`, `.mediumToLarge`, and `.largeToXl` set the changed-line counts above which a commit moves from S to M, M to L, and L to XL (20, 100, and 400 by default)
+
 ### Changed
 
-- The column chooser on the commit table header saves to the `commits.repository.commits.columnVisibility` setting instead of the webview's local storage
-- The commit table and the branch panel offer the same branch menu: a remote branch's checkout is marked as opening a dialog in both, and review entries sit before delete and merge
-
-### Removed
-
-- The `commits.dateFormat` setting, which no view read: the Dev column always shows its fixed today-or-date format
+- Internal refactoring of the shared packages, with small visible effects: the column chooser saves to the `commits.repository.commits.columnVisibility` setting, the commit table and the branch panel offer the same branch menu, and the unused `commits.dateFormat` setting is gone
 
 ## [4.3.0] - 2026-12-15
 

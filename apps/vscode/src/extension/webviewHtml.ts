@@ -40,6 +40,7 @@ export type WebviewHtmlConfig = Pick<
   | "avatarSize"
   | "columnVisibility"
   | "diffDisplay"
+  | "diffSizeLimits"
   | "committedVisual"
   | "timeFormat"
   | "fetchAvatars"
@@ -96,6 +97,7 @@ export function buildWebviewHtml(opts: {
     confirmAbortRepoInProgress: config.confirmAbortRepoInProgress(),
     columnVisibility: config.columnVisibility(),
     diffDisplay: config.diffDisplay(),
+    diffSizeLimits: config.diffSizeLimits(),
     graphColours: config.graphColours(),
     graphStyle: config.graphStyle(),
     initialLoadCommits: config.initialLoadCommits(),
