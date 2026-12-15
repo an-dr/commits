@@ -722,10 +722,7 @@ impl CommitsCore {
                     .and_then(Value::as_str)
                     .unwrap_or("M")
                     .to_string();
-                let staged = message
-                    .get("staged")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false);
+                let staged = message.get("staged").and_then(Value::as_bool);
                 let seq = self.full_diff_seq.fetch_add(1, Ordering::Relaxed) + 1;
                 let graph = Arc::clone(&self.graph);
                 let tx = self.tx.clone();

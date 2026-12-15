@@ -246,7 +246,7 @@ export function registerMessageHandlers(
   bridge.onMessage("workingTreeChanges", async () => {
     bridge.post({
       command: "workingTreeChanges",
-      ...(await workingTreeChanges(gitClient.getInstance()))
+      ...(await workingTreeChanges(gitClient.getInstance(), gitClient.withEnv))
     });
   });
 

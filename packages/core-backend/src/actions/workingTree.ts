@@ -30,12 +30,16 @@ export async function unstageFiles(
 
 /**
  * Restores files from the index, so anything already staged survives; an
- * untracked file has no earlier version, so it is removed instead.
+ * untracked file has no earlier version, so it is removed instead. The old path
+ * of a rename comes back before the new one goes, so a failure loses nothing.
  */
 export async function discardFiles(
   git: SimpleGit,
   input: ActionPayload<"discardFiles">
 ): Promise<void> {
+  if (input.renamedFrom !== undefined) {
+    await git.raw(["checkout", "--quiet", "--", ...filesOf([input.renamedFrom])]);
+  }
   const command = input.untracked ? ["clean", "--quiet", "--force"] : ["checkout", "--quiet"];
   await git.raw([...command, "--", ...filesOf(input.files)]);
 }

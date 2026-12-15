@@ -98,6 +98,8 @@
   "Discard changes": "Discard changes",
   "Discard the changes to {0}? This cannot be undone.": "Discard the changes to {0}? This cannot be undone.",
   "Delete the untracked file {0}? This cannot be undone.": "Delete the untracked file {0}? This cannot be undone.",
+  "Undo the rename to {0} and discard its changes? This cannot be undone.": "Undo the rename to {0} and discard its changes? This cannot be undone.",
+  "Staged, then edited again": "Staged, then edited again",
   "Commit title": "Commit title",
   "Description (optional)": "Description (optional)",
   "Amend last commit": "Amend last commit",

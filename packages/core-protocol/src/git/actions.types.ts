@@ -35,9 +35,11 @@ type ActionPayloads = {
   unstageFiles: { files: string[] };
   /**
    * Throws away working-tree changes. An untracked file is deleted rather than
-   * restored, because Git has no earlier version of it to restore.
+   * restored, because Git has no earlier version of it to restore. For a rename
+   * that is not staged, `files` holds the untracked new path and `renamedFrom`
+   * the old one, which is restored first.
    */
-  discardFiles: { files: string[]; untracked: boolean };
+  discardFiles: { files: string[]; untracked: boolean; renamedFrom?: string };
   /**
    * Cleans the working tree according to user-selected checkboxes: optionally
    * stashing first, reverting tracked files to HEAD, removing untracked files,

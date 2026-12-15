@@ -125,6 +125,17 @@ async function readFileDiff(
           (revision) => revision !== ""
         );
   try {
+    // The new side of a rename may be untracked, and `git diff` would then show
+    // only the deletion; naming the old blob compares the two files themselves.
+    if (
+      input.fromHash === UNCOMMITTED &&
+      input.toHash === UNCOMMITTED &&
+      side !== "staged" &&
+      input.type === "R" &&
+      input.oldFilePath !== input.newFilePath
+    ) {
+      return await git.raw(["diff", `${oldRevision}:${input.oldFilePath}`, "--", input.newFilePath]);
+    }
     return await git.raw([
       "diff",
       ...range,

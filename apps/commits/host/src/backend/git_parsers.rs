@@ -1,7 +1,7 @@
 //! Rust port of `packages/core-backend/src/parsers/gitOutputParsers.ts`.
 //! Kept aligned with the shared protocol shapes in `packages/core-protocol`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
 
@@ -19,6 +19,10 @@ pub struct GitWorkingTreeChange {
     pub old_path: Option<String>,
     pub status: &'static str,
     pub staged: bool,
+    /// Set on a staged rename whose file was edited again: one row stands for
+    /// both sides of the index, and its counts add them up.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub edited_since_staged: bool,
     pub additions: Option<i64>,
     pub deletions: Option<i64>,
     pub submodule: Option<serde_json::Value>,
@@ -110,6 +114,7 @@ pub fn parse_working_tree_changes(
                 old_path: None,
                 status: "U",
                 staged: false,
+                edited_since_staged: false,
                 additions: c.additions,
                 deletions: c.deletions,
                 submodule: None,
@@ -126,6 +131,7 @@ pub fn parse_working_tree_changes(
                     old_path: None,
                     status: "C",
                     staged: false,
+                    edited_since_staged: false,
                     additions: c.additions,
                     deletions: c.deletions,
                     submodule: None,
@@ -157,6 +163,22 @@ pub fn parse_working_tree_changes(
         if xy.len() >= 2 {
             let index_status = xy[0];
             let work_tree_status = xy[1];
+            if index_status == b'R' && work_tree_status == b'M' {
+                let c = staged.get(&path).copied().unwrap_or_default();
+                let edits = unstaged.get(&path).copied().unwrap_or_default();
+                changes.push(GitWorkingTreeChange {
+                    path,
+                    old_path,
+                    status: "R",
+                    staged: true,
+                    edited_since_staged: true,
+                    additions: c.additions.zip(edits.additions).map(|(a, b)| a + b),
+                    deletions: c.deletions.zip(edits.deletions).map(|(a, b)| a + b),
+                    submodule: None,
+                });
+                index += 1;
+                continue;
+            }
             if index_status != b'.' {
                 let c = staged.get(&path).copied().unwrap_or_default();
                 changes.push(GitWorkingTreeChange {
@@ -164,6 +186,7 @@ pub fn parse_working_tree_changes(
                     old_path: old_path.clone(),
                     status: working_tree_status(index_status),
                     staged: true,
+                    edited_since_staged: false,
                     additions: c.additions,
                     deletions: c.deletions,
                     submodule: None,
@@ -173,9 +196,10 @@ pub fn parse_working_tree_changes(
                 let c = unstaged.get(&path).copied().unwrap_or_default();
                 changes.push(GitWorkingTreeChange {
                     path,
-                    old_path: None,
+                    old_path: old_path.filter(|_| work_tree_status == b'R'),
                     status: working_tree_status(work_tree_status),
                     staged: false,
+                    edited_since_staged: false,
                     additions: c.additions,
                     deletions: c.deletions,
                     submodule: None,
@@ -185,6 +209,53 @@ pub fn parse_working_tree_changes(
         index += 1;
     }
     changes
+}
+
+/// Joins renames that are not staged. Git lists one as a deletion and an
+/// untracked file; `renames` is a `diff --numstat -z` listing that pairs them,
+/// and each pair becomes one unstaged `R` row in the untracked file's place.
+pub fn join_unstaged_renames(
+    mut changes: Vec<GitWorkingTreeChange>,
+    renames: &str,
+) -> Vec<GitWorkingTreeChange> {
+    let counts = parse_numstat_counts(renames);
+    let old_paths = parse_numstat_renames(renames);
+    let deleted: HashSet<String> = changes
+        .iter()
+        .filter(|c| !c.staged && c.status == "D")
+        .map(|c| c.path.clone())
+        .collect();
+    let mut gone = HashSet::new();
+    for change in changes.iter_mut().filter(|c| c.status == "U") {
+        let Some(old_path) = old_paths.get(&change.path).filter(|p| deleted.contains(*p)) else {
+            continue;
+        };
+        let c = counts.get(&change.path).copied().unwrap_or_default();
+        gone.insert(old_path.clone());
+        change.old_path = Some(old_path.clone());
+        change.status = "R";
+        change.additions = c.additions;
+        change.deletions = c.deletions;
+    }
+    changes.retain(|c| c.staged || c.status != "D" || !gone.contains(&c.path));
+    changes
+}
+
+/// The old path of each rename in a `diff --numstat -z` listing, by new path.
+fn parse_numstat_renames(output: &str) -> HashMap<String, String> {
+    let fields: Vec<&str> = output.split('\0').collect();
+    let mut renames = HashMap::new();
+    let mut index = 0;
+    while index < fields.len() && !fields[index].is_empty() {
+        let renamed = fields[index].split('\t').nth(2) == Some("");
+        if renamed {
+            if let (Some(old), Some(new)) = (fields.get(index + 1), fields.get(index + 2)) {
+                renames.insert((*new).to_string(), (*old).to_string());
+            }
+        }
+        index += if renamed { 3 } else { 1 };
+    }
+    renames
 }
 
 /// Upstream of each local branch that has one, keyed by branch name.

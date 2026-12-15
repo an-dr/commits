@@ -17,14 +17,18 @@ function renderRow(change: GitWorkingTreeChange, name: string, folder?: string):
   const renamedFrom =
     change.oldPath === undefined ? "" : ` ${ARROW} ${escapeHtml(change.oldPath)}`;
   return (
-    `<li class="changesFile ${change.staged ? "staged" : "unstaged"}"` +
+    `<li class="changesFile ${change.staged ? "staged" : "unstaged"}${change.editedSinceStaged ? " edited" : ""}"` +
     ` data-path="${escapeHtml(change.path)}"` +
     ` data-staged="${change.staged}" data-status="${change.status}"` +
     ` title="${escapeHtml(change.path)}${renamedFrom}">` +
     `<span class="changesFileIcon">${resolveFileIcon(widgetSettings().fileIcons, name) ?? svgIcons.file}</span>` +
     `<span class="changesFileName ${change.status}">${escapeHtml(name)}${renderLeafFolder(folder)}</span>` +
     `<span class="changesFileStaged" title="${escapeHtml(
-      change.staged ? l10n.changesStagedSection : l10n.changesUnstagedSection
+      change.editedSinceStaged
+        ? l10n.changesEditedSinceStaged
+        : change.staged
+          ? l10n.changesStagedSection
+          : l10n.changesUnstagedSection
     )}"></span>` +
     renderCounts(change) +
     `<span class="changesFileStatus" title="${statusTitle(change.status)}">${change.status}</span>` +
@@ -35,7 +39,8 @@ function renderRow(change: GitWorkingTreeChange, name: string, folder?: string):
 
 /**
  * The actions each side offers: a staged file can only be taken back out, while
- * an unstaged one can be staged or thrown away.
+ * an unstaged one can be staged or thrown away. A staged rename edited since has
+ * both sides, so it offers all three; staging and discarding act on the edits.
  */
 function renderActions(change: GitWorkingTreeChange): string {
   const button = (action: string, title: string, icon: string) =>
@@ -43,10 +48,11 @@ function renderActions(change: GitWorkingTreeChange): string {
     ` aria-label="${escapeHtml(title)}">${icon}</button>`;
   return (
     `<span class="changesFileActions">` +
-    (change.staged
-      ? button("unstage", l10n.changesUnstageFile, toolbarIcons.minus)
-      : button("stage", l10n.changesStageFile, toolbarIcons.plus) +
-        button("discard", l10n.changesDiscardFile, toolbarIcons.cross)) +
+    (change.staged ? button("unstage", l10n.changesUnstageFile, toolbarIcons.minus) : "") +
+    (!change.staged || change.editedSinceStaged
+      ? button("stage", l10n.changesStageFile, toolbarIcons.plus) +
+        button("discard", l10n.changesDiscardFile, toolbarIcons.cross)
+      : "") +
     `</span>`
   );
 }

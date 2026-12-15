@@ -22,6 +22,31 @@ export interface ChangesCardHost {
   cleanWorkingTree?: (source: HTMLElement) => void;
 }
 
+/** The message that stages, unstages, or discards one change. */
+export function changeIndexMessage(
+  repo: string,
+  action: "stage" | "unstage" | "discard",
+  change: GitWorkingTreeChange
+) {
+  const { path, oldPath } = change;
+  // A rename is two paths to Git; acting on one would split the row in two.
+  const both = change.status === "R" && oldPath !== undefined ? [oldPath, path] : [path];
+  if (action === "stage") {
+    // A staged rename's old path is gone from the index, so Git would refuse it.
+    return { command: "stageFiles" as const, repo, files: change.staged ? [path] : both };
+  }
+  if (action === "unstage") {
+    return { command: "unstageFiles" as const, repo, files: both };
+  }
+  return isUnstagedRename(change)
+    ? { command: "discardFiles" as const, repo, files: [path], untracked: true, renamedFrom: oldPath }
+    : { command: "discardFiles" as const, repo, files: [path], untracked: change.status === "U" };
+}
+
+function isUnstagedRename(change: GitWorkingTreeChange): boolean {
+  return !change.staged && change.status === "R" && change.oldPath !== undefined;
+}
+
 /** Marks the card this component rendered, so its listener ignores any other card in the container. */
 const CARD_MARK = "data-working-tree";
 
@@ -120,9 +145,13 @@ export class ChangesCard {
       return;
     }
     // Discarding is the one action Git cannot undo, so it is confirmed first.
-    const untracked = change.status === "U";
+    const question = isUnstagedRename(change)
+      ? l10n.changesDiscardRenameConfirm
+      : change.status === "U"
+        ? l10n.changesDiscardUntrackedConfirm
+        : l10n.changesDiscardConfirm;
     showConfirmationDialog(
-      (untracked ? l10n.changesDiscardUntrackedConfirm : l10n.changesDiscardConfirm).replace(
+      question.replace(
         "{0}",
         `<b><i>${escapeHtml(change.path)}</i></b>`
       ),
