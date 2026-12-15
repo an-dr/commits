@@ -19,6 +19,7 @@ export interface CommitRowsModel {
   messageIndent: number;
   /** Optional per-row indent, placing each message just past its row's active lanes. */
   rowIndent?: (index: number) => number;
+  showDiff?: boolean;
   showCommitted: boolean;
   showId: boolean;
   config: Config;
@@ -35,6 +36,7 @@ export interface CommitRowsModel {
  * drawn by the Graph widget beneath the first column, so rows only leave room.
  */
 export function renderCommitRows(m: CommitRowsModel): string {
+    const showDiff = m.showDiff === true;
     let html =
         `<tr id="tableColHeaders"><th class="tableColHeader">${l10n.graph}</th>` +
         (m.showCommitted ? `<th class="tableColHeader committedCol">${l10n.dev}</th>` : "") +
@@ -115,7 +117,10 @@ export function renderCommitRows(m: CommitRowsModel): string {
         (m.rowIndent ? m.rowIndent(i) : m.messageIndent) +
         'px">' +
         refs +
+        '<span class="commitMessage">' +
         (m.commits[i].hash === m.commitHead ? "<b>" + message + "</b>" : message) +
+        "</span>" +
+        (showDiff ? renderDiffStatSpan(m.commits[i]) : "") +
         "</span></td>" +
         (m.showCommitted
           ? '<td class="committedCol text" title="' +
@@ -172,5 +177,28 @@ export function getCompactCommitDate(dateVal: number): string {
   return isSameLocalDay(date, new Date())
     ? formatShortTime(date, viewState.locale, viewState.timeFormat)
     : formatIsoDate(date);
+}
+
+function renderDiffStatSpan(commit: GitCommitNode): string {
+  if (commit.hash === UNCOMMITTED) {
+    return "";
+  }
+  const adds = commit.additions;
+  const dels = commit.deletions;
+  if (typeof adds !== "number" && typeof dels !== "number") {
+    return "";
+  }
+  const a = adds ?? 0;
+  const d = dels ?? 0;
+  if (a === 0 && d === 0) {
+    return "";
+  }
+  return (
+    `<span class="commitDiffStat" title="+${a} -${d}">` +
+    (a > 0 ? `<span class="changesFileAdd">+${a}</span>` : "") +
+    (a > 0 && d > 0 ? " " : "") +
+    (d > 0 ? `<span class="changesFileDel">&minus;${d}</span>` : "") +
+    "</span>"
+  );
 }
 

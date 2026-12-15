@@ -1199,7 +1199,7 @@ body.filesPanelHidden #filesPanelResizeHandle {
   width: 100%;
   max-width: 0;
 }
-/* Fixed, tight programmatic widths: just wide enough for the avatar + compact
+/* Fixed, tight programmatic widths: just wide enough for avatar + compact
    date/time or short hash, leaving maximum room for commit messages. */
 #commitTable td.committedCol,
 #commitTable th.committedCol {
@@ -1219,6 +1219,22 @@ body.filesPanelHidden #filesPanelResizeHandle {
 #commitTable th.idCol {
   padding-left: 4px;
   padding-right: 4px;
+}
+#commitTable tr.commit span.description .commitMessage {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.commitDiffStat {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 #commitTable table,
 #commitTable tbody,

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Diff** column left of **Dev** in the commit table showing per-commit `+N -M` line change totals, plus a right-click context menu on the graph table header to toggle optional columns (**Diff**, **Dev**, **ID**)
+
 ### Changed
 
 - Made selected commits stand out across the commit table with a left accent rail, framed row tint, and highlighted hash pill

@@ -12,7 +12,7 @@ export type BlameHoverMode = "off" | "inline-status" | "inline" | "status";
 export type UiDensity = "Big" | "Normal" | "Compact";
 
 /** Which optional commit table columns are shown. */
-export type ColumnVisibility = { Committed: boolean; ID: boolean };
+export type ColumnVisibility = { Diff?: boolean; Committed: boolean; ID: boolean };
 
 /** How the working-tree state is shown in the status bar. */
 type DirtyIndicator = "+N -M" | "*" | "none";
@@ -86,7 +86,11 @@ export function createConfig(port: ConfigPort) {
     columnVisibility: (): ColumnVisibility => {
       const value = getConfig<Partial<ColumnVisibility>>("repository.commits.columnVisibility", {});
       // A partially written object must not hide a column the user never named.
-      return { Committed: value.Committed !== false, ID: value.ID !== false };
+      return {
+        Diff: value.Diff !== false,
+        Committed: value.Committed !== false,
+        ID: value.ID !== false
+      };
     },
     affectsTabAppearance: (event: ConfigChangeEvent): boolean =>
       event.affects(EXTENSION_ID, "uiDensity") ||

@@ -148,6 +148,7 @@ export function createLocalizedStrings(t: Translate): LocalizedStrings {
     filterPlaceholder: t("Filter {0}..."),
     noResultsFound: t("No results found."),
     graph: t("Graph"),
+    diff: t("Diff"),
     dev: t("Dev"),
     id: t("ID"),
 

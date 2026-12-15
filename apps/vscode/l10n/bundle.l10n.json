@@ -187,6 +187,7 @@
   "Filter {0}...": "Filter {0}...",
   "No results found.": "No results found.",
   "Graph": "Graph",
+  "Diff": "Diff",
   "Dev": "Dev",
   "ID": "ID",
   "Unable to load commit details": "Unable to load commit details",
@@ -408,7 +409,6 @@
   "Verdict": "Verdict",
   "Reviews": "Reviews",
   "Base": "Base",
-  "Diff": "Diff",
   "Closed": "Closed",
   "branch deleted": "branch deleted",
   "followed up": "followed up",
@@ -481,5 +481,6 @@
   "Raw": "Raw",
   "Fold long runs of unchanged lines": "Fold long runs of unchanged lines",
   "Previous Change": "Previous Change",
-  "Next Change": "Next Change"
+  "Next Change": "Next Change",
+  "Wrap long lines": "Wrap long lines"
 }

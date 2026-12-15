@@ -53,7 +53,9 @@ describe("loadCommits", () => {
       email: expect.any(String),
       date: expect.any(Number),
       message: expect.any(String),
-      refs: expect.any(Array)
+      refs: expect.any(Array),
+      additions: expect.any(Number),
+      deletions: expect.any(Number)
     });
   });
 

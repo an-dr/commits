@@ -41,6 +41,10 @@ pub struct GitCommitNode {
     pub date: i64,
     pub message: String,
     pub refs: Vec<GitRef>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub additions: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub deletions: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -163,7 +167,8 @@ impl GitGraphBackend {
         let mut log_args = vec![
             "log".into(),
             format!("--max-count={}", max_commits + 1),
-            "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%s".into(),
+            "--format=%x1e%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%s".into(),
+            "--numstat".into(),
             "--date-order".into(),
         ];
         let selected: Vec<String> = match branches {
@@ -841,6 +846,8 @@ fn history_response(history: &CachedHistory, status_text: &str, hard: bool) -> V
                 date: now,
                 message: format!("Uncommitted Changes ({changed})"),
                 refs: Vec::new(),
+                additions: None,
+                deletions: None,
             });
         }
     }
@@ -938,8 +945,15 @@ fn addition_diff(path: &str, content: &str) -> String {
 
 fn parse_commits(output: &str) -> Vec<GitCommitNode> {
     let mut commits = Vec::new();
-    for line in output.lines().filter(|l| !l.is_empty()) {
-        let fields: Vec<&str> = line.split('\u{1f}').collect();
+    for record in output.split('\u{1e}') {
+        if record.is_empty() {
+            continue;
+        }
+        let mut lines = record.lines();
+        let Some(header) = lines.next() else {
+            continue;
+        };
+        let fields: Vec<&str> = header.split('\u{1f}').collect();
         if fields.len() != 6 {
             continue;
         }
@@ -948,6 +962,23 @@ fn parse_commits(output: &str) -> Vec<GitCommitNode> {
         } else {
             fields[1].split(' ').map(str::to_string).collect()
         };
+        let mut additions: u64 = 0;
+        let mut deletions: u64 = 0;
+        for stat_line in lines {
+            if stat_line.is_empty() {
+                continue;
+            }
+            let mut parts = stat_line.split('\t');
+            let (Some(a), Some(d), Some(_path)) = (parts.next(), parts.next(), parts.next()) else {
+                continue;
+            };
+            if let Ok(n) = a.parse::<u64>() {
+                additions = additions.saturating_add(n);
+            }
+            if let Ok(n) = d.parse::<u64>() {
+                deletions = deletions.saturating_add(n);
+            }
+        }
         commits.push(GitCommitNode {
             hash: fields[0].to_string(),
             parent_hashes,
@@ -956,6 +987,8 @@ fn parse_commits(output: &str) -> Vec<GitCommitNode> {
             date: fields[4].parse::<i64>().unwrap_or(0),
             message: fields[5].to_string(),
             refs: Vec::new(),
+            additions: Some(additions),
+            deletions: Some(deletions),
         });
     }
     commits

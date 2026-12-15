@@ -19,6 +19,8 @@ export type GitCommitNode = {
   date: number;
   message: string;
   refs: GitRef[];
+  additions?: number;
+  deletions?: number;
 };
 
 export type GitLogEntry = {
@@ -28,6 +30,8 @@ export type GitLogEntry = {
   email: string;
   date: number;
   message: string;
+  additions?: number;
+  deletions?: number;
 };
 
 export type GitFileChange = {

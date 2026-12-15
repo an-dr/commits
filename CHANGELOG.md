@@ -8,6 +8,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - Scrollable **Changelog** window under **Help → Changelog**, rendered from `CHANGELOG.md` with a left-hand version table of contents, scroll-spy, and colour-coded category badges.
 - **Help → VS Code Extension** link to the [Commits – Git Graph](https://marketplace.visualstudio.com/items?itemName=an-dr.commits) Visual Studio Marketplace listing.
+- **Diff** column left of **Dev** in the commit table showing per-commit `+N -M` line change totals, plus a right-click context menu on the graph table header to toggle optional columns (**Diff**, **Dev**, **ID**; **Graph** stays always visible).
 
 ### Changed
 
