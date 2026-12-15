@@ -38,8 +38,6 @@ export interface GraphServices {
   gitStatusMonitor: GitStatusMonitor;
   runRemoteOperation: (operation: "fetch" | "pull" | "push") => Promise<string | null>;
   credentialGit: (repo: string) => SimpleGit;
-  /** Opens a review in its own editor tab; set by the caller that owns the tabs. */
-  openReviewTab?: (repo: string, reviewId: string, draft?: string) => void;
 }
 
 /**
@@ -103,8 +101,7 @@ export function graphWebviewOptions(extensionPath: string): vscode.WebviewOption
 export function attachGraphSurface(
   host: GraphHost,
   services: GraphServices,
-  kind: GraphSurfaceKind = "graph",
-  review?: { repo: string; reviewId: string; draft?: string }
+  kind: GraphSurfaceKind = "graph"
 ): vscode.Disposable {
   const { config, extensionPath, extensionState, avatarManager, repoManager } = services;
   const disposables: vscode.Disposable[] = [];
@@ -113,6 +110,7 @@ export function attachGraphSurface(
   const dataSource = new DataSource(gitClient, config.gitPath);
   let isGraphLoaded = false;
   let wasVisible = host.visible;
+  let reviewOpen = false;
 
   // The watcher and the bridge need each other, so the bridge is bound late.
   let bridge: WebviewBridge | undefined;
@@ -142,7 +140,7 @@ export function attachGraphSurface(
   };
   repoChangeListeners.add(onRepoChanged);
   disposables.push({ dispose: () => repoChangeListeners.delete(onRepoChanged) });
-  // A review saved in its tab changes the marks in the graph, and the other way round.
+  // A review saved in one surface changes the marks in the others.
   const onReviewChanged = (source: object) => {
     if (source !== surfaceId) {
       post({ command: "reviewsChanged" });
@@ -183,7 +181,9 @@ export function attachGraphSurface(
     onViewSelectedRepo: (repo) => {
       followedRepo = repo;
     },
-    openReviewTab: services.openReviewTab,
+    onReviewOpen: (open) => {
+      reviewOpen = open;
+    },
     onReviewsChanged: () => {
       for (const listener of reviewChangeListeners) {
         listener(surfaceId);
@@ -198,11 +198,12 @@ export function attachGraphSurface(
       extensionPath,
       extensionState,
       repoManager,
-      surface: kind,
-      review
+      surface: kind
     });
     host.webview.html = result.html;
     isGraphLoaded = result.isGraphLoaded;
+    // A new page starts on the graph.
+    reviewOpen = false;
   }
 
   render();
@@ -212,6 +213,19 @@ export function attachGraphSurface(
         return;
       }
       wasVisible = host.visible;
+      if (reviewOpen) {
+        // Rebuilding the page would throw away the review and any comment being
+        // typed, so it stays, and only catches up with what it missed.
+        if (host.visible) {
+          post({
+            command: "loadRepos",
+            repos: repoManager.getRepos(),
+            lastActiveRepo: followedRepo
+          });
+          post({ command: "refresh" });
+        }
+        return;
+      }
       if (host.visible) {
         onPanelShown();
         render();

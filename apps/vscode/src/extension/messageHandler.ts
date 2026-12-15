@@ -34,7 +34,7 @@ import {
   stageFiles,
   unstageFiles
 } from "@an-dr/commits-core-backend/actions/workingTree";
-import { GitClient } from "@an-dr/commits-core-backend/gitClient";
+import { createGit, GitClient } from "@an-dr/commits-core-backend/gitClient";
 import { authorIdentity } from "@an-dr/commits-core-backend/queries/authorIdentity";
 import { commitComparison } from "@an-dr/commits-core-backend/queries/commitComparison";
 import { commitDetails } from "@an-dr/commits-core-backend/queries/commitDetails";
@@ -131,8 +131,8 @@ export function registerMessageHandlers(
      * repository, so the caller does not echo it back to the view.
      */
     onViewSelectedRepo?: (repo: string) => void;
-    /** Opens a review in its own editor tab. */
-    openReviewTab?: (repo: string, reviewId: string, draft?: string) => void;
+    /** Called when the page opens a review over the graph, and when it returns to the graph. */
+    onReviewOpen?: (open: boolean) => void;
     /** Called after a review file was written or deleted, so other surfaces refresh their marks. */
     onReviewsChanged?: () => void;
     /** Test seam for the non-interactive Git operation runner. */
@@ -314,15 +314,17 @@ export function registerMessageHandlers(
     }
   });
 
-  bridge.onMessage("openReviewTab", async (msg) => {
-    deps.openReviewTab?.(msg.repo, msg.reviewId, msg.draft);
+  bridge.onMessage("reviewOpen", (msg) => {
+    deps.onReviewOpen?.(msg.open);
   });
 
   bridge.onMessage("reviewGit", async (msg) => {
-    const { command: _command, repo: _repo, requestId, ...request } = msg;
+    const { command: _command, repo, requestId, ...request } = msg;
     bridge.post({
       command: "reviewGit",
-      ...(await reviewGit(gitClient.getInstance(), requestId, request))
+      // A review stays open when another repository is selected, so it reads
+      // its own rather than the selected one.
+      ...(await reviewGit(createGit(repo, config.gitPath()), requestId, request))
     });
   });
 

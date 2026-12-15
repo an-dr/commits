@@ -51,8 +51,8 @@ export interface ReviewViewOptions {
   repo: string;
   /** Git `user.name`, recorded on every comment. */
   author: string;
-  /** Shows the Back button; absent when the view is the whole page, as in a VS Code tab. */
-  onBack?: () => void;
+  /** The Back button: returns to the graph. */
+  onBack: () => void;
   /** Called after every saved change, so the graph can refresh its marks. */
   onSaved?: (review: Review) => void;
   /**
@@ -282,7 +282,7 @@ export class ReviewView {
     const data = action.dataset;
     switch (data.action) {
       case "back":
-        this.options.onBack?.();
+        this.options.onBack();
         break;
       case "tab":
         this.tab = data.tab === "all" ? "all" : data.tab === "comments" ? "comments" : "changes";
@@ -663,7 +663,7 @@ export class ReviewView {
     const verdicts: ReviewVerdict[] = ["inProgress", "changesRequested", "approved"];
     return (
       '<div class="diffHeader reviewHeader">' +
-      (this.options.onBack ? `<button class="reviewIconText" data-action="back" title="${escapeHtml(l10n.reviewBack)}">${toolbarIcons.arrowLeft}${escapeHtml(l10n.reviewBack)}</button>` : "") +
+      `<button class="reviewIconText" data-action="back" title="${escapeHtml(l10n.reviewBack)}">${toolbarIcons.arrowLeft}${escapeHtml(l10n.reviewBack)}</button>` +
       `<button class="${this.sidebarMode === "pinned" ? "active" : ""}" data-action="sidebar" title="${escapeHtml(sidebarTitle(this.sidebarMode))}">${SIDEBAR_ICONS[this.sidebarMode]}</button>` +
       `<span class="reviewTitle" title="${escapeHtml((target.diff === "merge" ? l10n.reviewMergeDiff : l10n.reviewFullDiff) + " · " + short(target.base) + ".." + short(target.head))}">${title}</span>` +
       '<span class="reviewSpacer"></span>' +
