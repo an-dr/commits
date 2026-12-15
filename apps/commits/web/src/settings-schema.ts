@@ -124,6 +124,7 @@ export const CORE_SETTING_DEFINITIONS: readonly CoreSettingDefinition[] = [
   setting("dialog.repoInProgress.confirmAbort", "boolean", "General", "Asks for confirmation before aborting an in-progress Git operation (merge, rebase, etc.).", true),
   setting("uiDensity", "string", "General", "Overall spacing and sizing of the interface.", "Normal", ["Big", "Normal", "Compact"]),
   setting("repository.commits.columnVisibility", "columns", "Commits Table", "Which optional columns (Diff, Committed, ID) are shown in the commits table.", { Diff: true, Committed: true, ID: true }),
+  setting("repository.commits.diffDisplay", "string", "Commits Table", "How per-commit diff size is shown in the commits table: compact T-shirt size badges (S, M, L, XL) or exact +N -M line counts.", "Size", ["Size", "Numbers"]),
   setting("keyboardShortcut.refresh", "string", "General", "Keyboard shortcut that refreshes the commit graph.", "CTRL/CMD + R", shortcutOptions),
 ];
 

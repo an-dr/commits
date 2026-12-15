@@ -20,6 +20,7 @@ export interface CommitRowsModel {
   /** Optional per-row indent, placing each message just past its row's active lanes. */
   rowIndent?: (index: number) => number;
   showDiff?: boolean;
+  diffDisplay?: "Size" | "Numbers";
   showCommitted: boolean;
   showId: boolean;
   config: Config;
@@ -37,6 +38,7 @@ export interface CommitRowsModel {
  */
 export function renderCommitRows(m: CommitRowsModel): string {
     const showDiff = m.showDiff === true;
+    const diffDisplay = m.diffDisplay ?? "Size";
     let html =
         `<tr id="tableColHeaders"><th class="tableColHeader">${l10n.graph}</th>` +
         (m.showCommitted ? `<th class="tableColHeader committedCol">${l10n.dev}</th>` : "") +
@@ -120,7 +122,7 @@ export function renderCommitRows(m: CommitRowsModel): string {
         '<span class="commitMessage">' +
         (m.commits[i].hash === m.commitHead ? "<b>" + message + "</b>" : message) +
         "</span>" +
-        (showDiff ? renderDiffStatSpan(m.commits[i]) : "") +
+        (showDiff ? renderDiffStatSpan(m.commits[i], diffDisplay) : "") +
         "</span></td>" +
         (m.showCommitted
           ? '<td class="committedCol text" title="' +
@@ -179,7 +181,36 @@ export function getCompactCommitDate(dateVal: number): string {
     : formatIsoDate(date);
 }
 
-function renderDiffStatSpan(commit: GitCommitNode): string {
+/** Buckets a commit's total changed lines into a 4-level size tier (S/M/L/XL). */
+export function classifyDiffSize(totalChangedLines: number): "S" | "M" | "L" | "XL" | null {
+  if (totalChangedLines <= 0) return null;
+  if (totalChangedLines <= 20) return "S";
+  if (totalChangedLines <= 100) return "M";
+  if (totalChangedLines <= 400) return "L";
+  return "XL";
+}
+
+const SIZE_LEVELS: Record<"S" | "M" | "L" | "XL", number> = { S: 1, M: 2, L: 3, XL: 4 };
+
+/** Four-bar magnitude SVG icon representing S (1 bar) through XL (4 bars). */
+function renderDiffSizeIcon(size: "S" | "M" | "L" | "XL"): string {
+  const lit = SIZE_LEVELS[size];
+  const bars = [
+    { x: 1, y: 8, h: 4 },
+    { x: 5, y: 6, h: 6 },
+    { x: 9, y: 4, h: 8 },
+    { x: 13, y: 2, h: 10 }
+  ];
+  const rects = bars
+    .map(
+      (b, idx) =>
+        `<rect x="${b.x}" y="${b.y}" width="2.6" height="${b.h}" rx="0.8" class="${idx < lit ? "lit" : "dim"}"/>`
+    )
+    .join("");
+  return `<svg class="commitDiffSizeIcon" viewBox="0 0 16 14" width="16" height="14" aria-hidden="true">${rects}</svg>`;
+}
+
+function renderDiffStatSpan(commit: GitCommitNode, mode: "Size" | "Numbers"): string {
   if (commit.hash === UNCOMMITTED) {
     return "";
   }
@@ -190,8 +221,16 @@ function renderDiffStatSpan(commit: GitCommitNode): string {
   }
   const a = adds ?? 0;
   const d = dels ?? 0;
-  if (a === 0 && d === 0) {
+  const total = a + d;
+  if (total <= 0) {
     return "";
+  }
+  if (mode === "Size") {
+    const size = classifyDiffSize(total);
+    if (size === null) return "";
+    return (
+      `<span class="commitDiffStat"><span class="commitDiffSize tone-${size.toLowerCase()}" title="${size} · +${a} -${d} (${total} lines)">${renderDiffSizeIcon(size)}</span></span>`
+    );
   }
   return (
     `<span class="commitDiffStat" title="+${a} -${d}">` +

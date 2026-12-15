@@ -39,6 +39,7 @@ export type WebviewHtmlConfig = Pick<
   | "avatarShape"
   | "avatarSize"
   | "columnVisibility"
+  | "diffDisplay"
   | "committedVisual"
   | "dateFormat"
   | "timeFormat"
@@ -96,6 +97,7 @@ export function buildWebviewHtml(opts: {
     branchPanelFlattenSingleChildGroups: config.branchPanelFlattenSingleChildGroups(),
     confirmAbortRepoInProgress: config.confirmAbortRepoInProgress(),
     columnVisibility: config.columnVisibility(),
+    diffDisplay: config.diffDisplay(),
     graphColours: config.graphColours(),
     graphStyle: config.graphStyle(),
     initialLoadCommits: config.initialLoadCommits(),

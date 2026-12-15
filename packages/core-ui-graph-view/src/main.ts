@@ -1955,6 +1955,7 @@ class GitGraphView {
       messageIndent,
       rowIndent: (i) => this.graph.getRowIndent(i),
       showDiff,
+      diffDisplay: viewState.diffDisplay ?? "Size",
       showCommitted,
       showId,
       config: this.config,
@@ -2855,10 +2856,10 @@ class GitGraphView {
     }
   }
 
-  /** Re-measures horizontal and vertical row layout after live style changes. */
+  /** Re-renders the table and graph after live style/display settings change. */
   public syncLayout() {
     if (this.commits.length > 0) {
-      this.applyTableLayout();
+      this.render();
     }
   }
 

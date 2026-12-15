@@ -4,7 +4,7 @@
 
 ### Added
 
-- **Diff** column left of **Dev** in the commit table showing per-commit `+N -M` line change totals, plus a right-click context menu on the graph table header to toggle optional columns (**Diff**, **Dev**, **ID**)
+- Right-aligned per-commit **Diff** indicator in the commit table (defaulting to a 4-bar `S` / `M` / `L` / `XL` size icon, configurable to exact `+N -M` numbers via `commits.repository.commits.diffDisplay`), plus a right-click context menu on the graph table header to toggle optional columns (**Diff**, **Dev**, **ID**)
 
 ### Changed
 

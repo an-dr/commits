@@ -501,6 +501,15 @@
           "additionalProperties": false,
           "description": "Which optional commit table columns are shown."
         },
+        "commits.repository.commits.diffDisplay": {
+          "type": "string",
+          "default": "Size",
+          "enum": [
+            "Size",
+            "Numbers"
+          ],
+          "description": "How per-commit diff size is shown in the commits table: compact T-shirt size badges (S, M, L, XL) or exact +N -M line counts."
+        },
         "commits.keyboardShortcut.refresh": {
           "type": "string",
           "default": "CTRL/CMD + R",

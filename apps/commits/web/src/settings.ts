@@ -27,6 +27,7 @@ export function createViewState(settings: SettingsDocument = DEFAULT_SETTINGS): 
     branchPanelFlattenSingleChildGroups: value("branchPanel.flattenSingleChildGroups"),
     confirmAbortRepoInProgress: value("dialog.repoInProgress.confirmAbort"),
     columnVisibility: value("repository.commits.columnVisibility"),
+    diffDisplay: value("repository.commits.diffDisplay"),
     graphColours: value("graphColours"),
     graphStyle: value("graphStyle"),
     initialLoadCommits: value("initialLoadCommits"),
