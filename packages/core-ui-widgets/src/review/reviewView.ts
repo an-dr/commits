@@ -637,7 +637,7 @@ export class ReviewView {
     const bar = renderTabBarHtml({
       className: "reviewTabs",
       items: [
-        { id: "changes", icon: toolbarIcons.changedFiles, label: l10n.reviewChangedFiles, count: this.changes.length, dataAction: "tab", active: this.tab === "changes" },
+        { id: "changes", icon: toolbarIcons.changedFiles, label: l10n.reviewChangedFiles, count: null, dataAction: "tab", active: this.tab === "changes" },
         { id: "all", icon: toolbarIcons.folder, label: l10n.reviewAllFiles, count: null, dataAction: "tab", active: this.tab === "all" },
         { id: "comments", icon: toolbarIcons.comment, label: l10n.reviewComments, count: open, dataAction: "tab", active: this.tab === "comments" }
       ]

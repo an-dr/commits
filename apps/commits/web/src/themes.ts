@@ -45,22 +45,22 @@ export interface ThemePreset {
 }
 
 export const LIGHT_THEMES: readonly ThemePreset[] = [
-  preset("silver", "Silver", "light", ["#f3f3f4", "#e6e6e8", "#f8f8f9", "#24292f", "#d0d0d4", "#ffffff", "#dcdce0", "#d4e4f7", "#111111", "#0066cc", "#1a7f37", "#cf222e", "#9a6700", "rgba(0,0,0,.18)"],
+  preset("silver", "Silver", "light", ["#f3f3f4", "#e6e6e8", "#f8f8f9", "#24292f", "#d0d0d4", "#ffffff", "#dcdce0", "#d4e4f7", "#111111", "#0066cc", "#2f7d75", "#ca3a7d", "#b37a00", "rgba(0,0,0,.18)"],
     ["#0000ff", "#a31515", "#008000", "#098658", "#795e26", "#267f99", "#001080", "#0070c1", "#af00db", "#800000"]),
-  preset("paper", "Paper", "light", ["#f3f3f3", "#eeeeee", "#ffffff", "#24292f", "#c8c8c8", "#ffffff", "#e8e8e8", "#d7e7ff", "#111111", "#007fd4", "#1a7f37", "#cf222e", "#9a6700", "rgba(0,0,0,.25)"],
+  preset("paper", "Paper", "light", ["#f3f3f3", "#eeeeee", "#ffffff", "#24292f", "#c8c8c8", "#ffffff", "#e8e8e8", "#d7e7ff", "#111111", "#007fd4", "#2f7d75", "#ca3a7d", "#b37a00", "rgba(0,0,0,.25)"],
     ["#0000ff", "#a31515", "#008000", "#098658", "#795e26", "#267f99", "#001080", "#0070c1", "#af00db", "#800000"]),
-  preset("solarized-light", "Solarized Light", "light", ["#fdf6e3", "#eee8d5", "#fffaf0", "#586e75", "#d4cbb7", "#fffaf0", "#e8dfca", "#d5e5e8", "#073642", "#268bd2", "#859900", "#dc322f", "#b58900", "rgba(7,54,66,.22)"],
+  preset("solarized-light", "Solarized Light", "light", ["#fdf6e3", "#eee8d5", "#fffaf0", "#586e75", "#d4cbb7", "#fffaf0", "#e8dfca", "#d5e5e8", "#073642", "#268bd2", "#2f7d75", "#ca3a7d", "#b58900", "rgba(7,54,66,.22)"],
     ["#738a00", "#1f8a82", "#7c8b8b", "#d33682", "#268bd2", "#9c7600", "#6c71c4", "#cb4b16", "#dc322f", "#268bd2"]),
-  preset("high-contrast-light", "High Contrast Light", "light", ["#ffffff", "#ffffff", "#ffffff", "#000000", "#000000", "#ffffff", "#e5e5e5", "#000000", "#ffffff", "#005fb8", "#006b1b", "#b00020", "#725c00", "rgba(0,0,0,.35)"],
+  preset("high-contrast-light", "High Contrast Light", "light", ["#ffffff", "#ffffff", "#ffffff", "#000000", "#000000", "#ffffff", "#e5e5e5", "#000000", "#ffffff", "#005fb8", "#1b665f", "#a31b5c", "#8a5b00", "rgba(0,0,0,.35)"],
     ["#0000c0", "#a31515", "#515151", "#096d48", "#5e2cbc", "#185e73", "#001080", "#7a3e00", "#9a0070", "#800000"]),
 ];
 
 export const DARK_THEMES: readonly ThemePreset[] = [
-  preset("graphite", "Graphite", "dark", ["#1e1e1e", "#181818", "#252526", "#d4d4d4", "#454545", "#313131", "#2a2d2e", "#04395e", "#ffffff", "#007fd4", "#89d185", "#f14c4c", "#cca700", "rgba(0,0,0,.55)"],
+  preset("graphite", "Graphite", "dark", ["#1e1e1e", "#181818", "#252526", "#d4d4d4", "#454545", "#313131", "#2a2d2e", "#04395e", "#ffffff", "#007fd4", "#61aea6", "#de4d90", "#f3b33e", "rgba(0,0,0,.55)"],
     ["#569cd6", "#ce9178", "#6a9955", "#b5cea8", "#dcdcaa", "#4ec9b0", "#9cdcfe", "#4fc1ff", "#c586c0", "#569cd6"]),
-  preset("midnight", "Midnight", "dark", ["#0d1117", "#010409", "#161b22", "#c9d1d9", "#30363d", "#0d1117", "#21262d", "#1f6feb", "#ffffff", "#58a6ff", "#3fb950", "#f85149", "#d29922", "rgba(0,0,0,.7)"],
+  preset("midnight", "Midnight", "dark", ["#0d1117", "#010409", "#161b22", "#c9d1d9", "#30363d", "#0d1117", "#21262d", "#1f6feb", "#ffffff", "#58a6ff", "#61aea6", "#e05596", "#f3b33e", "rgba(0,0,0,.7)"],
     ["#ff7b72", "#a5d6ff", "#8b949e", "#79c0ff", "#d2a8ff", "#ffa657", "#e3b341", "#79c0ff", "#ff7b72", "#7ee787"]),
-  preset("high-contrast-dark", "High Contrast Dark", "dark", ["#000000", "#000000", "#000000", "#ffffff", "#ffffff", "#000000", "#333333", "#ffffff", "#000000", "#00aaff", "#7fff7f", "#ff6b6b", "#ffff00", "rgba(255,255,255,.28)"],
+  preset("high-contrast-dark", "High Contrast Dark", "dark", ["#000000", "#000000", "#000000", "#ffffff", "#ffffff", "#000000", "#333333", "#ffffff", "#000000", "#00aaff", "#7ed4cb", "#ff6eb0", "#ffd15c", "rgba(255,255,255,.28)"],
     ["#6fc3ff", "#ffa07a", "#8fd18f", "#d7f5b0", "#ffff9e", "#5ff5d5", "#b3e6ff", "#7fd8ff", "#ff9eff", "#6fc3ff"]),
 ];
 
@@ -144,6 +144,11 @@ function applyTheme(theme: ThemePreset): void {
     "--vscode-gitDecoration-addedResourceForeground": colours.positive,
     "--vscode-gitDecoration-deletedResourceForeground": colours.negative,
     "--vscode-gitDecoration-modifiedResourceForeground": colours.warning,
+    "--commits-added": colours.positive,
+    "--commits-deleted": colours.negative,
+    "--commits-modified": colours.warning,
+    "--vscode-diffEditor-insertedTextBackground": "rgba(97, 174, 166, 0.22)",
+    "--vscode-diffEditor-removedTextBackground": "rgba(202, 58, 125, 0.22)",
     // The banners and the repo selector's submodule markers read as warnings
     // and errors, so they follow the theme's own two colours for those rather
     // than a hard-coded amber that goes muddy on half the presets.

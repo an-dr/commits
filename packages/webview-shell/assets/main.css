@@ -758,10 +758,13 @@ body.fullDiffPanelHidden #fullDiffPanel {
   flex: 1 1 auto;
 }
 .diffAdded {
-  background: var(--vscode-diffEditor-insertedTextBackground, rgba(0, 255, 0, 0.12));
+  background: var(--commits-diff-added-bg, rgba(97, 174, 166, 0.22));
 }
 .diffRemoved {
-  background: var(--vscode-diffEditor-removedTextBackground, rgba(255, 0, 0, 0.12));
+  background: var(--commits-diff-deleted-bg, rgba(202, 58, 125, 0.22));
+}
+.diffModified {
+  background: var(--commits-diff-modified-bg, rgba(243, 179, 62, 0.2));
 }
 .diffSpacer {
   opacity: 0.5;
@@ -805,6 +808,12 @@ body.fullDiffPanelHidden #fullDiffPanel {
    other names, because a --syntax-* defined here would shadow the host's
    values set on the document root. */
 body {
+  --commits-added: #61aea6;
+  --commits-deleted: #de4d90;
+  --commits-modified: #f3b33e;
+  --commits-diff-added-bg: rgba(97, 174, 166, 0.22);
+  --commits-diff-deleted-bg: rgba(202, 58, 125, 0.22);
+  --commits-diff-modified-bg: rgba(243, 179, 62, 0.2);
   --syntax-fallback-keyword: #0000ff;
   --syntax-fallback-string: #a31515;
   --syntax-fallback-comment: #008000;
@@ -888,11 +897,19 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) {
 .hljs-selector-pseudo {
   color: var(--syntax-tag, var(--syntax-fallback-tag));
 }
+body.vscode-light {
+  --commits-added: #2f7d75;
+  --commits-deleted: #ca3a7d;
+  --commits-modified: #b37a00;
+  --commits-diff-added-bg: rgba(97, 174, 166, 0.22);
+  --commits-diff-deleted-bg: rgba(202, 58, 125, 0.2);
+  --commits-diff-modified-bg: rgba(243, 179, 62, 0.22);
+}
 .hljs-addition {
-  color: var(--vscode-gitDecoration-addedResourceForeground);
+  color: var(--commits-added);
 }
 .hljs-deletion {
-  color: var(--vscode-gitDecoration-deletedResourceForeground);
+  color: var(--commits-deleted);
 }
 .hljs-section,
 .hljs-strong {
@@ -1287,13 +1304,10 @@ body.vscode-light .commitDiffSize.tone-m {
   color: #0066cc;
 }
 .commitDiffSize.tone-l {
-  color: #d6940a;
+  color: var(--commits-modified);
 }
 .commitDiffSize.tone-xl {
-  color: #e03e8c;
-}
-body.vscode-light .commitDiffSize.tone-xl {
-  color: #d81b78;
+  color: var(--commits-deleted);
 }
 #commitTable table,
 #commitTable tbody,
@@ -1432,20 +1446,20 @@ svg.fileIcon {
   text-overflow: ellipsis;
 }
 .changesFileName.A {
-  color: var(--vscode-gitDecoration-addedResourceForeground);
+  color: var(--commits-added);
 }
 .changesFileName.D {
-  color: var(--vscode-gitDecoration-deletedResourceForeground);
+  color: var(--commits-deleted);
 }
 .changesFileName.M,
 .changesFileName.R {
-  color: var(--vscode-gitDecoration-modifiedResourceForeground);
+  color: var(--commits-modified);
 }
 .changesFileName.C {
-  color: var(--vscode-gitDecoration-conflictingResourceForeground, var(--vscode-gitDecoration-modifiedResourceForeground));
+  color: var(--commits-deleted);
 }
 .changesFileName.U {
-  color: var(--vscode-gitDecoration-untrackedResourceForeground, var(--vscode-gitDecoration-addedResourceForeground));
+  color: var(--commits-added);
 }
 /* Which side of the index the row is on. A filled dot is staged, a hollow ring
    is not, so the distinction survives without a section heading above it. */
@@ -1453,13 +1467,13 @@ svg.fileIcon {
   flex: 0 0 auto;
   width: 7px;
   height: 7px;
-  border: 1px solid var(--vscode-gitDecoration-modifiedResourceForeground, currentColor);
+  border: 1px solid var(--commits-modified);
   border-radius: 50%;
   opacity: 0.75;
 }
 .changesFile.staged .changesFileStaged {
-  background: var(--vscode-gitDecoration-addedResourceForeground, currentColor);
-  border-color: var(--vscode-gitDecoration-addedResourceForeground, currentColor);
+  background: var(--commits-added);
+  border-color: var(--commits-added);
 }
 .changesFileCounts {
   margin-left: auto;
@@ -1467,11 +1481,11 @@ svg.fileIcon {
   font-size: 11px;
 }
 .changesFileAdd {
-  color: var(--vscode-gitDecoration-addedResourceForeground);
+  color: var(--commits-added);
 }
 .changesFileDel {
   margin-left: 4px;
-  color: var(--vscode-gitDecoration-deletedResourceForeground);
+  color: var(--commits-deleted);
 }
 .changesFileStatus {
   flex: 0 0 14px;
@@ -1623,13 +1637,13 @@ svg.fileIcon {
   white-space: nowrap;
 }
 .gitFile {
-  color: var(--vscode-gitDecoration-modifiedResourceForeground);
+  color: var(--commits-modified);
 }
 .gitFile.A {
-  color: var(--vscode-gitDecoration-addedResourceForeground);
+  color: var(--commits-added);
 }
 .gitFile.D {
-  color: var(--vscode-gitDecoration-deletedResourceForeground);
+  color: var(--commits-deleted);
 }
 .gitFile.gitDiffPossible {
   cursor: pointer;
@@ -1660,10 +1674,10 @@ svg.fileIcon {
   cursor: help;
 }
 .gitFileAdditions {
-  color: var(--vscode-gitDecoration-addedResourceForeground);
+  color: var(--commits-added);
 }
 .gitFileDeletions {
-  color: var(--vscode-gitDecoration-deletedResourceForeground);
+  color: var(--commits-deleted);
 }
 
 /* Centered on the row rather than nudged down from the top, so it scales
@@ -2601,10 +2615,10 @@ tr.filterHidden {
   background: rgba(128, 128, 128, 0.07);
 }
 .ncdAdd {
-  color: var(--vscode-gitDecoration-addedResourceForeground, #3f8f3a);
+  color: var(--commits-added);
 }
 .ncdDel {
-  color: var(--vscode-gitDecoration-deletedResourceForeground, #c8394a);
+  color: var(--commits-deleted);
 }
 .ncdActions {
   display: flex;
@@ -2616,11 +2630,11 @@ tr.filterHidden {
   opacity: 0.7;
 }
 .ncdCounter.warn {
-  color: var(--vscode-editorWarning-foreground, #b06d00);
+  color: var(--commits-modified);
   opacity: 1;
 }
 .ncdCounter.over {
-  color: var(--vscode-gitDecoration-deletedResourceForeground, #c8394a);
+  color: var(--commits-deleted);
   opacity: 1;
 }
 /* The working tree's area is not one card but two parts: the composer card,
@@ -3533,7 +3547,7 @@ body.newGraphVisual .gitRef.tag > .gitRefName:first-child {
 }
 .reviewCount.done,
 .reviewState.done {
-  color: var(--vscode-gitDecoration-addedResourceForeground);
+  color: var(--commits-added);
 }
 .reviewEmpty {
   padding: 12px;
@@ -3644,7 +3658,7 @@ body.newGraphVisual .gitRef.tag > .gitRefName:first-child {
   white-space: normal;
 }
 .reviewThread.resolved {
-  border-left-color: var(--vscode-gitDecoration-addedResourceForeground);
+  border-left-color: var(--commits-added);
   opacity: 0.75;
 }
 .reviewThread.changed {
@@ -3705,7 +3719,7 @@ body.newGraphVisual .gitRef.tag > .gitRefName:first-child {
   padding: 4px 6px;
   font-size: 12px;
   white-space: pre-wrap;
-  background: var(--vscode-diffEditor-removedTextBackground);
+  background: var(--commits-diff-deleted-bg);
 }
 .reviewCommentItem {
   cursor: pointer;
@@ -3784,8 +3798,8 @@ body.newGraphVisual .gitRef.tag > .gitRefName:first-child {
   background: color-mix(in srgb, var(--vscode-focusBorder) 18%, transparent);
 }
 .reviewChip.approved {
-  color: var(--vscode-gitDecoration-addedResourceForeground);
-  border-color: var(--vscode-gitDecoration-addedResourceForeground);
+  color: var(--commits-added);
+  border-color: var(--commits-added);
 }
 .reviewChip.changesRequested {
   color: var(--vscode-editorError-foreground);
@@ -3986,12 +4000,12 @@ body:has(> .reviewView) #dialog.active {
   visibility: hidden;
 }
 .reviewView button.reviewCheck:not(.on):hover {
-  border-color: var(--vscode-gitDecoration-addedResourceForeground);
-  background: color-mix(in srgb, var(--vscode-gitDecoration-addedResourceForeground) 14%, transparent);
+  border-color: var(--commits-added);
+  background: color-mix(in srgb, var(--commits-added) 14%, transparent);
 }
 .reviewView button.reviewCheck.on {
-  border-color: var(--vscode-gitDecoration-addedResourceForeground);
-  background: var(--vscode-gitDecoration-addedResourceForeground);
+  border-color: var(--commits-added);
+  background: var(--commits-added);
   color: #fff;
 }
 .reviewView button.reviewCheck.on:hover {
@@ -4020,7 +4034,7 @@ body:has(> .reviewView) #dialog.active {
 }
 .reviewCount.done,
 .reviewState.done {
-  color: var(--vscode-gitDecoration-addedResourceForeground);
+  color: var(--commits-added);
 }
 .reviewEmpty {
   padding: 12px;
@@ -4131,7 +4145,7 @@ body:has(> .reviewView) #dialog.active {
   white-space: normal;
 }
 .reviewThread.resolved {
-  border-left-color: var(--vscode-gitDecoration-addedResourceForeground);
+  border-left-color: var(--commits-added);
   opacity: 0.75;
 }
 .reviewThread.changed {
@@ -4192,7 +4206,7 @@ body:has(> .reviewView) #dialog.active {
   padding: 4px 6px;
   font-size: 12px;
   white-space: pre-wrap;
-  background: var(--vscode-diffEditor-removedTextBackground);
+  background: var(--commits-diff-deleted-bg);
 }
 .reviewCommentItem {
   cursor: pointer;
@@ -4271,8 +4285,8 @@ body:has(> .reviewView) #dialog.active {
   background: color-mix(in srgb, var(--vscode-focusBorder) 18%, transparent);
 }
 .reviewChip.approved {
-  color: var(--vscode-gitDecoration-addedResourceForeground);
-  border-color: var(--vscode-gitDecoration-addedResourceForeground);
+  color: var(--commits-added);
+  border-color: var(--commits-added);
 }
 .reviewChip.changesRequested {
   color: var(--vscode-editorError-foreground);

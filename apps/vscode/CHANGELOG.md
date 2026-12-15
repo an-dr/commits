@@ -15,6 +15,7 @@
 - Graduated code reviews (and the shared expandable file diff) out of experimental settings so they are always enabled and removed the `commits.experimental.reviews` setting
 - Added 3-state pinned / auto-hide / hidden cycling (with edge-hover slide-out) to both the left Branches panel and right Files/Details panel, matching the Review sidebar
 - Aligned the main window's diff panel header and typography with the Review diff, adding shared text zoom and line-wrap controls
+- Switched added, deleted, and modified/changed indicators across the UI and file diffs (`+N` / `-M`, file statuses, reviewed checkmarks, and side-by-side diff rows) to the Commits branch palette (sage-teal green-ish, magenta, and gold) and removed the redundant count badge from the Review **Changed** tab
 
 ### Fixed
 
