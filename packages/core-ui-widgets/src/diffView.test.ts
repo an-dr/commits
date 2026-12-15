@@ -78,6 +78,29 @@ describe("renderDiffView", () => {
     expect(rows.map((r) => r.kind)).toEqual(["context", "removed", "added"]);
     expect(rows[1]).toMatchObject({ oldNum: "2", newNum: "", changed: true });
   });
+
+  it("marks paired side-by-side changes as diffModified and pure additions/deletions as diffAdded/diffRemoved", () => {
+    const split = renderDiffView(model, newDiffViewState("sideBySide", false));
+    expect(split).toContain("diffModified");
+    expect(split).not.toContain("diffAdded");
+    expect(split).not.toContain("diffRemoved");
+
+    const addDelModel: DiffModel = {
+      path: "b.txt",
+      oldLines: ["keep", "gone"],
+      newLines: ["keep", "added"],
+      rows: [
+        { kind: "context", oldNum: "1", newNum: "1", content: "keep", changed: false },
+        { kind: "removed", oldNum: "2", newNum: "", content: "gone", changed: true },
+        { kind: "context", oldNum: "3", newNum: "2", content: "mid", changed: false },
+        { kind: "added", oldNum: "", newNum: "3", content: "added", changed: true }
+      ]
+    };
+    const addDelHtml = renderDiffView(addDelModel, newDiffViewState("sideBySide", false));
+    expect(addDelHtml).toContain("diffRemoved");
+    expect(addDelHtml).toContain("diffAdded");
+    expect(addDelHtml).not.toContain("diffModified");
+  });
 });
 
 describe("handleDiffViewClick", () => {

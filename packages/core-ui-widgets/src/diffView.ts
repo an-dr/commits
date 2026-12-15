@@ -233,8 +233,9 @@ function renderSideBySide(rows: readonly (SideBySideRow | Fold)[], sides: { old:
     }
     const previous = rows[i - 1];
     const nav = row.changed && (previous === undefined || isFold(previous) || !previous.changed) ? " diffChangedBlock" : "";
-    left += sideCell(row.left, sides.old, row.changed, "diffRemoved", nav, null);
-    right += sideCell(row.right, sides.new, row.changed, "diffAdded", "", annotations);
+    const modified = row.changed && row.left !== null && row.right !== null;
+    left += sideCell(row.left, sides.old, row.changed, modified ? "diffModified" : "diffRemoved", nav, null);
+    right += sideCell(row.right, sides.new, row.changed, modified ? "diffModified" : "diffAdded", "", annotations);
     const after = afterHtml(row.right?.num ?? "", annotations);
     if (after !== "") {
       // The old pane gets the same block, hidden, so the rows below line up.

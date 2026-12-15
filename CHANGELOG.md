@@ -20,6 +20,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 - Graduated code reviews (and the shared expandable file diff) out of experimental settings so they are always enabled, removed the `commits.experimental.reviews` setting, and added open/close slide-and-fade animations to the desktop Review view.
 - Added 3-state pinned / auto-hide / hidden cycling (with edge-hover slide-out) to both the left Branches panel and right Files/Details panel, matching the Review sidebar.
 - Aligned the main window's diff panel header and typography with the Review diff, adding shared text zoom (`-` / `+`) and line-wrap controls.
+- Switched added, deleted, and modified/changed indicators across the UI and file diffs (`+N` / `-M` counters, file statuses, reviewed checkmarks, and side-by-side diff rows) to the Commits branch palette: sage-teal green-ish for additions, magenta for deletions, and gold for changes; removed the redundant count badge from the Review sidebar's **Changed** tab.
 
 ### Fixed
 
