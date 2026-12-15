@@ -6,6 +6,12 @@
   "license": "MIT",
   "type": "commonjs",
   "exports": {
-    "./*": "./src/*.ts"
+    "./git": "./src/git.ts",
+    "./git/git.types": "./src/git/git.types.ts",
+    "./host/port": "./src/host/port.ts",
+    "./l10nContract": "./src/l10nContract.ts",
+    "./models": "./src/models.ts",
+    "./review": "./src/review.ts",
+    "./types": "./src/types.ts"
   }
 }

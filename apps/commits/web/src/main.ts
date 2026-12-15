@@ -4,7 +4,7 @@ import "@an-dr/commits-webview-shell/assets/main.css";
 import "@an-dr/commits-webview-shell/assets/dropdown.css";
 import { createLocalizedStrings } from "@an-dr/commits-webview-shell/l10n";
 import { buildGraphShell } from "@an-dr/commits-webview-shell/shell";
-import { commitsIconLarge, commitsIconSmall } from "../../../../packages/webview-shell/src/brandIcons";
+import { commitsIconLarge, commitsIconSmall } from "@an-dr/commits-webview-shell";
 import { DEFAULT_SETTINGS, type SettingsDocument } from "./settings-schema";
 import { toolbarIcons } from "@an-dr/commits-core-ui-widgets/utils/icons";
 import "./standalone-theme.css";

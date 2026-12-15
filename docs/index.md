@@ -25,7 +25,7 @@ These contracts are kept stable as recorded in [ADR-013](adr/ADR-013-publish-sta
 
 - [Use cases](use-cases/index.md) — what users reach with Commits and must keep working.
 - [Architecture](architecture.md) — layers, boundaries, native endpoints, and repository layout.
-- [Shared core](shared-core.md) — what the `packages/core-*` packages are and where it differs from upstream.
+- [Shared core](shared-core.md) — where the shared packages came from and how the two hosts use them.
 - [VS Code extension](../apps/vscode/README.md) — the second product built from the shared core: settings, installation, and development.
 - [Continuous integration](ci.md) — Docker builds, local CI runs, and Windows cross-compilation.
 - [Control channel](control-channel.md) — driving and inspecting a running app over the local devtools port.

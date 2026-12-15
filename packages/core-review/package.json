@@ -6,6 +6,11 @@
   "license": "MIT",
   "type": "commonjs",
   "exports": {
-    "./*": "./src/*.ts"
+    "./anchor": "./src/anchor.ts",
+    "./edit": "./src/edit.ts",
+    "./export": "./src/export.ts",
+    "./followUp": "./src/followUp.ts",
+    "./lineDiff": "./src/lineDiff.ts",
+    "./state": "./src/state.ts"
   }
 }

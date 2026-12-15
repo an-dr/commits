@@ -6,6 +6,10 @@
   "license": "MIT",
   "type": "commonjs",
   "exports": {
-    "./*": "./src/*.ts"
+    "./branchSelection": "./src/branchSelection.ts",
+    "./commitSelection": "./src/commitSelection.ts",
+    "./main": "./src/main.ts",
+    "./observers/urlEvents": "./src/observers/urlEvents.ts",
+    "./toolbar": "./src/toolbar.ts"
   }
 }
