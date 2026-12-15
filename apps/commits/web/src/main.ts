@@ -228,6 +228,7 @@ function titlebarHtml(): string {
           <li><button type="button" id="standaloneMenuRegister" hidden></button></li>
           <li><button type="button" id="standaloneMenuUpdate" hidden></button></li>
           <li class="standaloneMenuSeparator" role="separator"></li>
+          <li><button type="button" id="standaloneTitlebarVscodeMarketplace">VS Code Extension</button></li>
           <li><button type="button" id="standaloneTitlebarChangelog">Changelog</button></li>
           <li><button type="button" id="standaloneTitlebarAbout">About Commits</button></li>
         </ul>
@@ -303,6 +304,10 @@ function wireTitlebar(): void {
   const changelogMarkdown = (globalThis as { __COMMITS_CHANGELOG__?: string }).__COMMITS_CHANGELOG__ ?? "";
   const changelogDialog = new ChangelogDialog(changelogMarkdown, (url) => {
     post({ command: "openExternalUrl", url });
+  });
+  document.getElementById("standaloneTitlebarVscodeMarketplace")?.addEventListener("click", () => {
+    document.getElementById("standaloneHelpMenuList")!.hidden = true;
+    post({ command: "openExternalUrl", url: "https://marketplace.visualstudio.com/items?itemName=an-dr.commits" });
   });
   document.getElementById("standaloneTitlebarChangelog")?.addEventListener("click", () => {
     document.getElementById("standaloneHelpMenuList")!.hidden = true;
