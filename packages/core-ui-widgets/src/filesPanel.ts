@@ -1,4 +1,5 @@
 import { PanelBar } from "./panelBar";
+import { nextPanelMode, type PanelMode, readPanelMode, savePanelMode } from "./panelMode";
 import { createTabBar, type TabBarHandle } from "./tabBar";
 import { toolbarIcons } from "./utils/icons";
 import { clamp } from "./utils/math";
@@ -30,7 +31,7 @@ export class FilesPanel {
   private readonly footerElem: HTMLElement;
   private activeTab: "files" | "details" = "files";
   private preferTabbed: boolean = false;
-  private panelHidden: boolean = true;
+  private mode: PanelMode;
   private panelWidth: number;
   private scrollTop: number = 0;
   private onWidthChange: (width: number) => void;
@@ -42,7 +43,7 @@ export class FilesPanel {
     private readonly onVisibilityChange: (hidden: boolean) => void = () => {}
   ) {
     this.panelWidth = clampWidth(width);
-    this.panelHidden = hidden;
+    this.mode = readPanelMode(FILES_PANEL_MODE_KEY, hidden);
     this.onWidthChange = onWidthChange;
     this.panel = document.getElementById("filesPanel")!;
 
@@ -62,7 +63,7 @@ export class FilesPanel {
       this.preferTabbed = !this.preferTabbed;
       this.syncContentEdges();
     });
-    this.bar.addCloseButton(() => this.setHidden(true));
+    this.bar.addCloseButton(() => this.setMode("hidden"));
     const closeBtn = this.panel.querySelector(".panelBarClose, .panelBar button");
     if (closeBtn?.parentElement) {
       closeBtn.parentElement.insertBefore(this.modeBtn, closeBtn);
@@ -85,8 +86,7 @@ export class FilesPanel {
     // The panel owns its toolbar toggle the way the branch panel owns its own,
     // so its visibility has exactly one source of truth.
     this.toggleBtn = document.getElementById("filesPanelToggleBtn")!;
-    this.toggleBtn.innerHTML = toolbarIcons.filesPanel;
-    this.toggleBtn.addEventListener("click", () => this.toggle());
+    this.toggleBtn.addEventListener("click", () => this.cycleMode());
 
     this.contentElem = document.createElement("div");
     this.contentElem.id = "filesPanelContent";
@@ -149,37 +149,58 @@ export class FilesPanel {
 
   /** Opens the panel when it is hidden; leaves it as it is otherwise. */
   public show() {
-    this.setHidden(false);
+    if (this.mode === "hidden") {
+      this.setMode("pinned");
+    }
   }
 
   /** Closes the panel when it is open; leaves it as it is otherwise. */
   public hide() {
-    this.setHidden(true);
+    this.setMode("hidden");
   }
 
   public isHidden(): boolean {
-    return this.panelHidden;
+    return this.mode === "hidden";
   }
 
   public toggle() {
-    this.setHidden(!this.panelHidden);
+    this.cycleMode();
   }
 
-  private setHidden(hidden: boolean) {
-    if (this.panelHidden === hidden) {
+  private cycleMode() {
+    this.setMode(nextPanelMode(this.mode));
+  }
+
+  private setMode(mode: PanelMode) {
+    if (this.mode === mode) {
       return;
     }
-    this.panelHidden = hidden;
+    this.mode = mode;
+    savePanelMode(FILES_PANEL_MODE_KEY, mode);
     this.applyLayout();
-    this.onVisibilityChange(hidden);
+    this.onVisibilityChange(this.mode !== "pinned");
   }
 
   /** Paints the current visibility onto the body and the toolbar toggle. */
   private applyLayout() {
-    document.body.classList.toggle("filesPanelHidden", this.panelHidden);
-    this.applyWidth(this.panelHidden ? 0 : this.panelWidth);
-    this.toggleBtn.classList.toggle("active", !this.panelHidden);
-    if (!this.panelHidden) {
+    document.body.classList.toggle("filesPanelHidden", this.mode === "hidden");
+    document.body.classList.toggle("filesPanelAuto", this.mode === "auto");
+    const reservedWidth = this.mode === "pinned" ? this.panelWidth : this.mode === "auto" ? 10 : 0;
+    this.applyWidth(reservedWidth);
+    this.toggleBtn.classList.toggle("active", this.mode !== "hidden");
+    this.toggleBtn.innerHTML =
+      this.mode === "pinned"
+        ? toolbarIcons.filesPanel
+        : this.mode === "auto"
+          ? toolbarIcons.filesPanelAuto
+          : toolbarIcons.sidebarHidden;
+    this.toggleBtn.title =
+      this.mode === "pinned"
+        ? "Panel pinned. Click to auto-hide it"
+        : this.mode === "auto"
+          ? "Panel auto-hides; point at the right edge to show it. Click to hide it"
+          : "Panel hidden. Click to pin it";
+    if (this.mode !== "hidden") {
       requestAnimationFrame(() => this.fitFileCounts());
     }
   }
@@ -279,3 +300,5 @@ export class FilesPanel {
 function clampWidth(width: number): number {
   return clamp(width, MIN_WIDTH, MAX_WIDTH);
 }
+
+const FILES_PANEL_MODE_KEY = "commits.filesPanelMode";

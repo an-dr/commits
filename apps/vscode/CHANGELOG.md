@@ -9,6 +9,8 @@
 - Unified panel tab bars across the main window and Review sidebar into a shared icon-and-label tab component that collapses to icons when narrow, adding icons to the main window's **Files** and **Details** / **Commit** tabs
 - Graduated the graph node stroke halo, row hover transitions, and tabular date numerals from `commits.experimental.newGraphVisual` into the default graph view, keeping refined compact pill-shaped branch and tag badges in the experiment
 - Graduated code reviews (and the shared expandable file diff) out of experimental settings so they are always enabled and removed the `commits.experimental.reviews` setting
+- Added 3-state pinned / auto-hide / hidden cycling (with edge-hover slide-out) to both the left Branches panel and right Files/Details panel, matching the Review sidebar
+- Aligned the main window's diff panel header and typography with the Review diff, adding shared text zoom and line-wrap controls
 
 ### Fixed
 

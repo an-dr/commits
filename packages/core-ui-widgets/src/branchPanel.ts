@@ -1,4 +1,5 @@
 import { renderBranchPanel } from "./branchPanelRender";
+import { nextPanelMode, type PanelMode, readPanelMode, savePanelMode } from "./panelMode";
 import { PanelBar } from "./panelBar";
 import { animateClose, animateOpen } from "./utils/motion";
 import { toolbarIcons } from "./utils/icons";
@@ -88,7 +89,7 @@ export class BranchPanel {
     event: MouseEvent
   ) => void;
   private width: number;
-  private hidden: boolean;
+  private mode: PanelMode;
   private filter = "";
   private readonly collapsedFolders: Set<string>;
   private options: BranchPanelRenderOption[] = [];
@@ -114,16 +115,15 @@ export class BranchPanel {
     this.onSelect = onSelect;
     this.onAction = onAction;
     this.width = state?.width ?? DEFAULT_BRANCH_PANEL_WIDTH;
-    this.hidden = state?.hidden ?? false;
+    this.mode = readPanelMode(BRANCH_PANEL_MODE_KEY, state?.hidden ?? false);
     this.collapsedFolders = new Set(state?.collapsed ?? []);
 
-    this.toggle.innerHTML = toolbarIcons.sidebar;
-    this.toggle.addEventListener("click", () => this.setHidden(!this.hidden));
+    this.toggle.addEventListener("click", () => this.cycleMode());
     // Same state the toolbar toggle drives, so closing here leaves the toggle
     // able to bring the panel back and the persisted layout correct.
     this.bar = new PanelBar(this.sidebar);
     this.bar.addButton(toolbarIcons.plus, l10n.addRemote, onAddRemote);
-    this.bar.addCloseButton(() => this.setHidden(true));
+    this.bar.addCloseButton(() => this.setMode("hidden"));
     this.setupResize(document.getElementById("branchPanelResizeHandle")!);
     this.setupBehavior();
     // Dragging the panel wider or narrower changes which labels fit.
@@ -175,19 +175,38 @@ export class BranchPanel {
   }
 
   public getState(): BranchPanelState {
-    return { hidden: this.hidden, width: this.width, collapsed: [...this.collapsedFolders] };
+    return { hidden: this.mode !== "pinned", width: this.width, collapsed: [...this.collapsedFolders] };
   }
 
-  private setHidden(hidden: boolean) {
-    this.hidden = hidden;
+  private cycleMode() {
+    this.setMode(nextPanelMode(this.mode));
+  }
+
+  private setMode(mode: PanelMode) {
+    this.mode = mode;
+    savePanelMode(BRANCH_PANEL_MODE_KEY, mode);
     this.applyLayout();
   }
 
   private applyLayout(notify = true) {
-    document.body.classList.toggle("branchPanelHidden", this.hidden);
-    document.body.style.setProperty("--branch-panel-width", `${this.hidden ? 0 : this.width}px`);
+    document.body.classList.toggle("branchPanelHidden", this.mode === "hidden");
+    document.body.classList.toggle("branchPanelAuto", this.mode === "auto");
+    const reservedWidth = this.mode === "pinned" ? this.width : this.mode === "auto" ? 10 : 0;
+    document.body.style.setProperty("--branch-panel-width", `${reservedWidth}px`);
     this.sidebar.style.width = `${this.width}px`;
-    this.toggle.classList.toggle("active", !this.hidden);
+    this.toggle.classList.toggle("active", this.mode !== "hidden");
+    this.toggle.innerHTML =
+      this.mode === "pinned"
+        ? toolbarIcons.sidebar
+        : this.mode === "auto"
+          ? toolbarIcons.sidebarAuto
+          : toolbarIcons.sidebarHidden;
+    this.toggle.title =
+      this.mode === "pinned"
+        ? l10n.reviewSidebarPinned
+        : this.mode === "auto"
+          ? l10n.reviewSidebarAuto
+          : l10n.reviewSidebarHidden;
     if (notify) {
       this.onLayoutChange(this.getState());
     }
@@ -379,3 +398,5 @@ function foldedRows(folder: HTMLElement): HTMLElement[] {
   }
   return rows;
 }
+
+const BRANCH_PANEL_MODE_KEY = "commits.branchPanelMode";

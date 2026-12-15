@@ -23,6 +23,10 @@ export const toolbarIcons = {
   filesPanel: toolbarIcon(
     '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M9.5 3v10"/><path d="M11.8 5.5h.1M11.8 8h.1M11.8 10.5h.1"/>'
   ),
+  /** Mirrored auto-hide glyph: right panel hides until pointed at. */
+  filesPanelAuto: toolbarIcon(
+    '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M9.5 3v10" stroke-dasharray="1.5 1.8"/><path d="M7 8H4"/><path d="m5.5 6.5-1.5 1.5 1.5 1.5"/>'
+  ),
   /** Three stacked lines: the app menu. */
   menu: toolbarIcon('<path d="M3 5h10"/><path d="M3 8h10"/><path d="M3 11h10"/>'),
   /** Horizontal ellipsis: the overflow menu. */

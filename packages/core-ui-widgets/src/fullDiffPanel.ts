@@ -1,6 +1,17 @@
 import type { FullDiffData, FullDiffViewMode } from "./fullDiffRender";
+import {
+  clampDiffScale,
+  DIFF_SCALE_STEP,
+  hangWrappedLines,
+  MAX_DIFF_SCALE,
+  MIN_DIFF_SCALE,
+  readDiffPrefs,
+  saveDiffPrefs,
+  type DiffPrefs
+} from "./diffPrefs";
 import { handleDiffViewClick, modelFromFullDiff, renderDiffView } from "./diffView";
 import { escapeHtml } from "./utils/html";
+import { toolbarIcons } from "./utils/icons";
 import { clamp } from "./utils/math";
 
 /** Shortest and tallest the panel may be dragged, in pixels. */
@@ -38,10 +49,14 @@ export class FullDiffPanel {
   private readonly contentElem: HTMLElement;
   private readonly counterElem: HTMLElement;
   private readonly compactBtn: HTMLElement;
+  private readonly zoomOutBtn: HTMLButtonElement | null;
+  private readonly zoomInBtn: HTMLButtonElement | null;
+  private readonly wrapBtn: HTMLButtonElement | null;
   private readonly onStateChange: (state: FullDiffPanelState) => void;
   private height: number;
   private mode: FullDiffViewMode;
   private compact: boolean;
+  private diffPrefs: DiffPrefs;
   private hidden = true;
   private data: FullDiffData | null = null;
   private path = "";
@@ -61,6 +76,9 @@ export class FullDiffPanel {
     this.contentElem = document.getElementById("fullDiffContent")!;
     this.counterElem = document.getElementById("fullDiffChangeCounter")!;
     this.compactBtn = document.getElementById("fullDiffCompactBtn")!;
+    this.zoomOutBtn = document.getElementById("fullDiffZoomOutBtn") as HTMLButtonElement | null;
+    this.zoomInBtn = document.getElementById("fullDiffZoomInBtn") as HTMLButtonElement | null;
+    this.wrapBtn = document.getElementById("fullDiffWrapBtn") as HTMLButtonElement | null;
     this.onStateChange = onStateChange;
     this.height = clampHeight(state?.height ?? DEFAULT_FULL_DIFF_HEIGHT);
     // The mode is erased over the saved-state boundary, so an unrecognised
@@ -69,14 +87,31 @@ export class FullDiffPanel {
       ? (state!.mode as FullDiffViewMode)
       : "unified";
     this.compact = state?.compact === true;
+    this.diffPrefs = readDiffPrefs();
 
     document.getElementById("fullDiffCloseBtn")!.addEventListener("click", () => this.close());
-    document
-      .getElementById("fullDiffPrevChangeBtn")!
-      .addEventListener("click", () => this.moveToChange(-1));
-    document
-      .getElementById("fullDiffNextChangeBtn")!
-      .addEventListener("click", () => this.moveToChange(1));
+    const prevBtn = document.getElementById("fullDiffPrevChangeBtn")!;
+    const nextBtn = document.getElementById("fullDiffNextChangeBtn")!;
+    prevBtn.innerHTML = toolbarIcons.chevronUp;
+    nextBtn.innerHTML = toolbarIcons.chevronDown;
+    prevBtn.addEventListener("click", () => this.moveToChange(-1));
+    nextBtn.addEventListener("click", () => this.moveToChange(1));
+    if (this.zoomOutBtn) {
+      this.zoomOutBtn.innerHTML = toolbarIcons.zoomOut;
+      this.zoomOutBtn.addEventListener("click", () => this.adjustZoom(-DIFF_SCALE_STEP));
+    }
+    if (this.zoomInBtn) {
+      this.zoomInBtn.innerHTML = toolbarIcons.zoomIn;
+      this.zoomInBtn.addEventListener("click", () => this.adjustZoom(DIFF_SCALE_STEP));
+    }
+    if (this.wrapBtn) {
+      this.wrapBtn.innerHTML = toolbarIcons.wrap;
+      this.wrapBtn.addEventListener("click", () => {
+        this.diffPrefs = { ...this.diffPrefs, wrap: !this.diffPrefs.wrap };
+        saveDiffPrefs(this.diffPrefs);
+        this.applyDiffPrefs();
+      });
+    }
     this.compactBtn.addEventListener("click", () => {
       this.compact = !this.compact;
       this.rerender();
@@ -101,6 +136,7 @@ export class FullDiffPanel {
       }
     });
     this.applyLayout();
+    this.applyDiffPrefs();
     this.renderControls();
   }
 
@@ -114,6 +150,8 @@ export class FullDiffPanel {
     this.data = null;
     this.path = filePath;
     this.expanded = new Set();
+    this.diffPrefs = readDiffPrefs();
+    this.applyDiffPrefs();
     this.filenameElem.textContent = filePath;
     this.contentElem.innerHTML = `<div class="fullDiffMessage">${escapeHtml(l10n.loading)}</div>`;
     this.collectChanges();
@@ -173,8 +211,32 @@ export class FullDiffPanel {
     if (toTop) {
       this.contentElem.scrollTop = 0;
     }
+    if (this.diffPrefs.wrap) {
+      hangWrappedLines(this.contentElem);
+    }
     this.syncSideBySideScrolling();
     this.collectChanges();
+  }
+
+  private adjustZoom(delta: number) {
+    this.diffPrefs = { ...this.diffPrefs, scale: clampDiffScale(this.diffPrefs.scale + delta) };
+    saveDiffPrefs(this.diffPrefs);
+    this.applyDiffPrefs();
+  }
+
+  private applyDiffPrefs() {
+    this.contentElem.style.setProperty("--review-diff-scale", String(this.diffPrefs.scale));
+    this.contentElem.classList.toggle("wrap", this.diffPrefs.wrap);
+    if (this.diffPrefs.wrap) {
+      hangWrappedLines(this.contentElem);
+    }
+    if (this.zoomOutBtn) {
+      this.zoomOutBtn.disabled = this.diffPrefs.scale <= MIN_DIFF_SCALE;
+    }
+    if (this.zoomInBtn) {
+      this.zoomInBtn.disabled = this.diffPrefs.scale >= MAX_DIFF_SCALE;
+    }
+    this.wrapBtn?.classList.toggle("active", this.diffPrefs.wrap);
   }
 
   private setMode(mode: FullDiffViewMode) {

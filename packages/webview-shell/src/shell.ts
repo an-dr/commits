@@ -57,6 +57,9 @@ export function buildGraphShell(t: (message: string) => string): string {
           <button id="fullDiffPrevChangeBtn" title="${text("Previous Change")}" aria-label="${text("Previous Change")}">▲</button>
           <span id="fullDiffChangeCounter" aria-live="polite"></span>
           <button id="fullDiffNextChangeBtn" title="${text("Next Change")}" aria-label="${text("Next Change")}">▼</button>
+          <button id="fullDiffZoomOutBtn" title="${text("Smaller text")}" aria-label="${text("Smaller text")}">-</button>
+          <button id="fullDiffZoomInBtn" title="${text("Larger text")}" aria-label="${text("Larger text")}">+</button>
+          <button id="fullDiffWrapBtn" title="${text("Wrap long lines")}" aria-label="${text("Wrap long lines")}"></button>
         </span>
         <button id="fullDiffCloseBtn" title="${text("Close")}" aria-label="${text("Close")}">×</button>
       </div>

@@ -28,6 +28,16 @@ import { handleDiffViewClick, newDiffViewState, renderDiffView, rowsFromLineDiff
 import { escapeHtml } from "../utils/html";
 import { toolbarIcons } from "../utils/icons";
 import { renderFilesCard } from "../changesPanelRender";
+import {
+  clampDiffScale as clampScale,
+  DIFF_SCALE_STEP as SCALE_STEP,
+  hangWrappedLines,
+  MAX_DIFF_SCALE as MAX_SCALE,
+  MIN_DIFF_SCALE as MIN_SCALE,
+  readDiffPrefs,
+  saveDiffPrefs
+} from "../diffPrefs";
+import { isPanelMode, nextPanelMode, type PanelMode } from "../panelMode";
 import { renderTabBarHtml } from "../tabBar";
 import { sumChanges } from "../commitDetailsDock";
 import { renderCommitFileRow } from "../commitFileRow";
@@ -284,7 +294,7 @@ export class ReviewView {
         break;
       }
       case "sidebar":
-        this.sidebarMode = this.sidebarMode === "pinned" ? "auto" : this.sidebarMode === "auto" ? "hidden" : "pinned";
+        this.sidebarMode = nextPanelMode(this.sidebarMode);
         saveSidebar(this.sidebarMode, this.sidebarWidth);
         this.render();
         break;
@@ -901,7 +911,7 @@ function unchangedFile(path: string): GitFileChange {
   return { oldFilePath: path, newFilePath: path, type: "M", additions: null, deletions: null };
 }
 
-type SidebarMode = "pinned" | "auto" | "hidden";
+type SidebarMode = PanelMode;
 
 /** Each mode draws the panel as it is now: rail shown, rail on demand, no rail. */
 const SIDEBAR_ICONS: Record<SidebarMode, string> = {
@@ -916,7 +926,7 @@ const SIDEBAR_KEY = "commits.reviewSidebar";
 function readSidebar(): { mode: SidebarMode; width: number } {
   try {
     const saved = JSON.parse(localStorage.getItem(SIDEBAR_KEY) ?? "{}") as { mode?: string; width?: number };
-    const mode = saved.mode === "auto" || saved.mode === "hidden" ? saved.mode : "pinned";
+    const mode = isPanelMode(saved.mode) ? saved.mode : "pinned";
     return { mode, width: typeof saved.width === "number" ? saved.width : 340 };
   } catch {
     return { mode: "pinned", width: 340 };
@@ -934,56 +944,4 @@ function saveSidebar(mode: SidebarMode, width: number): void {
 /** The button's title: what the sidebar does now, and what a click does. */
 function sidebarTitle(mode: SidebarMode): string {
   return mode === "pinned" ? l10n.reviewSidebarPinned : mode === "auto" ? l10n.reviewSidebarAuto : l10n.reviewSidebarHidden;
-}
-
-const DIFF_KEY = "commits.reviewDiff";
-const MIN_SCALE = 0.7;
-const MAX_SCALE = 2;
-const SCALE_STEP = 0.1;
-
-interface DiffPrefs {
-  /** Multiplies the editor font size. */
-  scale: number;
-  wrap: boolean;
-}
-
-function clampScale(scale: number): number {
-  return Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale)) * 10) / 10;
-}
-
-function readDiffPrefs(): DiffPrefs {
-  try {
-    const saved = JSON.parse(localStorage.getItem(DIFF_KEY) ?? "{}") as { scale?: number; wrap?: boolean };
-    return { scale: clampScale(typeof saved.scale === "number" ? saved.scale : 1), wrap: saved.wrap === true };
-  } catch {
-    return { scale: 1, wrap: false };
-  }
-}
-
-function saveDiffPrefs(prefs: DiffPrefs): void {
-  try {
-    localStorage.setItem(DIFF_KEY, JSON.stringify(prefs));
-  } catch {
-    // A page without storage starts at the default size next time.
-  }
-}
-
-/** Columns a tab takes in the diff, as the stylesheet's default tab-size. */
-const TAB_WIDTH = 8;
-
-/**
- * Wrapped code reads as one line when its continuation sits under the line's
- * own indentation: each line hangs two columns in from where its code starts.
- */
-function hangWrappedLines(diff: HTMLElement): void {
-  for (const content of Array.from(diff.querySelectorAll<HTMLElement>(".diffRowContent"))) {
-    if (content.dataset.hang !== undefined) continue;
-    const lead = /^[ \t]*/.exec(content.textContent ?? "")?.[0] ?? "";
-    let columns = 0;
-    for (const ch of lead) columns = ch === "\t" ? columns + TAB_WIDTH - (columns % TAB_WIDTH) : columns + 1;
-    const hang = columns + 2;
-    content.dataset.hang = String(hang);
-    content.style.paddingLeft = hang + "ch";
-    content.style.textIndent = -hang + "ch";
-  }
 }
