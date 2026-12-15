@@ -1,6 +1,10 @@
 import { DateType } from "@an-dr/commits-core-protocol/git";
 import type { ConfigChangeEvent, ConfigPort } from "@an-dr/commits-core-protocol/host/port";
-import { DateFormat, GitGraphViewState, GraphStyle } from "@an-dr/commits-core-protocol/types";
+import {
+  ColumnVisibility,
+  GitGraphViewState,
+  GraphStyle
+} from "@an-dr/commits-core-protocol/types";
 
 import { EXTENSION_ID } from "@/constant/const";
 import { LogLevel } from "@/host/logger";
@@ -12,7 +16,7 @@ export type BlameHoverMode = "off" | "inline-status" | "inline" | "status";
 export type UiDensity = "Big" | "Normal" | "Compact";
 
 /** Which optional commit table columns are shown. */
-export type ColumnVisibility = { Diff?: boolean; Committed: boolean; ID: boolean };
+export type { ColumnVisibility };
 export type DiffDisplay = "Size" | "Numbers";
 
 /** How the working-tree state is shown in the status bar. */
@@ -41,7 +45,6 @@ export function createConfig(port: ConfigPort) {
       getConfig("repository.commits.avatar.mode", "Auto (Fetched then Pattern)"),
     avatarSize: (): AvatarSize => getConfig("repository.commits.avatar.size", "Normal"),
     avatarShape: (): AvatarShape => getConfig("repository.commits.avatar.shape", "Circle"),
-    dateFormat: (): DateFormat => getConfig("dateFormat", "Date & Time"),
     dateType: (): DateType => getConfig("dateType", "Author Date"),
     timeFormat: (): GitGraphViewState["timeFormat"] => getConfig("timeFormat", "system"),
     fetchAvatars: (): boolean => getConfig("fetchAvatars", true),

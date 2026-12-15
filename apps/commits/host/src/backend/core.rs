@@ -1681,7 +1681,7 @@ fn repository_rows(
     let mut rows = serde_json::Map::new();
     let mut key_for: HashMap<String, String> = HashMap::new();
     for path in all {
-        rows.insert(path.clone(), json!({ "columnWidths": null, "depth": 0 }));
+        rows.insert(path.clone(), json!({ "depth": 0 }));
         key_for.insert(normalize_key(path), path.clone());
     }
     let mut roots: Vec<&String> = submodules
@@ -1710,7 +1710,7 @@ fn repository_rows(
             let key = key_for.get(&norm).cloned().unwrap_or(joined);
             rows.insert(
                 key,
-                json!({ "columnWidths": null, "depth": nesting + 1, "submodule": entry.state }),
+                json!({ "depth": nesting + 1, "submodule": entry.state }),
             );
         }
     }

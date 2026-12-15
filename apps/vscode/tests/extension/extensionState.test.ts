@@ -31,7 +31,7 @@ describe("ExtensionState", () => {
   });
 
   it("writes only versioned keys", () => {
-    const workspaceState = createMemento({ repoStates: { "C:/legacy": { columnWidths: null } } });
+    const workspaceState = createMemento({ repoStates: { "C:/legacy": {} } });
     const state = new ExtensionState({
       global: createMemento({}),
       workspace: workspaceState,
@@ -39,11 +39,11 @@ describe("ExtensionState", () => {
     });
 
     expect(state.getRepos()).toEqual({});
-    state.saveRepos({ "C:/new": { columnWidths: null } });
+    state.saveRepos({ "C:/new": {} });
     state.setLastActiveRepo("C:/new");
 
     expect(workspaceState.update).toHaveBeenCalledWith("v2.repoStates", {
-      "C:/new": { columnWidths: null }
+      "C:/new": {}
     });
     expect(workspaceState.update).toHaveBeenCalledWith("v2.lastActiveRepo", "C:/new");
   });
@@ -52,8 +52,8 @@ describe("ExtensionState", () => {
     const state = new ExtensionState({
       global: createMemento({}),
       workspace: createMemento({
-        repoStates: { "C:/legacy": { columnWidths: null } },
-        "v2.repoStates": { "C:/versioned": { columnWidths: null } },
+        repoStates: { "C:/legacy": {} },
+        "v2.repoStates": { "C:/versioned": {} },
         lastActiveRepo: "C:/legacy",
         "v2.lastActiveRepo": "C:/versioned"
       }),
@@ -61,7 +61,7 @@ describe("ExtensionState", () => {
     });
 
     expect(state.getRepos()).toEqual({
-      "C:/versioned": { columnWidths: null }
+      "C:/versioned": {}
     });
     expect(state.getLastActiveRepo()).toBe("C:/versioned");
   });

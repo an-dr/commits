@@ -13,7 +13,6 @@ import type {
 
 export type GitRepoSet = { [repo: string]: GitRepoState };
 export type GitRepoState = {
-  columnWidths: number[] | null;
   /** Indentation level in the repo selector. Omitted when the host has no
    *  opinion, which leaves the view to infer nesting from the paths. */
   depth?: number;
@@ -43,7 +42,6 @@ export type GitGraphViewState = {
   avatarMode: "Auto (Fetched then Pattern)" | "Fetched Only" | "Procedural Pattern" | "Disabled";
   avatarSize: "Normal" | "Small";
   avatarShape: "Circle" | "Square";
-  dateFormat: DateFormat;
   /** Hour cycle for the compact commit-date column; "system" follows the display locale. */
   timeFormat: "system" | "12h" | "24h";
   fetchAvatars: boolean;
@@ -62,7 +60,7 @@ export type GitGraphViewState = {
   reviewSurface?: { repo: string; reviewId: string; draft?: string };
   branchPanelFlattenSingleChildGroups: boolean;
   confirmAbortRepoInProgress: boolean;
-  columnVisibility: { Diff?: boolean; Committed: boolean; ID: boolean };
+  columnVisibility: ColumnVisibility;
   diffDisplay?: "Size" | "Numbers";
   graphColours: string[];
   graphStyle: GraphStyle;
@@ -84,7 +82,6 @@ export type Avatar = {
 };
 export type AvatarCache = { [email: string]: Avatar };
 
-export type DateFormat = "Date & Time" | "Date Only" | "Relative";
 export type GraphStyle = "rounded" | "angular";
 
 /* Infrastructure Request / Response Messages */
@@ -156,6 +153,18 @@ export type RequestSaveRepoState = {
   command: "saveRepoState";
   repo: string;
   state: GitRepoState;
+};
+
+/** The optional columns of the commit table, in display order. */
+export const COMMIT_TABLE_COLUMNS = ["Diff", "Committed", "ID"] as const;
+export type CommitTableColumn = (typeof COMMIT_TABLE_COLUMNS)[number];
+/** Which optional commit table columns are shown; an absent Diff means shown. */
+export type ColumnVisibility = { Diff?: boolean; Committed: boolean; ID: boolean };
+
+/** Saves the commit table's column choice to the host's settings. */
+export type RequestSetColumnVisibility = {
+  command: "setColumnVisibility";
+  visibility: ColumnVisibility;
 };
 
 export type RequestCopyToClipboard = {
@@ -339,6 +348,7 @@ export type RequestMessage =
   | RequestLoadRepos
   | RequestSaveRepoState
   | RequestCopyToClipboard
+  | RequestSetColumnVisibility
   | RequestViewDiff
   | RequestRunTool
   | RequestUtilityAction;

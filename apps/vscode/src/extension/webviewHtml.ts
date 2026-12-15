@@ -41,7 +41,6 @@ export type WebviewHtmlConfig = Pick<
   | "columnVisibility"
   | "diffDisplay"
   | "committedVisual"
-  | "dateFormat"
   | "timeFormat"
   | "fetchAvatars"
   | "graphColours"
@@ -85,7 +84,6 @@ export function buildWebviewHtml(opts: {
     avatarMode: config.avatarMode(),
     avatarSize: config.avatarSize(),
     avatarShape: config.avatarShape(),
-    dateFormat: config.dateFormat(),
     timeFormat: config.timeFormat(),
     fetchAvatars: config.fetchAvatars() && extensionState.isAvatarStorageAvailable(),
     fileIcons: loadFileIcons(),

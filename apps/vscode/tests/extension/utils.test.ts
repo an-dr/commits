@@ -50,8 +50,8 @@ describe("extension utilities", () => {
   it("sorts repository paths deterministically", () => {
     expect(
       getSortedRepositoryPaths({
-        "C:/work/zeta": { columnWidths: null },
-        "C:/work/alpha": { columnWidths: null }
+        "C:/work/zeta": {},
+        "C:/work/alpha": {}
       })
     ).toEqual(["C:/work/alpha", "C:/work/zeta"]);
   });

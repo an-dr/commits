@@ -4,6 +4,14 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Changed
+
+- The column chooser on the commit table header saves to the `repository.commits.columnVisibility` setting, so the choice reaches the settings editor and other windows instead of staying in one page's local storage.
+
+### Removed
+
+- The `dateFormat` setting, which no view read: the Dev column always shows its fixed today-or-date format. A saved value is kept in the settings file and ignored.
+
 ## [2.5.0] - 2026-12-15
 
 ### Added

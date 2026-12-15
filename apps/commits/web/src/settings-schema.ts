@@ -1,3 +1,4 @@
+import { COMMIT_TABLE_COLUMNS } from "@an-dr/commits-core-protocol/types";
 /** Prefix of a core setting both hosts read. */
 const SHARED_PREFIX = "commits.";
 /** Prefix of a core setting only VSCode Commits reads; the standalone app keeps it. */
@@ -92,7 +93,6 @@ export const CORE_SETTING_DEFINITIONS: readonly CoreSettingDefinition[] = [
   setting("repository.commits.avatar.mode", "string", "Commits Table", "Where avatar images come from: fetched online, generated locally, or disabled.", "Auto (Fetched then Pattern)", ["Auto (Fetched then Pattern)", "Fetched Only", "Procedural Pattern", "Disabled"]),
   setting("repository.commits.avatar.size", "string", "Commits Table", "Size of author avatars in the commits table.", "Normal", ["Normal", "Small"]),
   setting("repository.commits.avatar.shape", "string", "Commits Table", "Shape of author avatars in the commits table.", "Circle", ["Circle", "Square"]),
-  setting("dateFormat", "string", "Commits Table", 'How commit dates are displayed: full date and time, date only, or relative (e.g. "3 days ago").', "Date & Time", ["Date & Time", "Date Only", "Relative"]),
   setting("dateType", "string", "Commits Table", "Which Git date is shown: the author date or the commit date.", "Author Date", ["Author Date", "Commit Date"]),
   setting("fetchAvatars", "boolean", "Commits Table", "Allows fetching author avatar images from Gravatar over the network.", true),
   setting("graphColours", "colours", "Graph", "Colour palette cycled across the commit graph's branch lines.", ["#6ba2f2", "#ca3a7d", "#f3b33e", "#61aea6", "#ac70f7"]),
@@ -363,7 +363,7 @@ function validates(definition: CoreSettingDefinition, value: unknown): boolean {
   if (definition.kind === "string") return typeof value === "string";
   if (definition.kind === "colours") return Array.isArray(value) && value.every((colour) => typeof colour === "string" && COLOUR.test(colour));
   return isRecord(value)
-    && Object.keys(value).every((key) => (key === "Diff" || key === "Committed" || key === "ID") && typeof value[key] === "boolean");
+    && Object.keys(value).every((key) => (COMMIT_TABLE_COLUMNS as readonly string[]).includes(key) && typeof value[key] === "boolean");
 }
 
 function cloneValue(value: SettingValue): SettingValue {

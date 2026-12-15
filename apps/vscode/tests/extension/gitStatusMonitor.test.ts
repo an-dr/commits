@@ -43,8 +43,8 @@ function idleWorkspace(): WorkspacePort {
 describe("GitStatusMonitor", () => {
   it("follows persisted and explicit repository selection", async () => {
     const repos = createRepoManager({
-      "C:/alpha": { columnWidths: null },
-      "C:/zeta": { columnWidths: null }
+      "C:/alpha": {},
+      "C:/zeta": {}
     });
     const dataSource = {
       getHeadInfo: vi.fn((repo: string) =>
@@ -113,8 +113,8 @@ describe("GitStatusMonitor", () => {
     expect(watcher.stop).toHaveBeenCalled();
 
     repos.publish({
-      "C:/alpha": { columnWidths: null },
-      "C:/zeta": { columnWidths: null }
+      "C:/alpha": {},
+      "C:/zeta": {}
     });
     await vi.waitFor(() => expect(monitor.getStatus().repo).toBe("C:/alpha"));
     monitor.dispose();
@@ -125,7 +125,7 @@ describe("GitStatusMonitor", () => {
     let resolveCounts!: (value: never) => void;
     const oldHead = new Promise((resolve) => (resolveHead = resolve));
     const oldCounts = new Promise((resolve) => (resolveCounts = resolve));
-    const repos = createRepoManager({ "C:/old": { columnWidths: null } });
+    const repos = createRepoManager({ "C:/old": {} });
     const dataSource = {
       getHeadInfo: vi.fn((repo: string) =>
         repo === "C:/old"
@@ -156,7 +156,7 @@ describe("GitStatusMonitor", () => {
       () => createWatcher()
     );
 
-    repos.publish({ "C:/new": { columnWidths: null } });
+    repos.publish({ "C:/new": {} });
     await vi.waitFor(() => expect(monitor.getStatus().branchName).toBe("new"));
     resolveHead({
       branchName: "old",
@@ -179,7 +179,7 @@ describe("GitStatusMonitor", () => {
   });
 
   it("tells status listeners what it gives the status bar", async () => {
-    const repos = createRepoManager({ "C:/repo": { columnWidths: null } });
+    const repos = createRepoManager({ "C:/repo": {} });
     const dataSource = {
       getHeadInfo: vi.fn(() => Promise.resolve({ branchName: "main" })),
       getAheadBehind: vi.fn(() => Promise.resolve({ ahead: 1, behind: 0 })),
@@ -216,8 +216,8 @@ describe("GitStatusMonitor", () => {
 
   it("falls back to the repository containing the active editor", async () => {
     const repos = createRepoManager({
-      "C:/alpha": { columnWidths: null },
-      "C:/zeta": { columnWidths: null }
+      "C:/alpha": {},
+      "C:/zeta": {}
     });
     let activeFile = "C:/zeta/src/file.ts";
     // Held in an object so TypeScript does not narrow it to null: the

@@ -66,10 +66,10 @@ function makeManager(initialRepos: GitRepoSet = {}) {
 
 suite("repoManager", () => {
   suite("addRepo", () => {
-    test("adds a repo with null columnWidths", () => {
+    test("adds a repo with an empty state", () => {
       const { manager, store } = makeManager();
       manager.addRepo("/ws/a");
-      assert.deepStrictEqual(store.repos["/ws/a"], { columnWidths: null });
+      assert.deepStrictEqual(store.repos["/ws/a"], {});
     });
 
     test("persists after adding", () => {
@@ -81,52 +81,52 @@ suite("repoManager", () => {
 
   suite("removeRepo", () => {
     test("removes an existing repo", () => {
-      const { manager, store } = makeManager({ "/ws/a": { columnWidths: null } });
+      const { manager, store } = makeManager({ "/ws/a": {} });
       manager.removeRepo("/ws/a");
       assert.strictEqual(store.repos["/ws/a"], undefined);
     });
 
     test("persists after removing", () => {
-      const { manager, getSaveCount } = makeManager({ "/ws/a": { columnWidths: null } });
+      const { manager, getSaveCount } = makeManager({ "/ws/a": {} });
       manager.removeRepo("/ws/a");
       assert.strictEqual(getSaveCount(), 1);
     });
   });
 
   suite("setRepoState", () => {
-    test("updates the state of an existing repo", () => {
-      const { manager, store } = makeManager({ "/ws/a": { columnWidths: null } });
-      manager.setRepoState("/ws/a", { columnWidths: [100, 200] });
-      assert.deepStrictEqual(store.repos["/ws/a"], { columnWidths: [100, 200] });
+    test("stores no nesting, which is worked out on every publish", () => {
+      const { manager, store } = makeManager({ "/ws/a": {} });
+      manager.setRepoState("/ws/a", { depth: 2, submodule: "uninitialized" });
+      assert.deepStrictEqual(store.repos["/ws/a"], {});
     });
 
     test("persists after updating state", () => {
-      const { manager, getSaveCount } = makeManager({ "/ws/a": { columnWidths: null } });
-      manager.setRepoState("/ws/a", { columnWidths: [1] });
+      const { manager, getSaveCount } = makeManager({ "/ws/a": {} });
+      manager.setRepoState("/ws/a", { depth: 1 });
       assert.strictEqual(getSaveCount(), 1);
     });
   });
 
   suite("setRepos", () => {
-    test("adds new repos with null columnWidths", () => {
+    test("adds new repos with empty states", () => {
       const { manager, store } = makeManager();
       manager.setRepos(["/ws/a", "/ws/b"]);
       assert.deepStrictEqual(store.repos, {
-        "/ws/a": { columnWidths: null },
-        "/ws/b": { columnWidths: null }
+        "/ws/a": {},
+        "/ws/b": {}
       });
     });
 
-    test("preserves columnWidths of repos that are still present", () => {
-      const { manager, store } = makeManager({ "/ws/a": { columnWidths: [100, 200] } });
+    test("preserves the state of repos that are still present", () => {
+      const { manager, store } = makeManager({ "/ws/a": { depth: 2 } });
       manager.setRepos(["/ws/a", "/ws/b"]);
-      assert.deepStrictEqual(store.repos["/ws/a"], { columnWidths: [100, 200] });
+      assert.deepStrictEqual(store.repos["/ws/a"], { depth: 2 });
     });
 
     test("removes repos that are not in the new list", () => {
       const { manager, store } = makeManager({
-        "/ws/a": { columnWidths: [100] },
-        "/ws/b": { columnWidths: null }
+        "/ws/a": { depth: 1 },
+        "/ws/b": {}
       });
       manager.setRepos(["/ws/a"]);
       assert.strictEqual(store.repos["/ws/b"], undefined);
@@ -140,7 +140,7 @@ suite("repoManager", () => {
     });
 
     test("persists once after setting", () => {
-      const { manager, getSaveCount } = makeManager({ "/ws/a": { columnWidths: null } });
+      const { manager, getSaveCount } = makeManager({ "/ws/a": {} });
       manager.setRepos(["/ws/a", "/ws/b"]);
       assert.strictEqual(getSaveCount(), 1);
     });
@@ -149,9 +149,9 @@ suite("repoManager", () => {
   suite("getRepos", () => {
     test("returns repos sorted by path", () => {
       const { manager } = makeManager({
-        "/z": { columnWidths: null },
-        "/a": { columnWidths: null },
-        "/m": { columnWidths: null }
+        "/z": {},
+        "/a": {},
+        "/m": {}
       });
       assert.deepStrictEqual(Object.keys(manager.getRepos()), ["/a", "/m", "/z"]);
     });
@@ -159,8 +159,8 @@ suite("repoManager", () => {
 
   suite("isDirectoryWithinRepos", () => {
     const initial = {
-      "/ws/project": { columnWidths: null },
-      "/ws/other": { columnWidths: null }
+      "/ws/project": {},
+      "/ws/other": {}
     };
 
     test("returns true for an exact repo path", () => {
@@ -187,8 +187,8 @@ suite("repoManager", () => {
   suite("removeReposWithinFolder", () => {
     test("removes repos at the exact folder path and returns true", () => {
       const { manager, store } = makeManager({
-        "/ws/proj": { columnWidths: null },
-        "/ws/other": { columnWidths: null }
+        "/ws/proj": {},
+        "/ws/other": {}
       });
       const changed = manager.removeReposWithinFolder("/ws/proj");
       assert.strictEqual(changed, true);
@@ -197,22 +197,22 @@ suite("repoManager", () => {
 
     test("removes repos nested within the folder", () => {
       const { manager, store } = makeManager({
-        "/ws/proj/sub": { columnWidths: null },
-        "/ws/other": { columnWidths: null }
+        "/ws/proj/sub": {},
+        "/ws/other": {}
       });
       manager.removeReposWithinFolder("/ws/proj");
       assert.deepStrictEqual(Object.keys(store.repos), ["/ws/other"]);
     });
 
     test("returns false when no repos are removed", () => {
-      const { manager } = makeManager({ "/ws/other": { columnWidths: null } });
+      const { manager } = makeManager({ "/ws/other": {} });
       assert.strictEqual(manager.removeReposWithinFolder("/ws/proj"), false);
     });
 
     test("does not remove repos with a shared path prefix", () => {
       const { manager, store } = makeManager({
-        "/ws/proj": { columnWidths: null },
-        "/ws/projectx": { columnWidths: null }
+        "/ws/proj": {},
+        "/ws/projectx": {}
       });
       manager.removeReposWithinFolder("/ws/proj");
       assert.deepStrictEqual(Object.keys(store.repos), ["/ws/projectx"]);
@@ -222,8 +222,8 @@ suite("repoManager", () => {
   suite("sendRepos / onDidChangeRepos", () => {
     test("calls each listener with the sorted repos", () => {
       const { manager } = makeManager({
-        "/z": { columnWidths: null },
-        "/a": { columnWidths: null }
+        "/z": {},
+        "/a": {}
       });
       let cbRepos: GitRepoSet | null = null;
       manager.onDidChangeRepos((r) => {
@@ -234,7 +234,7 @@ suite("repoManager", () => {
     });
 
     test("does not call a listener after it is disposed", () => {
-      const { manager } = makeManager({ "/a": { columnWidths: null } });
+      const { manager } = makeManager({ "/a": {} });
       let called = false;
       manager
         .onDidChangeRepos(() => {
@@ -247,8 +247,8 @@ suite("repoManager", () => {
 
     test("updates statusBar with repo count", () => {
       const { manager, statusBar } = makeManager({
-        "/a": { columnWidths: null },
-        "/b": { columnWidths: null }
+        "/a": {},
+        "/b": {}
       });
       manager.sendRepos();
       assert.strictEqual(statusBar.lastCount, 2);
@@ -265,7 +265,7 @@ suite("repoManager", () => {
     teardown(() => removeRepoDirectory(repo));
 
     test("returns false and keeps repos when all repos still exist", async () => {
-      const { manager, store } = makeManager({ [repo]: { columnWidths: null } });
+      const { manager, store } = makeManager({ [repo]: {} });
       const changed = await manager.checkReposExist();
       assert.strictEqual(changed, false);
       assert.ok(Object.keys(store.repos).includes(repo));
@@ -273,7 +273,7 @@ suite("repoManager", () => {
 
     test("returns true and removes repos that no longer exist", async () => {
       await removeRepoDirectory(repo);
-      const { manager, store } = makeManager({ [repo]: { columnWidths: null } });
+      const { manager, store } = makeManager({ [repo]: {} });
       const changed = await manager.checkReposExist();
       assert.strictEqual(changed, true);
       assert.ok(!Object.keys(store.repos).includes(repo));
@@ -281,7 +281,7 @@ suite("repoManager", () => {
 
     test("calls sendRepos when repos are removed", async () => {
       await removeRepoDirectory(repo);
-      const { manager, statusBar } = makeManager({ [repo]: { columnWidths: null } });
+      const { manager, statusBar } = makeManager({ [repo]: {} });
       await manager.checkReposExist();
       assert.ok(statusBar.lastCount >= 0);
     });
@@ -289,30 +289,30 @@ suite("repoManager", () => {
 
   suite("getRepoContainingFile", () => {
     test("finds the repo a file belongs to", () => {
-      const { manager } = makeManager({ "/ws/a": { columnWidths: null } });
+      const { manager } = makeManager({ "/ws/a": {} });
       assert.strictEqual(manager.getRepoContainingFile("/ws/a/src/index.ts"), "/ws/a");
     });
 
     test("returns the repo itself for its own root", () => {
-      const { manager } = makeManager({ "/ws/a": { columnWidths: null } });
+      const { manager } = makeManager({ "/ws/a": {} });
       assert.strictEqual(manager.getRepoContainingFile("/ws/a"), "/ws/a");
     });
 
     test("prefers the deepest repo for a nested checkout", () => {
       const { manager } = makeManager({
-        "/ws/a": { columnWidths: null },
-        "/ws/a/nested": { columnWidths: null }
+        "/ws/a": {},
+        "/ws/a/nested": {}
       });
       assert.strictEqual(manager.getRepoContainingFile("/ws/a/nested/f.ts"), "/ws/a/nested");
     });
 
     test("does not match a sibling sharing a path prefix", () => {
-      const { manager } = makeManager({ "/ws/a": { columnWidths: null } });
+      const { manager } = makeManager({ "/ws/a": {} });
       assert.strictEqual(manager.getRepoContainingFile("/ws/ab/f.ts"), null);
     });
 
     test("returns null when no repo contains the file", () => {
-      const { manager } = makeManager({ "/ws/a": { columnWidths: null } });
+      const { manager } = makeManager({ "/ws/a": {} });
       assert.strictEqual(manager.getRepoContainingFile("/elsewhere/f.ts"), null);
     });
   });

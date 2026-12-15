@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The column chooser on the commit table header saves to the `commits.repository.commits.columnVisibility` setting instead of the webview's local storage
+
+### Removed
+
+- The `commits.dateFormat` setting, which no view read: the Dev column always shows its fixed today-or-date format
+
 ## [4.3.0] - 2026-12-15
 
 ### Added

@@ -52,6 +52,7 @@ import * as vscode from "vscode";
 
 import { AvatarManager } from "@/avatarManager";
 import { Config } from "@/config";
+import { EXTENSION_ID } from "@/constant/const";
 import { DataSource } from "@/dataSource";
 import { encodeDiffDocUri } from "@/diffDocProvider";
 import { WebviewBridge } from "@/extension/webviewBridge";
@@ -396,6 +397,16 @@ export function registerMessageHandlers(
 
   bridge.onMessage("saveRepoState", (msg) => {
     repoManager.setRepoState(msg.repo, msg.state);
+  });
+
+  bridge.onMessage("setColumnVisibility", (msg) => {
+    void vscode.workspace
+      .getConfiguration(EXTENSION_ID)
+      .update(
+        "repository.commits.columnVisibility",
+        msg.visibility,
+        vscode.ConfigurationTarget.Global
+      );
   });
 
   bridge.onMessage("copyToClipboard", async (msg) => {

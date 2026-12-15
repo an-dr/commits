@@ -245,21 +245,6 @@
           "default": "Circle",
           "description": "Controls the shape of author visuals in the Committed column and Commit Details."
         },
-        "commits.dateFormat": {
-          "type": "string",
-          "enum": [
-            "Date & Time",
-            "Date Only",
-            "Relative"
-          ],
-          "enumDescriptions": [
-            "%config.dateFormat.dateTime%",
-            "%config.dateFormat.dateOnly%",
-            "%config.dateFormat.relative%"
-          ],
-          "default": "Date & Time",
-          "description": "%config.dateFormat%"
-        },
         "commits.vsc.dateType": {
           "type": "string",
           "enum": [

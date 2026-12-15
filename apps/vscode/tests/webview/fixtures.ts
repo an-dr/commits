@@ -17,7 +17,6 @@ export function viewStateFixture(
     avatarMode: "Disabled",
     avatarSize: "Normal",
     avatarShape: "Circle",
-    dateFormat: "Date & Time",
     timeFormat: "system",
     fetchAvatars: false,
     fileIcons: {},
@@ -33,7 +32,7 @@ export function viewStateFixture(
     lastActiveRepo: null,
     loadMoreCommits: 75,
     locale: "en",
-    repos: { [FIXTURE_REPO]: { columnWidths: null } },
+    repos: { [FIXTURE_REPO]: {} },
     showCurrentBranchByDefault: false,
     ...overrides
   };

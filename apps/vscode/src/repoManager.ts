@@ -77,7 +77,7 @@ export function createRepoManager(
   function setRepos(repoDirs: string[]) {
     const next: GitRepoSet = {};
     for (const repo of [...repoDirs, ...externalRepos]) {
-      next[repo] = repos[repo] ?? { columnWidths: null };
+      next[repo] = repos[repo] ?? {};
     }
     repos = next;
     extensionState.saveRepos(repos);
@@ -99,7 +99,7 @@ export function createRepoManager(
       }
       for (const submodule of found) {
         const path = `${root}/${submodule.path}`;
-        all[path] ??= { columnWidths: null };
+        all[path] ??= {};
       }
     }
     return all;
@@ -200,7 +200,7 @@ export function createRepoManager(
     if (repos[repo]) {
       return false;
     }
-    repos[repo] = { columnWidths: null };
+    repos[repo] = {};
     extensionState.saveRepos(repos);
     return true;
   }

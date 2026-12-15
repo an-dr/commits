@@ -15,7 +15,6 @@ export function createViewState(settings: SettingsDocument = DEFAULT_SETTINGS): 
     avatarMode: value("repository.commits.avatar.mode"),
     avatarSize: value("repository.commits.avatar.size"),
     avatarShape: value("repository.commits.avatar.shape"),
-    dateFormat: value("dateFormat"),
     timeFormat: settings.app.timeFormat,
     fetchAvatars: value("fetchAvatars"),
     fileIcons: {},

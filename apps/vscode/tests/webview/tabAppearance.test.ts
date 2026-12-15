@@ -14,7 +14,6 @@ function makeViewState(overrides: Partial<GG.GitGraphViewState> = {}): GG.GitGra
     avatarMode: "Auto (Fetched then Pattern)",
     avatarSize: "Normal",
     avatarShape: "Circle",
-    dateFormat: "Date & Time",
     timeFormat: "system",
     fetchAvatars: false,
     fileIcons: {},
@@ -30,7 +29,7 @@ function makeViewState(overrides: Partial<GG.GitGraphViewState> = {}): GG.GitGra
     lastActiveRepo: null,
     loadMoreCommits: 75,
     locale: "en",
-    repos: { [REPO]: { columnWidths: null } },
+    repos: { [REPO]: {} },
     showCurrentBranchByDefault: false,
     ...overrides
   };
@@ -146,6 +145,24 @@ describe("tab appearance", () => {
 
       expect(document.querySelectorAll("#tableColHeaders th")).toHaveLength(1);
       expect(document.querySelector("tr.commit")?.querySelectorAll("td")).toHaveLength(1);
+    });
+
+    it("hides a column picked off the header menu and asks the host to save it", async () => {
+      await render(makeViewState());
+
+      document
+        .getElementById("tableColHeaders")!
+        .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
+      const idItem = Array.from(
+        document.querySelectorAll<HTMLElement>("#contextMenu .contextMenuItem")
+      ).find((item) => item.textContent?.includes(l10n.id))!;
+      idItem.click();
+
+      expect(document.querySelector("#tableColHeaders .idCol")).toBeNull();
+      expect(vscodeMock.sentMessages).toContainEqual({
+        command: "setColumnVisibility",
+        visibility: { Diff: true, Committed: true, ID: false }
+      });
     });
 
     it("indents each row's text to its own graph lane", async () => {
