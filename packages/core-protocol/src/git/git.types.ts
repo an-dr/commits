@@ -36,8 +36,9 @@ export type GitFileChange = {
   oldFilePath: string;
   newFilePath: string;
   type: GitFileChangeType;
-  additions: number | null;
-  deletions: number | null;
+  /** Left out while the lines are not counted; `null` for a binary file, which has none. */
+  additions?: number | null;
+  deletions?: number | null;
 };
 
 export type GitCommitDetails = {

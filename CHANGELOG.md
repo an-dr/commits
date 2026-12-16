@@ -12,6 +12,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 ### Changed
 
 - The commits show as soon as Git lists them; the Diff column fills in right after, for the rows in sight. Opening a repository no longer waits for the remote to answer either, and the reads it needs run at the same time
+- A commit opens as soon as Git has its message and its list of files; the changed lines follow. Counting them took longer than the rest, above all in a partial clone, where Git downloads the files first
 - Reviews are in `.commits/reviews/` of the repository instead of `.tmp-code-review/reviews/`. Commits moves the existing ones when it opens the repository; an older version does not find them afterwards. Nothing in the folder is committed.
 - **Help → Install…** opens a window that asks what to install: Commits, its entry in the application list and the folder menu, and the AI skills. In an installed Commits, **Help → Installation…** opens the same window to change them or to check the skills for problems; it replaces **Register with system** and **Unregister from system**.
 - One pill beside the repository selector shows the state of the repository, its reviews, and AI agents. The state is an icon with a number, coloured by severity, instead of a word; its name is in the tooltip. Refresh moved to a right-click on it. The reviews part shows how many comments are unresolved, and a click lists the open reviews. The filter box stays in the middle of the bar.

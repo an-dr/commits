@@ -38,6 +38,7 @@ const ACTIVITY_LABELS: { [command: string]: keyof LocalizedStrings } = {
   loadCommits: "activityLoadingCommits",
   workingTreeChanges: "activityLoadingChanges",
   commitDetails: "activityLoadingCommitDetails",
+  commitFileStats: "activityLoadingCommitDetails",
   commitComparison: "activityLoadingDiff",
   fullDiffContent: "activityLoadingDiff",
   submoduleUpdate: "activityUpdatingSubmodules",

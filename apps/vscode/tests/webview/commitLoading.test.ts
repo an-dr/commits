@@ -53,6 +53,20 @@ const place = (element: Element, top: number, height: number) =>
 const badge = (hash: string) =>
   document.querySelector(`.commit[data-hash="${hash}"] .commitDiffStat`);
 
+const file = (name: string) => ({
+  oldFilePath: name,
+  newFilePath: name,
+  type: "M" as const
+});
+
+const fileRow = (name: string) =>
+  document.querySelector<HTMLElement>(`#filesPanel .gitFile[data-newfilepath="${name}"]`)!;
+
+const open = (hash: string) =>
+  document
+    .querySelector(`.commit[data-hash="${hash}"]`)!
+    .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
 function load(
   hashes: string[],
   more: Partial<Extract<ResponseMessage, { command: "loadCommits" }>> = {}
@@ -139,8 +153,8 @@ describe("loading commits", () => {
     receive({ command: "commitStats", requestId, stats: {} });
     expect(badge("9999")!.querySelector(".commitSizeDownload")).not.toBeNull();
 
+    open("9999");
     const { refs: _refs, parentHashes: parents, message: body, ...node } = commit("9999");
-    const file = { oldFilePath: "a", newFilePath: "a", type: "M" as const };
     receive({
       command: "commitDetails",
       commitDetails: {
@@ -148,10 +162,52 @@ describe("loading commits", () => {
         parents,
         body,
         committer: "Alice",
-        fileChanges: [{ ...file, additions: 30, deletions: 1 }]
+        fileChanges: [file("a"), file("image")]
       }
     });
+    // The commit is open, and its files can be, before anything is counted.
+    expect(fileRow("a").textContent).not.toContain("+");
+    expect(fileRow("image").classList).toContain("gitDiffPossible");
+    expect(document.querySelector("#filesPanel .ncdChangesTotals")).toBeNull();
+    expect(sent("commitFileStats")).toEqual([
+      { command: "commitFileStats", repo: FIXTURE_REPO, commitHash: "9999" }
+    ]);
+
+    const opened = fileRow("a");
+    receive({
+      command: "commitFileStats",
+      commitHash: "9999",
+      stats: { a: [30, 1], image: [null, null] }
+    });
+    expect(fileRow("a")).toBe(opened);
+    expect(fileRow("a").textContent).toContain("+30");
+    expect(fileRow("image").classList).not.toContain("gitDiffPossible");
+    expect(document.querySelector("#filesPanel .ncdChangesTotals")!.textContent).toBe("+30−1");
     expect(badge("9999")!.innerHTML).toContain("M · +30 -1");
+  });
+
+  it("counts the files of no commit the user already left", () => {
+    load(["1212", "3434"]);
+    const details = (hash: string) => {
+      const { refs: _refs, parentHashes: parents, message: body, ...node } = commit(hash);
+      receive({
+        command: "commitDetails",
+        commitDetails: { ...node, parents, body, committer: "Alice", fileChanges: [] }
+      });
+    };
+    open("1212");
+    open("3434");
+    details("1212");
+    details("3434");
+    details("3434");
+    expect(sent("commitFileStats").map(({ commitHash }) => commitHash)).toEqual(["3434"]);
+
+    // Opened again, a counted commit is not counted again; one that failed is.
+    receive({ command: "commitFileStats", commitHash: "3434", stats: null });
+    details("3434");
+    receive({ command: "commitFileStats", commitHash: "3434", stats: {} });
+    details("3434");
+    expect(sent("commitFileStats")).toHaveLength(2);
   });
 
   it("downloads the missing sizes in sight and one screen below, and tries again", () => {

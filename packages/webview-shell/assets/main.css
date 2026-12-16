@@ -1295,7 +1295,9 @@ body.filesPanelHidden #filesPanelResizeHandle {
   fill: color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
 }
 /* A size that was just counted. */
-.commitDiffStat.appearing {
+.commitDiffStat.appearing,
+.gitFileAddDel.appearing,
+.ncdChangesTotals.appearing {
   animation: commitDiffStatIn 300ms ease-out;
 }
 @keyframes commitDiffStatIn {

@@ -30,12 +30,13 @@ import {
   type CommitFilesContext,
   generateGitFileTree,
   registerCommitFileListeners,
-  renderCommitFilesCard
+  renderCommitFilesCard,
+  showChangedLines
 } from "./commitFiles";
 import { computeRowPitch } from "./rowPitch";
 import {
   commitDetailsText,
-  sumChanges,
+  renderChangedLines,
   type DockCommit,
   relatePair,
   renderCommitDock,
@@ -164,6 +165,10 @@ export class GitGraphView {
   private comparison: { from: string; to: string } | null = null;
   /** Commit whose files the panel is previewing, when no row is open. */
   private previewHash: string | null = null;
+  /** The changed lines of the files of the commits opened so far; they never change. */
+  private readonly fileStats = new Map<string, FileStats>();
+  /** The commits whose changed lines the host is counting. */
+  private readonly countingFiles = new Set<string>();
   /** True while the panel shows the working tree rather than a revision. */
   private workingTreeOpen = false;
   private workingTree: GitWorkingTreeChange[] = [];
@@ -1372,6 +1377,7 @@ export class GitGraphView {
     this.gitBranchHead = null;
     this.remoteTags = undefined;
     this.commitStats.cancel();
+    this.countingFiles.clear();
     this.saveState();
   }
 
@@ -1824,17 +1830,49 @@ export class GitGraphView {
     sendMessage({ command: "commitDetails", repo: this.currentRepo!, commitHash: hash });
   }
 
-  /** Shows a commitDetails reply in the side panel while it is still the commit wanted. */
+  /**
+   * Shows a commitDetails reply in the side panel while it is still the commit
+   * wanted, and only then has its changed lines counted: the user may click
+   * through many commits, and a partial clone downloads the files of each.
+   */
   public renderCommitDetails(commitDetails: GitCommitDetails, fileTree: GitFolder) {
-    const commit = this.commits[this.commitLookup[commitDetails.hash]];
-    if (commit !== undefined && this.commitStats.learn(commit, sumChanges(commitDetails.fileChanges))) {
-      this.showCommitStats([commit.hash]);
+    const { hash, fileChanges } = commitDetails;
+    if (this.previewHash !== hash) {
+      return;
     }
-    if (this.previewHash === commitDetails.hash) {
-      this.fillFilesPanel(commitDetails, fileTree, commitDetails.hash);
-      if (this.modalPendingHash === commitDetails.hash) {
-        this.openCommitModal();
-      }
+    const stats = this.fileStats.get(hash);
+    if (stats !== undefined) {
+      fillChangedLines(fileChanges, stats);
+    } else if (!this.countingFiles.has(hash)) {
+      this.countingFiles.add(hash);
+      sendMessage({ command: "commitFileStats", repo: this.currentRepo!, commitHash: hash });
+    }
+    this.fillFilesPanel(commitDetails, fileTree, hash);
+    if (this.modalPendingHash === hash) {
+      this.openCommitModal();
+    }
+  }
+
+  /** Adds the changed lines to the commit that is open. One that could not be counted stays without. */
+  public receiveCommitFileStats({ commitHash, stats }: QueryResult<"commitFileStats">) {
+    this.countingFiles.delete(commitHash);
+    if (stats === null) {
+      return;
+    }
+    this.fileStats.set(commitHash, stats);
+    const commit = this.commits[this.commitLookup[commitHash]];
+    if (commit !== undefined && this.commitStats.learn(commit, sumFileStats(stats))) {
+      this.showCommitStats([commitHash]);
+    }
+    const details = this.dockCommit?.details;
+    if (this.previewHash !== commitHash || details?.hash !== commitHash) {
+      return;
+    }
+    fillChangedLines(details.fileChanges, stats);
+    showChangedLines(document.getElementById("filesPanel")!, details.fileChanges);
+    const modal = document.querySelector("#ncdOverlay .ncdChangedLines");
+    if (modal !== null) {
+      modal.innerHTML = renderChangedLines(details.fileChanges);
     }
   }
 
@@ -1954,6 +1992,23 @@ export class GitGraphView {
     };
     this.rerenderFiles();
   }
+}
+
+type FileStats = NonNullable<QueryResult<"commitFileStats">["stats"]>;
+
+function fillChangedLines(files: readonly GitFileChange[], stats: FileStats) {
+  for (const file of files) {
+    [file.additions, file.deletions] = stats[file.newFilePath] ?? [null, null];
+  }
+}
+
+function sumFileStats(stats: FileStats): { additions: number; deletions: number } {
+  const sum = { additions: 0, deletions: 0 };
+  for (const [additions, deletions] of Object.values(stats)) {
+    sum.additions += additions ?? 0;
+    sum.deletions += deletions ?? 0;
+  }
+  return sum;
 }
 
 /** Closes whichever of the two overlays is open, so Escape dismisses either. */

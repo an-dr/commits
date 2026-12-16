@@ -14,7 +14,17 @@ type QueryPayloads = {
   };
   commitDetails: {
     request: { repo: string; commitHash: string };
+    /** Without the changed lines of its files, which `commitFileStats` gives. */
     response: { commitDetails: GitCommitDetails | null };
+  };
+  /** Counts the changed lines of a commit's files. A partial clone downloads the files for it. */
+  commitFileStats: {
+    request: { repo: string; commitHash: string };
+    response: {
+      commitHash: string;
+      /** Added and deleted lines by new path, `null` for a binary file; `null` when Git could not count. */
+      stats: { [path: string]: readonly [number | null, number | null] } | null;
+    };
   };
   fullDiffContent: {
     request: {

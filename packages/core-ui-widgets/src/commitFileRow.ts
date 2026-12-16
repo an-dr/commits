@@ -78,11 +78,11 @@ export function renderCommitFileRow(
 }
 /**
  * The change count beside a file's name: a binary file (additions/deletions
- * null) shows nothing, an added or deleted file shows only the side that
+ * null) or one that is not counted yet shows nothing, an added or deleted file shows only the side that
  * applies to it, and anything else shows both.
  */
 export function renderGitFileAddDel(gitFile: GitFileChange): string {
-  if (gitFile.additions === null || gitFile.deletions === null) {
+  if (typeof gitFile.additions !== "number" || typeof gitFile.deletions !== "number") {
     return "";
   }
   const additionsTitle = (gitFile.additions !== 1

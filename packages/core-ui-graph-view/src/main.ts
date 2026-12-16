@@ -257,6 +257,9 @@ window.addEventListener("message", (event) => {
         gitGraph.loadCommits(msg.commits, msg.head, msg.moreCommitsAvailable, msg.hard);
       }
       break;
+    case "commitFileStats":
+      gitGraph.receiveCommitFileStats(msg);
+      break;
     case "commitStats":
       gitGraph.receiveCommitStats(msg);
       break;

@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { commitDetails } from "@an-dr/commits-core-backend/queries/commitDetails";
+import { commitFileStats } from "@an-dr/commits-core-backend/queries/commitFileStats";
 import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -58,10 +59,11 @@ describe("commitDetails", () => {
     expect(result).toEqual({ commitDetails: null });
   });
 
-  it("includes additions and deletions for a modified file", async () => {
+  it("leaves the changed lines to commitFileStats", async () => {
     const repo2 = makeRepo();
     try {
       fs.writeFileSync(path.join(repo2, "f"), "modified content");
+      fs.writeFileSync(path.join(repo2, "image"), Buffer.from([0, 1, 2]));
       git(["add", "."], repo2);
       git(["commit", "-m", "mod"], repo2);
       const hash = cp.execFileSync("git", ["rev-parse", "HEAD"], { cwd: repo2 }).toString().trim();
@@ -72,9 +74,12 @@ describe("commitDetails", () => {
       });
       expect(result.commitDetails).not.toBeNull();
       const changed = result.commitDetails!.fileChanges.find((f) => f.newFilePath === "f");
-      expect(changed).toBeDefined();
-      expect(changed!.additions).toEqual(expect.any(Number));
-      expect(changed!.deletions).toEqual(expect.any(Number));
+      expect(changed).toEqual({ oldFilePath: "f", newFilePath: "f", type: "M" });
+      expect(await commitFileStats(simpleGit(repo2), hash)).toEqual({
+        f: [1, 1],
+        image: [null, null]
+      });
+      expect(await commitFileStats(simpleGit(repo2), "--all")).toBeNull();
     } finally {
       fs.rmSync(repo2, { recursive: true, force: true });
     }
