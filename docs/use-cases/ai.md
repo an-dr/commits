@@ -9,7 +9,7 @@ Commits teaches AI coding tools how to work with it, and shows what an agent is 
 - **Actor**: Developer.
 - **Goal**: have every agent on the machine know how to handle a code review kept in Commits, and how to report its progress there.
 - **Flow**: install Commits from its menu, Help → Install…; the window has the AI tools found on the machine already ticked → untick those that should not get the skills → Install. In an installed Commits, the same window is Help → Installation….
-- **Success**: Commits is installed, each ticked tool has the skills, the instructions file it always loads asks it to report its progress, and the window says so. A skill that could not be installed is named with the reason, and the app is installed all the same.
+- **Success**: Commits is installed, each ticked tool has the skills, the instructions file it always loads asks it to report its progress, and the window says so. A skill that could not be installed is named with the reason, and the app is installed all the same. The window shows the folder Commits is installed in, which a click opens. It says of each tool whether its skills are installed, also when something else put the same skill there, outdated, edited, another version from elsewhere, or not there because a different skill has the name.
 
 ### UC-AI-02: Teach the agents of one workspace, leaving the machine alone
 

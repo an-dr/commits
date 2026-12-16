@@ -29,7 +29,12 @@ export interface SkillOffer {
 export interface InspectedPlugin {
   readonly plugin: string;
   readonly target: string;
-  readonly skills: readonly { readonly name: string; readonly state: string }[];
+  readonly skills: readonly {
+    readonly name: string;
+    readonly state: string;
+    /** Of the plugin there, with the state `other-version`. */
+    readonly version?: string | null;
+  }[];
   readonly servers: readonly { readonly name: string; readonly state: string }[];
   readonly error?: string;
 }

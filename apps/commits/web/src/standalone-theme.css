@@ -1070,9 +1070,33 @@ body.hasStandaloneTitlebar #view {
   font-size: 12.5px;
 }
 
+.standaloneInstallFolder {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.standaloneInstallFolder:enabled {
+  color: var(--git-graph-primary, #6ba2f2);
+  cursor: pointer;
+}
+
+body.vscode-light .standaloneInstallFolder:enabled {
+  color: #0066cc;
+}
+
+.standaloneInstallFolder:enabled:hover {
+  text-decoration: underline;
+}
+
 .standaloneInstallTools {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 0 16px;
   margin-bottom: 6px;
 }
