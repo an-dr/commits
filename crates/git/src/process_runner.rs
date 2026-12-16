@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::{GitResult, GitRun};
+use crate::{GitResult, GitRun, STATUS_CANCELLED, STATUS_OK, STATUS_TIMED_OUT};
 
 use crate::limiter::Limiter;
 
@@ -77,13 +77,17 @@ impl ProcessRunner {
         let started = Instant::now();
         let timeout =
             (request.timeout_ms > 0).then(|| Duration::from_millis(request.timeout_ms.into()));
-        let mut status_tag = 0;
+        let mut status_tag = STATUS_OK;
 
         let exit = loop {
-            if cancelled.load(Ordering::Acquire)
-                || timeout.is_some_and(|limit| started.elapsed() >= limit)
-            {
-                status_tag = 1;
+            if status_tag == STATUS_OK {
+                if cancelled.load(Ordering::Acquire) {
+                    status_tag = STATUS_CANCELLED;
+                } else if timeout.is_some_and(|limit| started.elapsed() >= limit) {
+                    status_tag = STATUS_TIMED_OUT;
+                }
+            }
+            if status_tag != STATUS_OK {
                 let _ = child.kill();
             }
             match child.try_wait() {

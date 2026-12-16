@@ -40,6 +40,14 @@ fn honours_preexisting_cancellation() {
     assert_eq!(result.status, 1);
 }
 
+#[test]
+fn says_when_the_time_ran_out() {
+    let mut slow = request(&["-c", "alias.wait=!sleep 5", "wait"]);
+    slow.timeout_ms = 50;
+    let result = ProcessRunner::git(1).run(&slow, &AtomicBool::new(false));
+    assert_eq!(result.error_message(), "Git command timed out.");
+}
+
 /// The wedge this avoids: `commits-askpass` inherits the command's pipes and
 /// keeps them open while it waits for an answer, which outlives the command
 /// itself. Reading to end of file held a runner slot for that whole wait --
