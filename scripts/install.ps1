@@ -14,8 +14,8 @@ docs/desktop-integration.md). Running this script again once installed does not
 touch the live install: it pushes -Source's version folder into its own new
 version folder, exactly as if Update had been clicked in the app, so a
 second run is how a from-source build gets "pushed" without waiting on a
-hosted manifest. Only the current and previous version folders are kept;
-older ones are deleted.
+hosted manifest. Only the current and previous version folders are kept,
+plus any older one that is still running; the rest are deleted.
 
 .PARAMETER Source
 Directory holding a built app (commits.exe, commits-app.exe, ...).
@@ -104,11 +104,14 @@ function Install-VersionFolder([string]$Source, [string]$InstallDir) {
 }
 
 # Keeps only the two most recently installed version folders under
-# $InstallDir (the current version and one fallback), deleting the rest --
-# the same retention Bones’ upgrade module (Rust) applies after every
-# extract/copy. Matched by name so commits.exe, updater/, and state/ are
-# never mistaken for a version folder.
+# $InstallDir (the current version and one fallback) and any older one a
+# process is running from, deleting the rest -- the same retention Bones’
+# upgrade module (Rust) applies after every extract/copy. Matched by name so
+# commits.exe, updater/, and state/ are never mistaken for a version folder.
 function Remove-OldVersions([string]$InstallDir) {
+    # Windows refuses to delete a running exe but not the files beside it, so
+    # a running version has to be skipped before anything in it is deleted.
+    $runningPaths = @(Get-Process | ForEach-Object { $_.Path } | Where-Object { $_ })
     Get-ChildItem -LiteralPath $InstallDir -Directory -Force |
         Where-Object { $_.Name -match '^[0-9]+(\.[0-9]+)*([-~][0-9a-f]+)?$' } |
         Sort-Object LastWriteTime -Descending |
@@ -118,6 +121,11 @@ function Remove-OldVersions([string]$InstallDir) {
             $candidate = [IO.Path]::GetFullPath($_.FullName)
             if (-not $candidate.StartsWith($installRoot, [StringComparison]::OrdinalIgnoreCase) -or ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
                 throw "Refusing to prune a version outside $installRoot or a linked directory"
+            }
+            $candidatePrefix = $candidate + [IO.Path]::DirectorySeparatorChar
+            if ($runningPaths | Where-Object { $_.StartsWith($candidatePrefix, [StringComparison]::OrdinalIgnoreCase) }) {
+                Write-Host "Kept $candidate because it is still running."
+                return
             }
             Remove-Item -LiteralPath $candidate -Recurse -Force
         }
