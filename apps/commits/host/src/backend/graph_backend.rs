@@ -59,8 +59,11 @@ pub struct GitFileChange {
     pub new_file_path: String,
     #[serde(rename = "type")]
     pub change_type: &'static str,
-    pub additions: Option<i64>,
-    pub deletions: Option<i64>,
+    /// Left out while the lines are not counted; `null` for a binary file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub additions: Option<Option<i64>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub deletions: Option<Option<i64>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -453,53 +456,36 @@ impl GitGraphBackend {
         success_text(&self.runner.run_simple(repo, args, without_downloads(), READ_TIMEOUT_MS))
     }
 
+    /// A commit and the files it changes, without counting their lines: that can
+    /// take far longer, and [`Self::load_commit_file_stats`] does it.
     pub fn load_commit_details(&self, repo: &str, commit_hash: &str) -> Value {
         if !is_revision(commit_hash) {
             return json!({ "command": "commitDetails", "commitDetails": null });
         }
-        let meta = self.run_read(
+        let format = "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%cn%x1f%B";
+        let [meta, names] = self.run_reads(
             repo,
-            vec![
-                "show".into(),
-                "--quiet".into(),
-                "--no-color".into(),
-                "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%cn%x1f%B".into(),
-                commit_hash.into(),
+            [
+                &["show", "--quiet", "--no-color", format, commit_hash],
+                &["diff-tree", "--no-commit-id", "--name-status", "-r", "-M", "--root", commit_hash],
             ],
         );
         if !meta.is_ok() {
             return json!({ "command": "commitDetails", "commitDetails": null });
         }
-        let names = self.run_read(
-            repo,
-            vec![
-                "diff-tree".into(),
-                "--no-commit-id".into(),
-                "--name-status".into(),
-                "-r".into(),
-                "-M".into(),
-                "--root".into(),
-                commit_hash.into(),
-            ],
-        );
-        let stats = self.run_read(
-            repo,
-            vec![
-                "diff-tree".into(),
-                "--no-commit-id".into(),
-                "--numstat".into(),
-                "-r".into(),
-                "-M".into(),
-                "--root".into(),
-                commit_hash.into(),
-            ],
-        );
-        let details = parse_commit_details(
-            &meta.stdout_lossy(),
-            &names.stdout_lossy(),
-            &stats.stdout_lossy(),
-        );
+        let details = parse_commit_details(&meta.stdout_lossy(), &names.stdout_lossy());
         json!({ "command": "commitDetails", "commitDetails": details })
+    }
+
+    /// How many lines a commit adds and deletes in each of its files. A partial
+    /// clone downloads the files for it.
+    pub fn load_commit_file_stats(&self, repo: &str, commit_hash: &str) -> Value {
+        let stats = is_revision(commit_hash).then(|| {
+            let args = ["diff-tree", "--no-commit-id", "--numstat", "-r", "-M", "--root", commit_hash];
+            self.run_read_within(DOWNLOAD_TIMEOUT_MS, repo, args.map(str::to_string).to_vec())
+        });
+        let stats = stats.filter(commits_git::GitResult::is_ok).map(|counted| parse_file_counts(&counted.stdout_lossy()));
+        json!({ "command": "commitFileStats", "commitHash": commit_hash, "stats": stats })
     }
 
     pub fn load_working_tree_changes(&self, repo: &str) -> Value {
@@ -790,7 +776,7 @@ impl GitGraphBackend {
                 "error": first_line_error(&names, "Unable to compare the selected commits.")
             });
         }
-        let file_changes = parse_file_changes(&names.stdout_lossy(), &stats.stdout_lossy());
+        let file_changes = parse_file_changes(&names.stdout_lossy(), Some(&stats.stdout_lossy()));
         json!({ "command": "commitComparison", "fileChanges": file_changes, "error": null })
     }
 
@@ -1215,7 +1201,7 @@ fn attach_refs(commits: &mut [GitCommitNode], refs: Vec<GitRef>) {
     }
 }
 
-fn parse_commit_details(meta: &str, name_status: &str, num_stat: &str) -> Option<GitCommitDetails> {
+fn parse_commit_details(meta: &str, name_status: &str) -> Option<GitCommitDetails> {
     let fields: Vec<&str> = meta.split('\u{1f}').collect();
     if fields.len() < 7 {
         return None;
@@ -1235,12 +1221,13 @@ fn parse_commit_details(meta: &str, name_status: &str, num_stat: &str) -> Option
         date,
         committer: fields[5].to_string(),
         body,
-        file_changes: parse_file_changes(name_status, num_stat),
+        file_changes: parse_file_changes(name_status, None),
     })
 }
 
-fn parse_file_changes(name_status: &str, num_stat: &str) -> Vec<GitFileChange> {
-    let mut counts: HashMap<String, (Option<i64>, Option<i64>)> = HashMap::new();
+/// Added and deleted lines by new path, `None` for a binary file.
+fn parse_file_counts(num_stat: &str) -> HashMap<String, (Option<i64>, Option<i64>)> {
+    let mut counts = HashMap::new();
     for line in num_stat.lines().filter(|l| !l.is_empty()) {
         let parts: Vec<&str> = line.split('\t').collect();
         if parts.len() < 3 {
@@ -1259,7 +1246,12 @@ fn parse_file_changes(name_status: &str, num_stat: &str) -> Vec<GitFileChange> {
         };
         counts.insert(path, (additions, deletions));
     }
+    counts
+}
 
+/// Without `num_stat`, the lines of the changes are not counted.
+fn parse_file_changes(name_status: &str, num_stat: Option<&str>) -> Vec<GitFileChange> {
+    let counts = num_stat.map(parse_file_counts);
     let mut changes = Vec::new();
     for line in name_status.lines().filter(|l| !l.is_empty()) {
         let parts: Vec<&str> = line.split('\t').collect();
@@ -1275,13 +1267,13 @@ fn parse_file_changes(name_status: &str, num_stat: &str) -> Vec<GitFileChange> {
         } else {
             parts[1].to_string()
         };
-        let (additions, deletions) = counts.get(&new_file_path).copied().unwrap_or((None, None));
+        let counted = counts.as_ref().map(|counts| counts.get(&new_file_path).copied().unwrap_or((None, None)));
         changes.push(GitFileChange {
             old_file_path,
             new_file_path,
             change_type,
-            additions,
-            deletions,
+            additions: counted.map(|(additions, _)| additions),
+            deletions: counted.map(|(_, deletions)| deletions),
         });
     }
     changes
@@ -1425,7 +1417,12 @@ mod tests {
 
         let details = backend.load_commit_details(&repo, &hash);
         assert_eq!(details["commitDetails"]["hash"], hash);
-        assert_eq!(details["commitDetails"]["fileChanges"][0]["newFilePath"], "hello.txt");
+        let file = json!({ "oldFilePath": "hello.txt", "newFilePath": "hello.txt", "type": "A" });
+        assert_eq!(details["commitDetails"]["fileChanges"], json!([file]));
+        let counted = backend.load_commit_file_stats(&repo, &hash);
+        let stats = json!({ "hello.txt": [1, 0] });
+        assert_eq!(counted, json!({ "command": "commitFileStats", "commitHash": hash, "stats": stats }));
+        assert_eq!(backend.load_commit_file_stats(&repo, "--all")["stats"], Value::Null);
 
         // Modify working tree and stage/commit through working_tree_actions.
         std::fs::write(dir.path().join("hello.txt"), "hello\nworld\n").unwrap();

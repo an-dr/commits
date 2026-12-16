@@ -1,7 +1,7 @@
 import type { GitFileChange, GitFileChangeType } from "@an-dr/commits-core-protocol/git";
-import { renderFilesCard } from "@an-dr/commits-core-ui-widgets/changesPanelRender";
+import { renderFilesCard, renderFilesTotals } from "@an-dr/commits-core-ui-widgets/changesPanelRender";
 import { sumChanges } from "@an-dr/commits-core-ui-widgets/commitDetailsDock";
-import { renderCommitFileRow } from "@an-dr/commits-core-ui-widgets/commitFileRow";
+import { renderCommitFileRow, renderGitFileAddDel } from "@an-dr/commits-core-ui-widgets/commitFileRow";
 import { buildFileTree, type FileLayout, renderFileList, renderFileTree } from "@an-dr/commits-core-ui-widgets/fileTree";
 import { l10n } from "@an-dr/commits-core-ui-widgets/strings";
 import { addListenerToClass } from "@an-dr/commits-core-ui-widgets/utils/dom";
@@ -138,6 +138,33 @@ export function renderCommitFilesCard(folder: GitFolder, gitFiles: GitFileChange
       : generateGitFileTreeHtml(folder, gitFiles),
     layout
   );
+}
+
+/**
+ * Adds the changed lines to the file card on screen. The rows stay as they are,
+ * so that neither the scroll position nor a click on its way is lost.
+ */
+export function showChangedLines(panel: HTMLElement, files: readonly GitFileChange[]) {
+  const byPath = new Map(files.map((file) => [file.newFilePath, file]));
+  for (const row of Array.from(panel.querySelectorAll<HTMLElement>(".gitFile"))) {
+    const file = byPath.get(decodeURIComponent(row.dataset.newfilepath!));
+    if (file === undefined) {
+      continue;
+    }
+    if (file.additions === null || file.deletions === null) {
+      row.classList.remove("gitDiffPossible");
+      row.title = l10n.tooltipBinaryFile;
+      continue;
+    }
+    row.querySelector(".gitFileName")!.insertAdjacentHTML("afterend", renderGitFileAddDel(file));
+    row.querySelector(".gitFileAddDel")?.classList.add("appearing");
+  }
+  const totals = sumChanges(files);
+  const count = panel.querySelector(".ncdChangesCount");
+  if (totals !== null && count !== null) {
+    count.insertAdjacentHTML("afterend", renderFilesTotals(totals));
+    count.nextElementSibling!.classList.add("appearing");
+  }
 }
 
 function alterGitFileTree(folder: GitFolder, folderPath: string, open: boolean) {

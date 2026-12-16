@@ -20,6 +20,7 @@
     "./queries/authorIdentity": "./src/queries/authorIdentity.ts",
     "./queries/commitComparison": "./src/queries/commitComparison.ts",
     "./queries/commitDetails": "./src/queries/commitDetails.ts",
+    "./queries/commitFileStats": "./src/queries/commitFileStats.ts",
     "./queries/commitStats": "./src/queries/commitStats.ts",
     "./queries/fullDiffContent": "./src/queries/fullDiffContent.ts",
     "./queries/loadBranches": "./src/queries/loadBranches.ts",

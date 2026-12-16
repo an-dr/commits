@@ -29,11 +29,17 @@ export const TITLE_HARD_LIMIT = 72;
 
 const SHORT_HASH = 7;
 
-/** Lines added and removed across a set of file changes; null counts are skipped. */
-export function sumChanges(changes: readonly GitFileChange[]): { additions: number; deletions: number } {
+/**
+ * Lines added and removed across a set of file changes, binary files aside;
+ * `null` while they are not counted.
+ */
+export function sumChanges(
+  changes: readonly GitFileChange[]
+): { additions: number; deletions: number } | null {
   let additions = 0;
   let deletions = 0;
   for (const change of changes) {
+    if (change.additions === undefined || change.deletions === undefined) return null;
     additions += change.additions ?? 0;
     deletions += change.deletions ?? 0;
   }
@@ -103,9 +109,13 @@ function textButton(action: string, label: string, title = label, disabled = fal
   );
 }
 
-function counts(additions: number, deletions: number): string {
+/** The lines a set of changes adds and removes, after a separator; nothing while not counted. */
+export function renderChangedLines(changes: readonly GitFileChange[]): string {
+  const sum = sumChanges(changes);
+  if (sum === null) return "";
+  const { additions, deletions } = sum;
   return (
-    `<span class="ncdAdd">+${additions}</span> <span class="ncdDel">&minus;${deletions}</span>`
+    ` &middot; <span class="ncdAdd">+${additions}</span> <span class="ncdDel">&minus;${deletions}</span>`
   );
 }
 
@@ -402,10 +412,7 @@ export function renderPairDock(
   const stats =
     changes === null
       ? ""
-      : `${escapeHtml(fill(l10n.ncdFiles, changes.length))} &middot; ${counts(
-          sumChanges(changes).additions,
-          sumChanges(changes).deletions
-        )}`;
+      : escapeHtml(fill(l10n.ncdFiles, changes.length)) + renderChangedLines(changes);
   return (
     `<div class="ncdDock">` +
     `<div class="ncdRow ncdSpread"><b>${escapeHtml(l10n.ncdComparing)}</b>` +
@@ -479,7 +486,7 @@ export function renderManyDock(nodes: readonly GitCommitNode[], contiguous: bool
 
 /** The plain-text form of the window's contents, for "Copy as text". */
 export function commitDetailsText(details: GitCommitDetails, node: GitCommitNode | undefined): string {
-  const { additions, deletions } = sumChanges(details.fileChanges);
+  const sum = sumChanges(details.fileChanges);
   const lines = [
     `commit ${details.hash}`,
     details.parents.length > 0 ? `parents ${details.parents.join(" ")}` : "",
@@ -487,7 +494,8 @@ export function commitDetailsText(details: GitCommitDetails, node: GitCommitNode
     `Date: ${absoluteDate(details.date)}`,
     details.committer !== "" ? `Committer: ${details.committer}` : "",
     node !== undefined && node.refs.length > 0 ? `Refs: ${node.refs.map((r) => r.name).join(", ")}` : "",
-    `Changes: ${details.fileChanges.length} files, +${additions} -${deletions}`,
+    `Changes: ${details.fileChanges.length} files` +
+      (sum === null ? "" : `, +${sum.additions} -${sum.deletions}`),
     "",
     details.body.trimEnd()
   ];
@@ -498,7 +506,6 @@ export function commitDetailsText(details: GitCommitDetails, node: GitCommitNode
 export function renderCommitModal(commit: DockCommit): string {
   const { details, node } = commit;
   const message = split(details.body);
-  const { additions, deletions } = sumChanges(details.fileChanges);
   const row = (label: string, value: string, action = "") =>
     `<dt>${escapeHtml(label)}</dt><dd>${value}</dd><span>${action}</span>`;
   const copy = (data: string, type: string) =>
@@ -534,7 +541,11 @@ export function renderCommitModal(commit: DockCommit): string {
     ) +
     (details.committer === "" ? "" : row(l10n.ncdCommitter, escapeHtml(details.committer))) +
     (node === undefined || node.refs.length === 0 ? "" : row(l10n.ncdRefs, refPills(node.refs))) +
-    row(l10n.ncdChanges, `${escapeHtml(fill(l10n.ncdFiles, details.fileChanges.length))} &middot; ${counts(additions, deletions)}`) +
+    row(
+      l10n.ncdChanges,
+      escapeHtml(fill(l10n.ncdFiles, details.fileChanges.length)) +
+        `<span class="ncdChangedLines">${renderChangedLines(details.fileChanges)}</span>`
+    ) +
     `</dl>` +
     `<div class="ncdModalFoot">${textButton("copyText", l10n.ncdCopyAsText)}</div>` +
     `</div>`

@@ -215,13 +215,20 @@ export function renderFilesCard(
     (count === 0 ? "" : `<span class="ncdChangesCount">${count}</span>`) +
     (totals === null || count === 0
       ? ""
-      : `<span class="ncdChangesTotals"><span class="changesFileAdd">+${totals.additions}</span>` +
-        `<span class="changesFileDel">&minus;${totals.deletions}</span></span>`) +
+      : renderFilesTotals(totals)) +
     extraActionsHtml +
     (layout === undefined ? "" : renderLayoutSwitch(layout)) +
     `</div>` +
     `<div class="ncdChangesList">${listHtml}</div>` +
     `</div>`
+  );
+}
+
+/** The line totals in the header of the file card. */
+export function renderFilesTotals(totals: { additions: number; deletions: number }): string {
+  return (
+    `<span class="ncdChangesTotals"><span class="changesFileAdd">+${totals.additions}</span>` +
+    `<span class="changesFileDel">&minus;${totals.deletions}</span></span>`
   );
 }
 

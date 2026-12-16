@@ -38,6 +38,7 @@ import { createGit, GitClient } from "@an-dr/commits-core-backend/gitClient";
 import { authorIdentity } from "@an-dr/commits-core-backend/queries/authorIdentity";
 import { commitComparison } from "@an-dr/commits-core-backend/queries/commitComparison";
 import { commitDetails } from "@an-dr/commits-core-backend/queries/commitDetails";
+import { commitFileStats } from "@an-dr/commits-core-backend/queries/commitFileStats";
 import { fullDiffContent } from "@an-dr/commits-core-backend/queries/fullDiffContent";
 import { submoduleStatus } from "@an-dr/commits-core-backend/queries/submoduleStatus";
 import { workingTreeChanges } from "@an-dr/commits-core-backend/queries/workingTreeChanges";
@@ -323,6 +324,14 @@ export function registerMessageHandlers(
         commitHash: msg.commitHash,
         dateType: config.dateType()
       }))
+    });
+  });
+
+  bridge.onMessage("commitFileStats", async ({ commitHash }) => {
+    bridge.post({
+      command: "commitFileStats",
+      commitHash,
+      stats: await commitFileStats(gitClient.getInstance(), commitHash)
     });
   });
 

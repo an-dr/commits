@@ -714,6 +714,21 @@ impl CommitsCore {
                     let _ = tx.send(CoreEvent::PageMessage(response));
                 });
             }
+            "commitFileStats" => {
+                let (Some(repo), Some(hash)) = (
+                    self.current_repository.clone(),
+                    message.get("commitHash").and_then(Value::as_str),
+                ) else {
+                    return;
+                };
+                let hash = hash.to_string();
+                let graph = Arc::clone(&self.graph);
+                let tx = self.tx.clone();
+                thread::spawn(move || {
+                    let response = graph.load_commit_file_stats(&repo, &hash);
+                    let _ = tx.send(CoreEvent::PageMessage(response));
+                });
+            }
             "workingTreeChanges" => {
                 let repo = self.current_repository.clone().unwrap_or_default();
                 let graph = Arc::clone(&self.graph);
