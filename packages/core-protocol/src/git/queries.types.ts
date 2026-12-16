@@ -162,9 +162,15 @@ type QueryPayloads = {
       error?: string;
     };
   };
-  /** Counts the changed lines of commits, without downloading files a partial clone left out. */
+  /** Counts the changed lines of commits. */
   commitStats: {
-    request: { repo: string; requestId: number; hashes: readonly string[] };
+    request: {
+      repo: string;
+      requestId: number;
+      hashes: readonly string[];
+      /** Downloads the files a partial clone left out, instead of leaving their commits out. */
+      download?: boolean;
+    };
     response: {
       requestId: number;
       /** Added and deleted lines, by commit hash; without the commits that could not be counted. */

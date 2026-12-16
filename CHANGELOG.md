@@ -20,7 +20,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ### Fixed
 
-- A partial clone (`git clone --filter=blob:none`) of a large repository shows its commits. Counting their changed lines made Git download the files of each one, until the app gave up and showed an empty graph. A commit whose files are not on the computer has no size in the Diff column
+- A partial clone (`git clone --filter=blob:none`) of a large repository shows its commits. Counting their changed lines made Git download the files of each one, until the app gave up and showed an empty graph. A commit whose files are not on the computer shows empty bars in the Diff column; a press on them downloads the files of the commits in sight and one screen below, and counts their lines
 - When Git cannot list the commits, the view says why and offers to try again, instead of showing an empty graph
 - A renamed file is one row in the uncommitted changes, also when it is edited, instead of a deleted and an untracked file or a renamed and a modified one. Staging, unstaging, discarding, and the diff act on the whole rename.
 

@@ -69,7 +69,7 @@ import { UNCOMMITTED } from "@an-dr/commits-core-ui-widgets/utils/graphConstants
 import { getHostStyle, saveWebviewState, sendMessage } from "@an-dr/commits-core-ui-widgets/utils/host";
 import { escapeHtml, unescapeHtml } from "@an-dr/commits-core-ui-widgets/utils/html";
 import { svgIcons, toolbarIcons } from "@an-dr/commits-core-ui-widgets/utils/icons";
-import { getCommitTitleDate, getCompactCommitDate, renderCommitRows, renderDiffStat } from "@an-dr/commits-core-ui-widgets/commitRows";
+import { getCommitTitleDate, getCompactCommitDate, renderCommitRows, renderDiffStat, renderMissingSize } from "@an-dr/commits-core-ui-widgets/commitRows";
 import { repoDropdownOptions } from "@an-dr/commits-core-ui-widgets/repoOptions";
 import { nextBranchSelection } from "./branchSelection";
 import { ReviewsController } from "./reviews/reviewsController";
@@ -1102,13 +1102,14 @@ export class GitGraphView {
   }
 
   public receiveCommitStats(response: QueryResult<"commitStats">) {
-    if (this.commitStats.receive(response, this.commits)) {
-      this.showCommitStats(Object.keys(response.stats));
-    }
+    this.showCommitStats(this.commitStats.receive(response, this.commits));
   }
 
-  /** Adds the changed lines to the rows on screen. */
+  /** Puts the changed lines, or why there are none, into the rows on screen. */
   private showCommitStats(hashes: readonly string[]) {
+    if (hashes.length === 0) {
+      return;
+    }
     this.saveState();
     if (!isColumnVisible("Diff")) {
       return;
@@ -1117,6 +1118,9 @@ export class GitGraphView {
       const commit = this.commits[this.commitLookup[hash]];
       const row = this.tableElem.querySelector(`.commit[data-hash="${hash}"] .description`);
       if (commit === undefined || row === null) {
+        continue;
+      }
+      if (this.showMissingSize(hash, row)) {
         continue;
       }
       row.querySelector(".commitDiffStat")?.remove();
@@ -1131,6 +1135,49 @@ export class GitGraphView {
       // Only here: a row that is drawn again has its size already.
       row.querySelector(".commitDiffStat")?.classList.add("appearing");
     }
+  }
+
+  /** Marks a commit whose size is not known and offers to download it. Returns whether it is one. */
+  private showMissingSize(hash: string, description: Element): boolean {
+    const state = this.commitStats.missing(hash);
+    if (state === null) {
+      return false;
+    }
+    description.querySelector(".commitDiffStat")?.remove();
+    description.insertAdjacentHTML("beforeend", renderMissingSize(state === "downloading"));
+    const button = description.querySelector<HTMLButtonElement>(".commitSizeDownload");
+    if (button === null) {
+      return true;
+    }
+    const range = () =>
+      this.commitStats.downloadRange(this.tableElem, document.getElementById("graphScroll")!);
+    const label = state === "failed" ? l10n.commitSizeRetry : l10n.commitSizeDownload;
+    const unmark = () => {
+      for (const row of Array.from(this.tableElem.querySelectorAll(".downloadRange"))) {
+        row.classList.remove("downloadRange");
+      }
+    };
+    const mark = () => {
+      unmark();
+      const rows = range();
+      for (const row of rows) row.classList.add("downloadRange");
+      button.title = label.replace("{0}", String(rows.length));
+    };
+    button.setAttribute("aria-label", l10n.commitSizeButton);
+    for (const event of ["pointerenter", "focus"]) button.addEventListener(event, mark);
+    for (const event of ["pointerleave", "blur"]) button.addEventListener(event, unmark);
+    button.addEventListener("dblclick", (e) => e.stopPropagation());
+    button.addEventListener("click", (e) => {
+      // The row under the button is not meant.
+      e.stopPropagation();
+      const hashes = range().map((row) => row.dataset.hash!);
+      unmark();
+      if (hashes.length > 0) {
+        this.commitStats.download(hashes);
+        this.showCommitStats(hashes);
+      }
+    });
+    return true;
   }
 
   public receiveRemoteTags(repo: string, tags: BranchPanelRemoteInfo["remoteTags"] | null) {
@@ -1509,6 +1556,9 @@ export class GitGraphView {
       : "";
     this.applyTableLayout();
     if (showDiff) {
+      for (const row of Array.from(this.tableElem.querySelectorAll<HTMLElement>(".commit"))) {
+        this.showMissingSize(row.dataset.hash!, row.querySelector(".description")!);
+      }
       this.commitStats.watch(this.currentRepo, this.tableElem, document.getElementById("graphScroll"));
     }
     // Rendering replaces every row, so an active filter has to be re-applied

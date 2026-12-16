@@ -6,7 +6,7 @@ import { formatIsoDate, formatShortDate, formatShortTime, isSameLocalDay, pad2 }
 import { abbrevCommit } from "./utils/git";
 import { UNCOMMITTED } from "./utils/graphConstants";
 import { escapeHtml } from "./utils/html";
-import { svgIcons } from "./utils/icons";
+import { svgIcons, toolbarIcons } from "./utils/icons";
 import { renderTagPill } from "./utils/refPills";
 import { widgetSettings } from "./widgetSettings";
 import type { AvatarImageCollection, Config } from "./webviewTypes";
@@ -224,6 +224,20 @@ function renderDiffSizeIcon(size: "S" | "M" | "L" | "XL"): string {
     )
     .join("");
   return `<svg class="commitDiffSizeIcon" viewBox="0 0 16 14" width="16" height="14" aria-hidden="true">${rects}</svg>`;
+}
+
+/** Stands in for the size of a commit whose files are not on this computer. */
+export function renderMissingSize(downloading: boolean): string {
+  if (downloading) {
+    return (
+      `<span class="commitDiffStat"><span class="commitDiffSize downloading" role="img" title="${escapeHtml(l10n.commitSizeDownloading)}">` +
+      `${renderDiffSizeIcon("XL")}</span></span>`
+    );
+  }
+  return (
+    `<span class="commitDiffStat"><button type="button" class="commitSizeDownload">` +
+    `${renderDiffSizeIcon("XL")}${toolbarIcons.download}</button></span>`
+  );
 }
 
 /** A commit's changed lines, or nothing while they are not known. */

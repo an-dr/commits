@@ -91,8 +91,8 @@ export class DataSource {
   }
 
   /** Counts the changed lines of commits of the repository currently selected by the Git client. */
-  public commitStats(hashes: readonly string[]) {
-    return commitStats(this.gitClient, hashes);
+  public commitStats(hashes: readonly string[], download = false) {
+    return commitStats(this.gitClient, hashes, download);
   }
 
   /** Asks the remote of the repository currently selected by the Git client for its tags. */

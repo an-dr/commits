@@ -679,12 +679,13 @@ impl CommitsCore {
                 };
                 let request_id = message["requestId"].clone();
                 let hashes = message["hashes"].clone();
+                let download = message["download"].as_bool().unwrap_or(false);
                 let graph = Arc::clone(&self.graph);
                 let tx = self.tx.clone();
                 thread::spawn(move || {
                     let hashes: Vec<&str> =
                         hashes.as_array().into_iter().flatten().filter_map(Value::as_str).collect();
-                    let response = graph.load_commit_stats(&repo, &request_id, &hashes);
+                    let response = graph.load_commit_stats(&repo, &request_id, &hashes, download);
                     let _ = tx.send(CoreEvent::PageMessage(response));
                 });
             }
