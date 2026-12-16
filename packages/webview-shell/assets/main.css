@@ -1303,6 +1303,64 @@ body.filesPanelHidden #filesPanelResizeHandle {
     opacity: 0;
   }
 }
+/* A size that is not known: the outline of one, and a download button under the pointer. */
+.commitSizeDownload {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: color-mix(in srgb, var(--vscode-foreground) 60%, transparent);
+  cursor: pointer;
+}
+.commitSizeDownload svg {
+  grid-area: 1 / 1;
+  width: 16px;
+  height: 16px;
+}
+.commitSizeDownload .commitDiffSizeIcon {
+  height: 14px;
+}
+.commitSizeDownload .commitDiffSizeIcon rect.lit {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.8;
+  opacity: 0.6;
+}
+.commitSizeDownload:not(:hover, :focus-visible) > :not(.commitDiffSizeIcon),
+.commitSizeDownload:is(:hover, :focus-visible) > .commitDiffSizeIcon {
+  visibility: hidden;
+}
+.commitSizeDownload:is(:hover, :focus-visible) {
+  color: var(--git-graph-primary, #6ba2f2);
+}
+.commitSizeDownload:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+/* The rows a press downloads. */
+#commitTable tr.commit.downloadRange td {
+  background-color: color-mix(in srgb, var(--git-graph-primary, #6ba2f2) 12%, transparent);
+}
+.commitDiffSize.downloading {
+  color: color-mix(in srgb, var(--vscode-foreground) 52%, transparent);
+  animation: commitSizeDownloading 1s ease-in-out infinite alternate;
+}
+@keyframes commitSizeDownloading {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .commitDiffSize.downloading {
+    animation: none;
+  }
+}
 .commitDiffSize.tone-s {
   color: color-mix(in srgb, var(--vscode-foreground) 52%, transparent);
 }

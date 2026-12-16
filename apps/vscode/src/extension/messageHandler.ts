@@ -285,11 +285,11 @@ export function registerMessageHandlers(
     });
   });
 
-  bridge.onMessage("commitStats", async ({ requestId, hashes }) => {
+  bridge.onMessage("commitStats", async ({ requestId, hashes, download }) => {
     bridge.post({
       command: "commitStats",
       requestId,
-      stats: await dataSource.commitStats(hashes)
+      stats: await dataSource.commitStats(hashes, download)
     });
   });
 

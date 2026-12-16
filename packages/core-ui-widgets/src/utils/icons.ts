@@ -11,6 +11,8 @@ const STAR = "M8 1.8C8.6 5.6 10.4 7.4 14.2 8 10.4 8.6 8.6 10.4 8 14.2 7.4 10.4 5
 export const toolbarIcons = {
   /** Magnifier: find. */
   search: toolbarIcon('<circle cx="7" cy="7" r="4.2"/><path d="m10.2 10.2 3.3 3.3"/>'),
+  /** Cloud with an arrow down: get what is not on this computer. */
+  download: toolbarIcon('<path d="M4.6 11.5a2.8 2.8 0 0 1-.2-5.6 3.8 3.8 0 0 1 7.3.6 2.5 2.5 0 0 1 .2 5"/><path d="M8 8v5.8M6 11.9l2 2 2-2"/>'),
   /** Panel with a filled rail: toggle the branch sidebar. */
   sidebar: toolbarIcon(
     '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6.5 3v10"/><path d="M4.2 5.5h.1M4.2 8h.1M4.2 10.5h.1"/>'

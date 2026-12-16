@@ -83,6 +83,8 @@ export function gitClientFactory(repoPath: string, gitPath: string) {
         const child = spawn(gitPath, args, { cwd: repoPath, env: gitEnvironment(extra) });
         let output = "";
         child.stdout.setEncoding("utf8").on("data", (chunk: string) => (output += chunk));
+        // Unread output would stop Git once the pipe is full.
+        child.stderr.resume();
         child.on("error", reject);
         child.on("close", (code) =>
           code === 0 ? resolve(output) : reject(new Error(`git ${args[0]} exited with ${code}`))

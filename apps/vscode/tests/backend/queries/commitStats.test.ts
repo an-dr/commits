@@ -36,15 +36,21 @@ describe("commitStats", () => {
     });
   });
 
-  it("leaves out the commits whose files a partial clone does not have", async () => {
+  it("downloads the files a partial clone does not have only when asked", async () => {
     git(["config", "uploadpack.allowFilter", "true"], repo);
     const url = pathToFileURL(repo).href;
     git(["clone", "--filter=blob:none", "--no-checkout", url, "partial"], root);
     const partial = path.join(root, "partial");
     // Downloads the one file of the first commit.
     git(["cat-file", "-e", "HEAD^:f"], partial);
-    expect(await commitStats(gitClientFactory(partial, "git"), hashes)).toEqual({
-      [hashes[1]]: [1, 0]
-    });
+    const client = gitClientFactory(partial, "git");
+    const complete = { [hashes[0]]: [2, 1], [hashes[1]]: [1, 0] };
+    expect(await commitStats(client, hashes)).toEqual({ [hashes[1]]: [1, 0] });
+
+    git(["remote", "set-url", "origin", `${url}-gone`], partial);
+    expect(await commitStats(client, hashes, true)).toEqual({ [hashes[1]]: [1, 0] });
+    git(["remote", "set-url", "origin", url], partial);
+    expect(await commitStats(client, hashes, true)).toEqual(complete);
+    expect(await commitStats(client, hashes)).toEqual(complete);
   });
 });

@@ -47,6 +47,9 @@ function scrollTo(hashes: string[]) {
   vi.runOnlyPendingTimers();
 }
 
+const place = (element: Element, top: number, height: number) =>
+  vi.spyOn(element, "getBoundingClientRect").mockReturnValue(new DOMRect(0, top, 100, height));
+
 const badge = (hash: string) =>
   document.querySelector(`.commit[data-hash="${hash}"] .commitDiffStat`);
 
@@ -118,7 +121,7 @@ describe("loading commits", () => {
       stats: { 6666: [1, 1] }
     });
     expect(badge("6666")!.classList).toContain("appearing");
-    expect(badge("7777")).toBeNull();
+    expect(badge("7777")!.querySelector(".commitSizeDownload")).not.toBeNull();
 
     load(["5555", "6666", "7777", "8888"]);
     expect(badge("6666")!.classList).not.toContain("appearing");
@@ -134,7 +137,7 @@ describe("loading commits", () => {
     scrollTo(["9999"]);
     const [{ requestId }] = sent("commitStats");
     receive({ command: "commitStats", requestId, stats: {} });
-    expect(badge("9999")).toBeNull();
+    expect(badge("9999")!.querySelector(".commitSizeDownload")).not.toBeNull();
 
     const { refs: _refs, parentHashes: parents, message: body, ...node } = commit("9999");
     const file = { oldFilePath: "a", newFilePath: "a", type: "M" as const };
@@ -149,6 +152,52 @@ describe("loading commits", () => {
       }
     });
     expect(badge("9999")!.innerHTML).toContain("M · +30 -1");
+  });
+
+  it("downloads the missing sizes in sight and one screen below, and tries again", () => {
+    const hashes = ["a1a1", "b2b2", "c3c3", "d4d4"];
+    const button = (hash: string) => badge(hash)!.querySelector<HTMLElement>(".commitSizeDownload");
+    const downloads = () => sent("commitStats").filter(({ download }) => download === true);
+    load(hashes);
+    scrollTo(hashes);
+    receive({
+      command: "commitStats",
+      requestId: sent("commitStats")[0].requestId,
+      stats: { b2b2: [1, 1] }
+    });
+    // A screen and a half of rows: "d4d4" is more than a screen below.
+    const placeRows = () =>
+      document.querySelectorAll(".commit").forEach((row, i) => place(row, i * 20, 20));
+    place(document.getElementById("graphScroll")!, 0, 30);
+    placeRows();
+
+    button("a1a1")!.dispatchEvent(new Event("pointerenter"));
+    const marked = Array.from(document.querySelectorAll<HTMLElement>(".downloadRange"));
+    expect(marked.map((row) => row.dataset.hash)).toEqual(["a1a1", "c3c3"]);
+    expect(button("a1a1")!.title).toContain("2");
+
+    button("a1a1")!.click();
+    expect(document.querySelectorAll(".downloadRange, .commit.selected")).toHaveLength(0);
+    expect(downloads().map((request) => request.hashes)).toEqual([["a1a1", "c3c3"]]);
+    expect(badge("a1a1")!.querySelector(".downloading")).not.toBeNull();
+
+    // A refresh in the meantime keeps the rows waiting.
+    load(hashes);
+    placeRows();
+    expect(badge("c3c3")!.querySelector(".downloading")).not.toBeNull();
+
+    receive({
+      command: "commitStats",
+      requestId: downloads()[0].requestId,
+      stats: { a1a1: [30, 1] }
+    });
+    expect(badge("a1a1")!.innerHTML).toContain("M · +30 -1");
+    expect(badge("a1a1")!.classList).toContain("appearing");
+    button("c3c3")!.dispatchEvent(new Event("pointerenter"));
+    expect(button("c3c3")!.title).toContain("could not be downloaded");
+
+    button("c3c3")!.click();
+    expect(downloads().map((request) => request.hashes)).toEqual([["a1a1", "c3c3"], ["c3c3"]]);
   });
 
   it("says why there are no commits, and tries again", () => {

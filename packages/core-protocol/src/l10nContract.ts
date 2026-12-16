@@ -141,6 +141,10 @@ export interface LocalizedStrings {
   readonly loadMore: string;
   readonly loadCommitsFailed: string;
   readonly loadCommitsRetry: string;
+  readonly commitSizeButton: string;
+  readonly commitSizeDownload: string;
+  readonly commitSizeDownloading: string;
+  readonly commitSizeRetry: string;
   readonly showAll: string;
   readonly filterPlaceholder: string;
   readonly noResultsFound: string;

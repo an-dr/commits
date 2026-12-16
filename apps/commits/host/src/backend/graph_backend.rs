@@ -21,6 +21,8 @@ const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const UNCOMMITTED: &str = "*";
 const UNCOMPARABLE_REVISIONS: &str = "These two rows cannot be compared in the standalone host yet.";
 const READ_TIMEOUT_MS: u32 = 15_000;
+/// The files of two screens of commits, over a slow connection.
+const DOWNLOAD_TIMEOUT_MS: u32 = 300_000;
 /// Walking the history of a large repository without a commit-graph file takes this long.
 const HISTORY_TIMEOUT_MS: u32 = 60_000;
 /// Keeps a command line within what Windows takes.
@@ -376,13 +378,16 @@ impl GitGraphBackend {
     }
 
     /// How many lines each commit adds and deletes. A commit is left out when a
-    /// partial clone does not have its files: Git is not to download them for this.
-    pub fn load_commit_stats(&self, repo: &str, request_id: &Value, hashes: &[&str]) -> Value {
+    /// partial clone does not have its files and they are not, or cannot be,
+    /// downloaded.
+    pub fn load_commit_stats(&self, repo: &str, request_id: &Value, hashes: &[&str], download: bool) -> Value {
         let mut commits: Vec<&str> = hashes.iter().copied().filter(|hash| is_revision(hash)).collect();
         commits.truncate(MAX_STATS_COMMITS);
         let [partial] = self.run_reads(repo, [&["config", "--get-regexp", r"^remote\..*\.promisor$"]]);
         if partial.is_ok() {
-            self.retain_complete(repo, &mut commits);
+            let config = partial.stdout_lossy();
+            let remote = config.lines().find_map(|line| Some(line.strip_prefix("remote.")?.rsplit_once(".promisor ")?.0));
+            self.retain_complete(repo, &mut commits, remote.filter(|_| download));
         }
         let stats = if commits.is_empty() {
             HashMap::new()
@@ -393,24 +398,53 @@ impl GitGraphBackend {
     }
 
     /// Keeps the commits whose files are all here. Git waits for seconds at the
-    /// first missing one, so it is never to look for one.
-    fn retain_complete(&self, repo: &str, commits: &mut Vec<&str>) {
+    /// first missing one, so it is never to look for one. With `download_from`,
+    /// the missing files are downloaded from that remote first.
+    fn retain_complete(&self, repo: &str, commits: &mut Vec<&str>, download_from: Option<&str>) {
         if commits.is_empty() {
             return;
         }
         let listing = self.log_commits(repo, &["--raw", "--no-abbrev", "--no-renames"], commits);
         let files = parse_commit_files(&listing);
         let all: HashSet<&str> = files.values().flatten().copied().collect();
-        let mut input = all.into_iter().collect::<Vec<_>>().join("\n");
-        input.push('\n');
+        let mut missing = self.missing_files(repo, &all);
+        if let Some(remote) = download_from.filter(|_| !missing.is_empty()) {
+            self.download_files(repo, remote, &missing);
+            // What did not arrive is still missing, whatever the download says.
+            missing = self.missing_files(repo, &all);
+        }
+        commits.retain(|hash| {
+            files.get(hash).is_some_and(|ids| ids.iter().all(|id| !missing.contains(*id)))
+        });
+    }
+
+    fn missing_files(&self, repo: &str, ids: &HashSet<&str>) -> HashSet<String> {
+        let input: String = ids.iter().flat_map(|id| [*id, "\n"]).collect();
         let args = vec!["cat-file".into(), "--batch-check".into()];
         let check = self.runner.run_with_input(repo, args, without_downloads(), READ_TIMEOUT_MS, input.into());
-        let check = success_text(&check);
-        let missing: HashSet<&str> =
-            check.lines().filter_map(|line| line.strip_suffix(" missing")).collect();
-        commits.retain(|hash| {
-            files.get(hash).is_some_and(|ids| ids.iter().all(|id| !missing.contains(id)))
-        });
+        success_text(&check).lines().filter_map(|line| Some(line.strip_suffix(" missing")?.to_string())).collect()
+    }
+
+    /// Downloads files by object id in one go, with the command Git runs itself for
+    /// a missing file. Git on its own would connect to the remote once per commit.
+    fn download_files(&self, repo: &str, remote: &str, ids: &HashSet<String>) {
+        let args = [
+            "-c",
+            "fetch.negotiationAlgorithm=noop",
+            "fetch",
+            remote,
+            "--quiet",
+            "--no-tags",
+            "--no-write-fetch-head",
+            "--no-auto-gc",
+            "--recurse-submodules=no",
+            "--filter=blob:none",
+            "--stdin",
+        ];
+        let args = args.map(str::to_string).to_vec();
+        let input: String = ids.iter().flat_map(|id| [id.as_str(), "\n"]).collect();
+        let env = vec![("GIT_TERMINAL_PROMPT".into(), "0".into())];
+        self.runner.run_with_input(repo, args, env, DOWNLOAD_TIMEOUT_MS, input.into());
     }
 
     fn log_commits(&self, repo: &str, format: &[&str], commits: &[&str]) -> String {
@@ -1382,7 +1416,7 @@ mod tests {
         assert_eq!(commits["commits"][0]["message"], "Initial commit");
         assert_eq!(commits["error"], Value::Null);
 
-        let stats = backend.load_commit_stats(&repo, &json!(7), &[&hash, "--all"]);
+        let stats = backend.load_commit_stats(&repo, &json!(7), &[&hash, "--all"], false);
         assert_eq!(
             stats,
             json!({ "command": "commitStats", "requestId": 7, "stats": { &hash: [1, 0] } })
@@ -1442,7 +1476,7 @@ mod tests {
     }
 
     #[test]
-    fn downloads_nothing_to_count_the_lines_of_a_partial_clone() {
+    fn downloads_the_files_of_a_partial_clone_only_when_asked() {
         let dir = tempfile::tempdir().unwrap();
         let runner = GitRunner::new(2);
         let git = |cwd: &Path, args: &[&str]| {
@@ -1471,8 +1505,15 @@ mod tests {
         let commits = backend.load_commits(&partial, "", None, 10, true, false);
         let second = commits["head"].as_str().unwrap();
         let first = git(&source, &["rev-parse", "HEAD^"]);
-        let stats = backend.load_commit_stats(&partial, &json!(1), &[second, &first]);
-        assert_eq!(stats["stats"], json!({ second: [1, 0] }));
+        let stats = |download| backend.load_commit_stats(&partial, &json!(1), &[second, &first], download)["stats"].clone();
+        assert_eq!(stats(false), json!({ second: [1, 0] }));
+
+        let away = dir.path().join("away");
+        std::fs::rename(&source, &away).unwrap();
+        assert_eq!(stats(true), json!({ second: [1, 0] }));
+        std::fs::rename(&away, &source).unwrap();
+        assert_eq!(stats(true), json!({ second: [1, 0], &first: [2, 0] }));
+        assert_eq!(stats(false), json!({ second: [1, 0], &first: [2, 0] }));
     }
 
     #[test]

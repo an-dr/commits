@@ -4,16 +4,18 @@ import type { GitClient } from "../gitClient";
 
 type CommitStats = QueryResult<"commitStats">["stats"];
 
-/** Git is not to download what a partial clone left out; a line count is not worth it. */
+/** Git is not to download what a partial clone left out, unless the user asks for it. */
 const NO_DOWNLOADS = { GIT_NO_LAZY_FETCH: "1" } as const;
 
 /**
  * How many lines each commit adds and deletes. A commit is left out when a
- * partial clone does not have its files.
+ * partial clone does not have its files and they are not, or cannot be,
+ * downloaded.
  */
 export async function commitStats(
   client: Pick<GitClient, "withEnv" | "pipe">,
-  hashes: readonly string[]
+  hashes: readonly string[],
+  download = false
 ): Promise<CommitStats> {
   const git = client.withEnv(NO_DOWNLOADS);
   const log = (format: string[], commits: readonly string[]) =>
@@ -27,14 +29,34 @@ export async function commitStats(
       // Git waits for seconds at the first missing file, so it never gets to see one.
       const files = parseCommitFiles(await log(["--raw", "--no-abbrev", "--no-renames"], commits));
       const all = [...new Set([...files.values()].flat())];
-      const check = await client.pipe(["cat-file", "--batch-check"], all.join("\n"), NO_DOWNLOADS);
-      const missing = new Set([...check.matchAll(/^(\w+) missing\r?$/gm)].map(([, id]) => id));
+      const findMissing = async () => {
+        const check = await client.pipe(["cat-file", "--batch-check"], all.join("\n"), NO_DOWNLOADS);
+        return new Set([...check.matchAll(/^(\w+) missing\r?$/gm)].map(([, id]) => id));
+      };
+      let missing = await findMissing();
+      const remote = /^remote\.(.+)\.promisor /m.exec(partial)?.[1];
+      if (download && missing.size > 0 && remote !== undefined) {
+        // What did not arrive is still missing, whatever the download says.
+        await downloadFiles(client, remote, missing).catch(() => {});
+        missing = await findMissing();
+      }
       commits = commits.filter((hash) => files.get(hash)?.every((id) => !missing.has(id)));
     }
     return commits.length === 0 ? {} : parseCommitStats(await log(["--numstat"], commits));
   } catch {
     return {};
   }
+}
+
+/**
+ * Downloads files by object id in one go, with the command Git runs itself for a
+ * missing file. Git on its own would connect to the remote once per commit.
+ */
+function downloadFiles(client: Pick<GitClient, "pipe">, remote: string, ids: ReadonlySet<string>) {
+  const args = ["-c", "fetch.negotiationAlgorithm=noop", "fetch", remote, "--quiet", "--no-tags"];
+  args.push("--no-write-fetch-head", "--no-auto-gc", "--recurse-submodules=no");
+  args.push("--filter=blob:none", "--stdin");
+  return client.pipe(args, [...ids, ""].join("\n"), { GIT_TERMINAL_PROMPT: "0" });
 }
 
 /** The content each commit of a `--raw` listing changes, before and after, by object id. */

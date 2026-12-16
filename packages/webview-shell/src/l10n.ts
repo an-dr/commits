@@ -148,6 +148,11 @@ export function createLocalizedStrings(t: Translate): LocalizedStrings {
     loadMore: t("Load More Commits"),
     loadCommitsFailed: t("The commits could not be loaded"),
     loadCommitsRetry: t("Try Again"),
+    commitSizeButton: t("Download the missing files to count the changed lines"),
+    // {0} is how many commits a press downloads: those in sight and one screen below.
+    commitSizeDownload: t("Size not known: the files are not on this computer. Download them for {0} commit(s)"),
+    commitSizeDownloading: t("Downloading the files to count the changed lines"),
+    commitSizeRetry: t("The files could not be downloaded. Try again for {0} commit(s)"),
     showAll: t("Show All"),
     filterPlaceholder: t("Filter {0}..."),
     noResultsFound: t("No results found."),

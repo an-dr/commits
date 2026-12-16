@@ -18,7 +18,7 @@ Pass a Git repository, or a directory containing repositories, to the app. Relat
 
 ## Some commits have no size in the Diff column
 
-In a partial clone, such as one made with `git clone --filter=blob:none`, Git keeps only the files it needed so far. Commits does not download the rest to count changed lines, so a commit with missing files has no size until you open it. To have the sizes of all commits, download the files of the whole history with `git fetch --refetch --no-filter` and open the repository again.
+In a partial clone, such as one made with `git clone --filter=blob:none`, Git keeps only the files it needed so far. Commits does not download the rest on its own to count changed lines, so a commit with missing files shows empty bars instead of a size. Point at them and press the download icon to get the files of the commits in sight and one screen below; the rows it covers are tinted. If the download fails, the bars stay empty and their tooltip says so; a press tries again. Opening a commit gets its size too. To have the sizes of all commits at once, download the files of the whole history with `git fetch --refetch --no-filter` and open the repository again.
 
 ## A local build fails
 
