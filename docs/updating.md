@@ -22,7 +22,7 @@ Commits uses Bones’ upgrade module to check its release manifest, download and
 
 Linux executable names omit `.exe`. The launcher at the install root is the stable entry point used by desktop registration. Every version carries its own `commits-launcher` payload; the app refreshes the entry point from it on startup. `state` is shared across installed versions. `COMMITS_INSTALL_DIR` redirects the installation to a scratch folder.
 
-Versions use strict SemVer precedence; build metadata alone does not make an update newer. A second installation of the same version uses a `version~instance` folder instead of overwriting the existing build. bones retains the current and previous versions.
+Versions use strict SemVer precedence; build metadata alone does not make an update newer. A second installation of the same version uses a `version~instance` folder instead of overwriting the existing build. bones retains the current and previous versions, plus an older one that is still running.
 
 ## Release source
 
