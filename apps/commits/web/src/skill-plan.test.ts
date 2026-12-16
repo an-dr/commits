@@ -61,12 +61,23 @@ describe("describeState", () => {
       found("transparent-agent", "codex", "edited"),
       found("commits", "copilot", "missing"),
     ];
-    expect(["claude", "codex", "copilot"].map((tool) => describeState(tool, state))).toEqual(["Installed", "Edited by you", ""]);
+    expect(["claude", "codex", "copilot"].map((tool) => describeState(tool, state))).toEqual(["Installed", "transparent-agent-skill: edited by you", ""]);
   });
 
   it("calls a tool that lacks some of the skills outdated", () => {
     const state = [found("commits", "claude", "current"), found("transparent-agent", "claude", "missing")];
     expect(describeState("claude", state)).toBe("Outdated");
+  });
+
+  it("tells the right skill from elsewhere, another version of it, and a stranger apart", () => {
+    const describe = (state: string, version?: string) => {
+      const other = { plugin: "transparent-agent", target: "claude", skills: [{ name: "ta", state, version }], servers: [] };
+      return [describeState("claude", [other]), describeState("claude", [found("commits", "claude", "current"), other])];
+    };
+    expect(describe("provided")).toEqual(["Installed, but not by Commits", "Installed"]);
+    const older = "ta: another version (0.9.0), not installed by Commits";
+    expect(describe("other-version", "0.9.0")).toEqual([older, older]);
+    expect(describe("foreign")[1]).toBe("ta: name taken by a different skill");
   });
 });
 

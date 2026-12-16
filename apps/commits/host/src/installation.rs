@@ -27,6 +27,11 @@ pub struct InstallStatus {
     pub version: &'static str,
 }
 
+/// The folder Commits is, or would be, installed in.
+pub fn folder() -> Option<std::path::PathBuf> {
+    InstallModule::new(config()).install_dir()
+}
+
 /// Reports whether this running build is installed at the canonical location,
 /// whether desktop integration is registered, and the app version.
 pub fn status() -> InstallStatus {

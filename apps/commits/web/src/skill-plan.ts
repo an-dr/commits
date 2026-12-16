@@ -58,28 +58,30 @@ export function planRequests(
   return requests;
 }
 
-const STATE_TEXT: Readonly<Record<string, string>> = {
-  current: "Installed",
-  outdated: "Outdated",
-  renamed: "Outdated",
-  withdrawn: "Outdated",
-  edited: "Edited by you",
-  foreign: "Name taken by another skill",
-};
+/** Where an update helps, whatever it is that is out of date. */
+const OUTDATED: readonly string[] = ["outdated", "renamed", "withdrawn"];
 
 /** Says what state the skills in `tool` are in; nothing when it has none. */
 export function describeState(tool: string, found: readonly InspectedPlugin[]): string {
   const entries = found.filter(({ target }) => target === tool);
-  const all = entries.flatMap(({ skills, servers }) => [...skills, ...servers]).map(({ state }) => state);
-  const states = new Set(all.flatMap((state) => STATE_TEXT[state] ?? []));
+  const all = entries.flatMap(({ skills, servers }): InspectedPlugin["skills"][number][] => [...skills, ...servers]);
+  const has = (...states: readonly string[]) => all.some(({ state }) => states.includes(state));
+  const notes: string[] = [];
   // Some but not all: an older version shipped fewer.
-  if (entries.some(isPlaced) && all.includes("missing")) states.add("Outdated");
+  if (has(...OUTDATED) || (entries.some(isPlaced) && has("missing"))) notes.push("Outdated");
+  for (const { name, state, version } of all) {
+    if (state === "edited") notes.push(`${name}: edited by you`);
+    else if (state === "other-version") {
+      notes.push(`${name}: another version${version ? ` (${version})` : ""}, not installed by Commits`);
+    } else if (state === "foreign") notes.push(`${name}: name taken by a different skill`);
+  }
   for (const { error } of entries) {
-    if (error !== undefined) states.add(`Unreadable (${error})`);
+    if (error !== undefined) notes.push(`Unreadable (${error})`);
   }
   // What needs attention hides what does not.
-  if (states.size > 1) states.delete("Installed");
-  return [...states].join(". ");
+  if (notes.length > 0) return notes.join(". ");
+  if (entries.some(isPlaced)) return "Installed";
+  return has("provided") ? "Installed, but not by Commits" : "";
 }
 
 export interface ChangeReport {
@@ -98,7 +100,7 @@ export function reportChanges(answers: readonly AiAnswer[], offer: SkillOffer): 
       for (const { name, action } of [...entry.skills, ...entry.servers]) {
         if (action === "installed" || action === "updated" || action === "removed") counts[action] += 1;
         else if (action === "kept-edited") problems.push(`${name} in ${tool}: kept, because you edited it`);
-        else if (action === "kept-foreign") problems.push(`${name} in ${tool}: another skill already has this name`);
+        else if (action === "kept-foreign") problems.push(`${name} in ${tool}: left as it is, because Commits did not install it`);
       }
       if (entry.error !== undefined) problems.push(`${entry.plugin} in ${tool}: ${entry.error}`);
     }

@@ -64,6 +64,7 @@ enum PendingOsKind {
     CopyToClipboard { kind: String },
     OpenExternalUrl,
     RevealCommitsRepo,
+    RevealInstallation,
     FetchAvatar { email: String },
 }
 
@@ -557,6 +558,15 @@ impl CommitsCore {
                     self.queue_ai(request.to_string(), PendingAiKind::Page { request_id });
                 }
             }
+            "standaloneRevealInstallation" => {
+                if let Some(folder) = installation::folder().filter(|folder| folder.is_dir()) {
+                    self.queue_os(
+                        OsAction::OpenDirectory,
+                        folder.display().to_string(),
+                        PendingOsKind::RevealInstallation,
+                    );
+                }
+            }
             "standaloneRegister" => {
                 if self.install_registration == "unregistered" {
                     self.send_install_status("Registering…");
@@ -963,6 +973,11 @@ impl CommitsCore {
             PendingOsKind::RevealCommitsRepo => {
                 if !error.is_empty() {
                     self.send_commits_repo_status(&format!("Could not open the folder: {error}"));
+                }
+            }
+            PendingOsKind::RevealInstallation => {
+                if !error.is_empty() {
+                    self.send_install_status(&format!("Could not open the folder: {error}"));
                 }
             }
             PendingOsKind::FetchAvatar { email } => {
@@ -1771,6 +1786,7 @@ impl CommitsCore {
             "status": self.install_status,
             "registration": self.install_registration,
             "version": self.app_version,
+            "folder": installation::folder(),
             "message": message,
         }));
     }

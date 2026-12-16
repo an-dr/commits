@@ -19,7 +19,7 @@ type AiRequest = SkillRequest | { action: "describe" | "check" } | { action: "in
 
 export type InstallationRequest =
   | { command: "standaloneInstall"; register: boolean }
-  | { command: "standaloneRegister" | "standaloneUnregister" }
+  | { command: "standaloneRegister" | "standaloneUnregister" | "standaloneRevealInstallation" }
   | { command: "standaloneAi"; requestId: number; request: AiRequest };
 
 /**
@@ -31,6 +31,7 @@ export class InstallationDialog {
   private readonly dialog = document.createElement("dialog");
   private readonly title: HTMLElement;
   private readonly appState: HTMLElement;
+  private readonly folder: HTMLButtonElement;
   private readonly register: HTMLInputElement;
   private readonly skills: HTMLElement;
   private readonly result: HTMLElement;
@@ -59,6 +60,7 @@ export class InstallationDialog {
         <section>
           <h2>Application</h2>
           <p data-part="app" aria-live="polite"></p>
+          <p><button type="button" class="standaloneInstallFolder" data-part="folder"></button></p>
           <label class="standaloneInstallOption">
             <input type="checkbox" data-part="register" checked autofocus>
             <span>Add to the application list and the folder menu</span>
@@ -73,6 +75,7 @@ export class InstallationDialog {
       </footer>`;
     this.title = this.dialog.querySelector("h1")!;
     this.appState = this.part("app");
+    this.folder = this.part("folder");
     this.register = this.part("register");
     this.skills = this.part("skills");
     this.result = this.part("result");
@@ -81,6 +84,7 @@ export class InstallationDialog {
 
     this.part("close").addEventListener("click", () => this.close());
     this.apply.addEventListener("click", () => void this.applyChoice());
+    this.folder.addEventListener("click", () => this.post({ command: "standaloneRevealInstallation" }));
     this.check.addEventListener("click", () => void this.checkSkills());
     this.dialog.addEventListener("click", (event) => {
       if (event.target === this.dialog) this.close();
@@ -100,7 +104,7 @@ export class InstallationDialog {
   }
 
   /** Takes over what the host says about the app's own installation. */
-  update(status: InstallStatus, registered: boolean, version: string, message: string): void {
+  update(status: InstallStatus, registered: boolean, version: string, folder: string, message: string): void {
     const changed = status !== this.status || registered !== this.registered;
     this.status = status;
     this.registered = registered;
@@ -109,6 +113,9 @@ export class InstallationDialog {
     if (changed && !isNew) this.register.checked = registered;
     this.title.textContent = isNew ? "Install Commits" : "Installation";
     this.apply.textContent = isNew ? "Install" : "Apply";
+    this.folder.textContent = folder;
+    this.folder.disabled = isNew;
+    this.folder.title = isNew ? "" : "Open this folder";
     this.appState.textContent = message || describeApp(status, version);
   }
 
@@ -172,9 +179,11 @@ export class InstallationDialog {
         name: present ? name : `${name} (not found)`,
         details: [describeState(id, this.found)],
       })));
+    const boxes = Array.from(tools.querySelectorAll<HTMLInputElement>("input:enabled"));
     const parts: HTMLElement[] = [
       element("h2", "AI skills"),
       element("p", "Teach your AI coding tools to fix and write code reviews in Commits, and to show you their progress. Skills are copied into each ticked tool's own folder and updated with the app. The instructions file the tool always loads, such as CLAUDE.md or AGENTS.md, gets a section that asks it to report its progress."),
+      ...(boxes.length > 1 ? [selectAll(boxes)] : []),
       tools,
     ];
     if (hasEdited(this.found)) {
@@ -254,12 +263,12 @@ export class InstallationDialog {
 }
 
 function describeApp(status: InstallStatus, version: string): string {
-  if (status === "ready") return `Version ${version} will be installed for your user account.`;
-  if (status === "staged") return `Version ${version} is installed. Restart Commits to use it.`;
-  return `Version ${version} is installed.`;
+  if (status === "ready") return `Version ${version} will be installed for your user account, in this folder:`;
+  if (status === "staged") return `Version ${version} is installed in this folder. Restart Commits to use it.`;
+  return `Version ${version} is installed in this folder:`;
 }
 
-type OptionKind = "tool" | "edited";
+type OptionKind = "all" | "tool" | "edited";
 
 function option(fields: {
   kind: OptionKind;
@@ -280,6 +289,23 @@ function option(fields: {
   const text = element("span", fields.name);
   text.append(...fields.details.filter((detail) => detail !== "").map((detail) => element("small", detail)));
   label.append(box, text);
+  return label;
+}
+
+/** A box that ticks or unticks all of `boxes`, and shows a dash while only some are ticked. */
+function selectAll(boxes: readonly HTMLInputElement[]): HTMLElement {
+  const label = option({ kind: "all", value: "", checked: false, name: "Select all", details: [] });
+  const all = label.querySelector("input")!;
+  const follow = () => {
+    const ticked = boxes.filter((box) => box.checked).length;
+    all.checked = ticked === boxes.length;
+    all.indeterminate = ticked > 0 && ticked < boxes.length;
+  };
+  for (const box of boxes) box.addEventListener("change", follow);
+  all.addEventListener("change", () => {
+    for (const box of boxes) box.checked = all.checked;
+  });
+  follow();
   return label;
 }
 

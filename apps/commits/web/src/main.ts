@@ -59,6 +59,7 @@ interface StandaloneResponse {
   settings?: SettingsDocument;
   error?: string;
   requestId?: number;
+  folder?: string | null;
   exists?: boolean;
   id?: string;
   kind?: string;
@@ -158,7 +159,7 @@ async function boot(): Promise<void> {
       } else if (data.command === "standaloneInstallStatus") {
         updateInstallStatus(
           installationDialog, data.status ?? "hidden", data.registration === "registered",
-          data.version ?? "", data.message ?? "",
+          data.version ?? "", data.folder ?? "", data.message ?? "",
         );
       } else if (data.command === "standaloneAiResult") {
         installationDialog.receive(data.requestId ?? 0, data.result ?? {});
@@ -657,6 +658,7 @@ function updateInstallStatus(
   status: InstallStatus,
   registered: boolean,
   version: string,
+  folder: string,
   message: string,
 ): void {
   const button = document.getElementById("standaloneMenuInstall") as HTMLButtonElement | null;
@@ -666,7 +668,7 @@ function updateInstallStatus(
   }
   const versionLabel = document.getElementById("standaloneMenuVersion");
   if (versionLabel && version) versionLabel.textContent = `Version ${version}`;
-  dialog.update(status, registered, version, message);
+  dialog.update(status, registered, version, folder, message);
   showMenuStatus(message);
 }
 
