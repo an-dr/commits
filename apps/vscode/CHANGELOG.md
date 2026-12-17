@@ -9,6 +9,7 @@
 
 ### Changed
 
+- The Diff column sizes follow code review guidance: S up to 100 changed lines, M up to 400, L up to 1000, XL above, instead of 20, 100, and 400. See [Commit sizes](https://github.com/an-dr/commits#commit-sizes)
 - The commits show as soon as Git lists them; the Diff column fills in right after, for the rows in sight. The graph no longer waits for the remote to answer either
 - A commit opens as soon as Git has its message and its list of files; the changed lines follow. Counting them took longer than the rest, above all in a partial clone, where Git downloads the files first
 - Reviews are in `.commits/reviews/` of the repository instead of `.tmp-code-review/reviews/`. Commits moves the existing ones when it opens the repository; an older version does not find them afterwards. Nothing in the folder is committed.

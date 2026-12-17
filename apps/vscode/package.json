@@ -510,18 +510,18 @@
         },
         "commits.repository.commits.diffSize.smallToMedium": {
           "type": "number",
-          "default": 20,
-          "description": "Changed lines above which a commit shows as M instead of S in the Diff column."
+          "default": 100,
+          "description": "Changed lines above which a commit shows as M instead of S in the Diff column. 100: Google's \"usually a reasonable size\" for a change."
         },
         "commits.repository.commits.diffSize.mediumToLarge": {
           "type": "number",
-          "default": 100,
-          "description": "Changed lines above which a commit shows as L instead of M in the Diff column."
+          "default": 400,
+          "description": "Changed lines above which a commit shows as L instead of M in the Diff column. 400: past it, reviewers find fewer defects (SmartBear study)."
         },
         "commits.repository.commits.diffSize.largeToXl": {
           "type": "number",
-          "default": 400,
-          "description": "Changed lines above which a commit shows as XL instead of L in the Diff column."
+          "default": 1000,
+          "description": "Changed lines above which a commit shows as XL instead of L in the Diff column. 1000: Google's \"usually too large\" for a change."
         },
         "commits.keyboardShortcut.refresh": {
           "type": "string",

@@ -51,6 +51,19 @@ Callers can use [command-line navigation](docs/command-line.md), [repository sou
 
 Adjust appearance, desktop behavior, and external tools through [settings](docs/settings.md).
 
+### Commit sizes
+
+The Diff column marks each commit S, M, L, or XL by its changed lines, as a hint of how hard it is to review. The defaults come from published review guidance:
+
+| Size | Changed lines | Why                                                                                                                                                                                          |
+| ---- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S    | up to 100     | "100 lines is usually a reasonable size" for a change ([Google Engineering Practices](https://google.github.io/eng-practices/review/developer/small-cls.html))                               |
+| M    | up to 400     | Review "no more than 200 to 400 lines of code at a time" ([SmartBear's study of a Cisco team](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/), a vendor study) |
+| L    | up to 1000    | Past 400 lines "the ability to find defects diminishes" (same study)                                                                                                                         |
+| XL   | above 1000    | "1000 lines is usually too large" (Google Engineering Practices)                                                                                                                             |
+
+Lines are a rough measure: a change spread over many files is harder to review than its count says. The `repository.commits.diffSize.*` [settings](docs/settings.md) change the limits.
+
 ## Documentation
 
 The [documentation index](docs/index.md) links to architecture decisions, configuration, build and release details, and troubleshooting. The [changelog](CHANGELOG.md) lists what each version changed, and the [roadmap](ROADMAP.md) records product direction.

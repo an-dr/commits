@@ -7,12 +7,12 @@ describe("classifyDiffSize", () => {
     expect(classifyDiffSize(0)).toBeNull();
     expect(classifyDiffSize(-1)).toBeNull();
     expect(classifyDiffSize(1)).toBe("S");
-    expect(classifyDiffSize(20)).toBe("S");
-    expect(classifyDiffSize(21)).toBe("M");
-    expect(classifyDiffSize(100)).toBe("M");
-    expect(classifyDiffSize(101)).toBe("L");
-    expect(classifyDiffSize(400)).toBe("L");
-    expect(classifyDiffSize(401)).toBe("XL");
+    expect(classifyDiffSize(100)).toBe("S");
+    expect(classifyDiffSize(101)).toBe("M");
+    expect(classifyDiffSize(400)).toBe("M");
+    expect(classifyDiffSize(401)).toBe("L");
+    expect(classifyDiffSize(1000)).toBe("L");
+    expect(classifyDiffSize(1001)).toBe("XL");
   });
 
   it("uses the configured limits", () => {
