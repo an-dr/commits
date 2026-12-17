@@ -4,6 +4,7 @@ import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
 import { findGitRepos } from "@an-dr/commits-core-backend/queries/repoSearch";
 import * as vscode from "vscode";
 
+import { AgentStatusItem } from "@/ai/agentStatusItem";
 import { BonesAi } from "@/ai/bonesAi";
 import { createAiCommands } from "@/ai/workspaceCommands";
 import { createAskpass } from "@/askpass/askpass";
@@ -75,6 +76,8 @@ export function initExtension(
     );
     ctx.subscriptions.push(gitStatusMonitor);
     const bonesAi = new BonesAi(ctx.extensionPath);
+    const agentStatusItem = new AgentStatusItem(gitStatusMonitor, config);
+    ctx.subscriptions.push(agentStatusItem);
     ctx.subscriptions.push(new InlineBlameController(dataSource, repoManager, config));
     // Git prompts for credentials through this endpoint; without it an
     // authenticated fetch, pull, or push would block on a terminal the
@@ -108,6 +111,7 @@ export function initExtension(
         avatarManager,
         repoManager,
         gitStatusMonitor,
+        agentProgress: agentStatusItem,
         runRemoteOperation: (operation) => remoteCommands.runQuietly(operation),
         credentialGit: (repo) => credentialGit(repo, askpassEnv)
       })
@@ -175,6 +179,7 @@ export function initExtension(
           config.affectsStatusBarIconOnly(e)
         ) {
           statusBarItem.refresh();
+          agentStatusItem.refresh();
         } else if (e.affects("git", "path")) {
           gitClient.setGitPath(config.gitPath());
         } else if (e.affects(EXTENSION_ID, "maxDepthOfRepoSearch")) {

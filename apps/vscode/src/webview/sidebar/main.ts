@@ -1,6 +1,12 @@
+import { readAgentReport } from "@an-dr/commits-core-protocol/agentReport";
 import type { GitCommitNode } from "@an-dr/commits-core-protocol/git";
 import type { GitWorkingTreeChange } from "@an-dr/commits-core-protocol/models";
 import type { GitRepoSet, ResponseMessage } from "@an-dr/commits-core-protocol/types";
+import {
+  initActivityIndicator,
+  noteActivityResponse
+} from "@an-dr/commits-core-ui-widgets/activityIndicator";
+import { AgentStatus } from "@an-dr/commits-core-ui-widgets/agentStatus";
 import { ChangesCard, changeIndexMessage } from "@an-dr/commits-core-ui-widgets/changesCard";
 import type { CommitDraft } from "@an-dr/commits-core-ui-widgets/changesPanelRender";
 import { closeOverlay, CommitComposer } from "@an-dr/commits-core-ui-widgets/commitComposer";
@@ -9,6 +15,9 @@ import { Dropdown } from "@an-dr/commits-core-ui-widgets/dropdown";
 import type { FileLayout } from "@an-dr/commits-core-ui-widgets/fileTree";
 import { RepoInProgressBanner } from "@an-dr/commits-core-ui-widgets/repoInProgressBanner";
 import { repoDropdownOptions } from "@an-dr/commits-core-ui-widgets/repoOptions";
+import { RepositoryReviews } from "@an-dr/commits-core-ui-widgets/review/repositoryReviews";
+import { ReviewStatus } from "@an-dr/commits-core-ui-widgets/review/reviewStatus";
+import { describeReview } from "@an-dr/commits-core-ui-widgets/review/reviewSummary";
 import { l10n, setLocalizedStrings } from "@an-dr/commits-core-ui-widgets/strings";
 import { abbrevCommit } from "@an-dr/commits-core-ui-widgets/utils/git";
 import { sendMessage, setWebviewHost } from "@an-dr/commits-core-ui-widgets/utils/host";
@@ -19,7 +28,7 @@ import { configureWidgets } from "@an-dr/commits-core-ui-widgets/widgetSettings"
 /**
  * The Commits sidebar: a source-control page for one repository.
  *
- * Top to bottom it shows the repository selector, the checked-out branch with
+ * Top to bottom it shows the repository selector with the status pill, the checked-out branch with
  * its ahead/behind counts and remote buttons, the commit HEAD points at, the
  * working-tree changes, and the commit form. Branches and history live in the
  * graph tab. The widgets and host messages are the graph tab's own.
@@ -88,6 +97,31 @@ const inProgressBanner = new RepoInProgressBanner((type, action) => {
     run();
   }
 });
+
+// ---------- status pill ----------
+
+// Reviews and the progress view need the width of the Commits tab, so a click opens them there.
+
+initActivityIndicator({ onRefresh: () => refresh(), shortcut: () => null });
+
+const reviews = new RepositoryReviews();
+const reviewStatus = new ReviewStatus(el("reviewStatus"), {
+  describe: (review) => describeReview(review, reviews.isOutdated(review)),
+  isOpen: () => false,
+  open: (review) => sendMessage({ command: "showView", view: "review", review: review.id }),
+  showAll: () => sendMessage({ command: "showView", view: "reviews" })
+});
+
+async function loadReviews() {
+  if (await reviews.load(currentRepo)) {
+    reviewStatus.render(reviews.reviews, reviews.unreadable.length > 0);
+  }
+}
+
+const agentStatus = new AgentStatus(el("agentStatus"), () =>
+  sendMessage({ command: "showView", view: "progress" })
+);
+sendMessage({ command: "agentProgress" });
 
 // ---------- branch row and current commit ----------
 
@@ -190,6 +224,7 @@ function refresh() {
   sendMessage({ command: "workingTreeChanges", repo: currentRepo });
   sendMessage({ command: "authorIdentity", repo: currentRepo });
   sendMessage({ command: "repoInProgress" });
+  void loadReviews();
 }
 
 function loadBranches(head: string | null) {
@@ -308,7 +343,18 @@ function afterAction(status: string | null, title: string) {
 
 window.addEventListener("message", (event: MessageEvent<ResponseMessage | HeadStatusMessage>) => {
   const msg = event.data;
+  if (msg.command !== "sidebarHeadStatus") {
+    noteActivityResponse(msg);
+  }
   switch (msg.command) {
+    case "agentProgress": {
+      const now = new Date();
+      agentStatus.render(readAgentReport(msg.report, now), now);
+      break;
+    }
+    case "reviewsChanged":
+      void loadReviews();
+      break;
     case "sidebarHeadStatus":
       if (msg.repo === currentRepo) {
         sync = msg.sync;

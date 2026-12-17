@@ -62,6 +62,7 @@
   "Open a folder first: AI support is added to it.": "Open a folder first: AI support is added to it.",
   "These skills were edited and are kept as they are: {0}": "These skills were edited and are kept as they are: {0}",
   "The AI support was not changed completely: {0}": "The AI support was not changed completely: {0}",
+  "AI Agent": "AI Agent",
   "Everything is pushed": "Everything is pushed",
   "Push {0} commit(s)": "Push {0} commit(s)",
   "Push — this branch has no upstream yet": "Push — this branch has no upstream yet",

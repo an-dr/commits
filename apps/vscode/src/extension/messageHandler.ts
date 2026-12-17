@@ -46,7 +46,12 @@ import { reviewStore } from "@an-dr/commits-core-backend/reviews/reviewStore";
 import { abbrevCommit } from "@an-dr/commits-core-backend/utils/string";
 import type { RepoInProgressType } from "@an-dr/commits-core-protocol/git";
 import { GitFileChangeType } from "@an-dr/commits-core-protocol/git";
-import { RequestMessage, ResponseMessage } from "@an-dr/commits-core-protocol/types";
+import type {
+  AskedView,
+  CoveringView,
+  RequestMessage,
+  ResponseMessage
+} from "@an-dr/commits-core-protocol/types";
 import type { SimpleGit } from "simple-git";
 import * as vscode from "vscode";
 
@@ -131,8 +136,12 @@ export function registerMessageHandlers(
      * repository, so the caller does not echo it back to the view.
      */
     onViewSelectedRepo?: (repo: string) => void;
-    /** Called when the page opens a review over the graph, and when it returns to the graph. */
-    onReviewOpen?: (open: boolean) => void;
+    /** Called when a view opens over the graph, and when it closes. */
+    onViewOpen?: (view: CoveringView, open: boolean) => void;
+    /** Called when the page asks for a view that another page has. */
+    onShowView?: (asked: AskedView) => void;
+    /** Called when the page asks what an AI agent reports. */
+    onAgentProgressAsked?: () => void;
     /** Called after a review file was written or deleted, so other surfaces refresh their marks. */
     onReviewsChanged?: () => void;
     /** Test seam for the non-interactive Git operation runner. */
@@ -314,8 +323,16 @@ export function registerMessageHandlers(
     }
   });
 
-  bridge.onMessage("reviewOpen", (msg) => {
-    deps.onReviewOpen?.(msg.open);
+  bridge.onMessage("viewOpen", (msg) => {
+    deps.onViewOpen?.(msg.view, msg.open);
+  });
+
+  bridge.onMessage("showView", ({ command: _command, ...asked }) => {
+    deps.onShowView?.(asked);
+  });
+
+  bridge.onMessage("agentProgress", () => {
+    deps.onAgentProgressAsked?.();
   });
 
   bridge.onMessage("reviewGit", async (msg) => {

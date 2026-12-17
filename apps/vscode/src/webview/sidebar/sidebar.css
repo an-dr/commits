@@ -31,15 +31,26 @@ body {
   background: var(--vscode-input-background);
 }
 
+/* The pill is under the selector, and beside it in a wide sidebar. Only the
+   sidebar's width decides, so the pill stays put when a part of it appears. */
 #sbRepoRow {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px 6px;
+}
+
+@media (min-width: 340px) {
+  #sbRepoRow {
+    flex-direction: row;
+    align-items: center;
+  }
 }
 
 #sbRepoRow .dropdown {
   display: block;
   flex: 1 1 auto;
+  align-self: stretch;
   min-width: 0;
 }
 

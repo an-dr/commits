@@ -1,4 +1,5 @@
 import type { GitChangeCounts } from "@an-dr/commits-core-protocol/models";
+import type { AskedView } from "@an-dr/commits-core-protocol/types";
 import * as vscode from "vscode";
 
 import { EXTENSION_ID } from "@/constant/const";
@@ -12,9 +13,10 @@ export const SIDEBAR_VIEW_ID = `${EXTENSION_ID}.sidebar`;
  * Registers the Commits sidebar: a source-control page for the selected
  * repository with its checked-out branch and commit, and the changes to stage
  * and commit. Branches and history stay in the graph tab. It runs on the same message handlers as the
- * graph tab, so every Git action behaves identically in both.
+ * graph tab, so every Git action behaves identically in both. `showInTab` opens
+ * a view the sidebar has no room for in the graph tab.
  */
-export function registerSidebar(services: GraphServices) {
+export function registerSidebar(services: GraphServices, showInTab: (asked: AskedView) => void) {
   const provider: vscode.WebviewViewProvider = {
     resolveWebviewView(view) {
       view.webview.options = graphWebviewOptions(services.extensionPath);
@@ -53,7 +55,8 @@ export function registerSidebar(services: GraphServices) {
           onDidDispose: (listener) => view.onDidDispose(listener)
         },
         services,
-        "sidebar"
+        "sidebar",
+        showInTab
       );
     }
   };

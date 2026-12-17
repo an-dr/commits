@@ -5,12 +5,14 @@
 ### Added
 
 - **Commits: Add AI Support to Workspace...** copies skills for AI coding tools into the workspace's `.ai/skills/` and lists them in its `AGENTS.md`, which also asks an agent to report its progress, so that any agent that opens the workspace can work with Commits and its code reviews. Run it again to update them; **Remove AI Support from Workspace...** takes them out. Nothing outside the workspace changes. Windows (x64, ARM64) and Linux (x64)
+- The status bar and the main bar of the Commits tab show what an AI agent reports about its work in the active repository, by the [Transparent Agent](https://github.com/an-dr/transparent-agent) standard: in the main bar a star, blue while the agent works and amber when it has a question or a problem. A click opens the progress view over the graph, with what is done, what happens now, and what comes next
 
 ### Changed
 
 - Reviews are in `.commits/reviews/` of the repository instead of `.tmp-code-review/reviews/`. Commits moves the existing ones when it opens the repository; an older version does not find them afterwards. Nothing in the folder is committed.
 - One pill beside the repository selector shows running Git work, the reviews of the repository, and AI agents. Refresh moved to a right-click on its first part. The reviews part shows how many comments are unresolved, and a click lists the open reviews. The filter box stays in the middle of the bar
 - All reviews, open and closed, are in a window over the graph or the open review, instead of on a page of their own. Deleting one asks on the button itself: it turns into **Confirm** until it loses the focus. **Reviews** in the header of an open review shows the menu of open reviews, to go from one to another
+- The sidebar shows the same pill under its repository selector, or beside it when the sidebar is wide. A click on a review, on all reviews, or on the star opens it in the Commits tab
 - A review opens in the Commits tab in place of the graph, with a **Back** button, instead of in an editor tab of its own. It stays open, with any half-typed comment, while you look at other editors
 - The guide for coding agents in the review folder tells them to resolve each comment themselves as soon as they fixed it, and to check that before reporting the work as done
 
