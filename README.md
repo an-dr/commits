@@ -1,10 +1,23 @@
 # Commits
 
-A standalone desktop Git client for exploring and working with repositories on Windows and Linux. Commits is a native app powered by [bones](vendor/bones/README.md).
+A standalone, **AI-ready** desktop Git client for exploring and working with repositories on Windows and Linux: it teaches your AI coding tools to handle its code reviews, and shows what an agent is doing in your repository. Commits is a native app powered by [bones](vendor/bones/README.md).
 
 [![Build](https://github.com/an-dr/commits/actions/workflows/build.yml/badge.svg)](https://github.com/an-dr/commits/actions/workflows/build.yml) [![Latest release](https://img.shields.io/github/v/release/an-dr/commits)](https://github.com/an-dr/commits/releases/latest) [![MIT license](https://img.shields.io/github/license/an-dr/commits)](LICENSE) [![Powered by bones](https://img.shields.io/badge/powered%20by-bones-e8e2d4?labelColor=2b2b2b)](https://github.com/an-dr/bones) [![AI Level 3](https://ai-level.dev/badge/standard/3.svg)](https://ai-level.dev/level-3)
 
 ![Commits browsing the VS Code repository with branches, a commit graph, and changed files](docs/README/screenshot.png)
+
+## AI ready
+
+Commits works with the AI coding tools you already use: Claude Code, Codex, GitHub Copilot CLI, Antigravity, and DeepSeek Harness. It calls no language model itself and needs no account or key.
+
+- **Agents that know your reviews.** Ask your agent to fix a code review, and it resolves each comment with a reply that says what changed. Or have it write the review, and decide on each finding in Commits. The verdict stays yours.
+- **Set up by the installer.** The Install window finds the AI tools on your computer and adds the skills to the ones you tick. Updating Commits updates the skills, and one you edited is kept.
+- **You see what the agent does.** A star in the main bar shows how far the agent is in its plan: blue while it works, amber when it has a question or a problem. A click opens the progress view: what is done, what happens now, what comes next, and what the agent decided on its own. Any agent can report this way, through the open [Transparent Agent](vendor/transparent-agent/README.md) standard.
+- **One workspace, nothing else.** The [VS Code extension](apps/vscode/README.md#ai-ready) puts the skills into the workspace and its `AGENTS.md`, and leaves the rest of the computer alone.
+
+![The progress view of Commits: Claude Code waits for an answer; the plan shows what is done, the current step, and what comes next, beside a decision](docs/README/ai-progress.png)
+
+[What you can do with it](docs/use-cases/ai.md) · [The skills](assets/agent-plugins/README.md)
 
 ## Why Commits
 
@@ -21,10 +34,11 @@ This is an **AI-driven project**: AI tools help develop and maintain it. People 
 
 Choose a repository in the app. You can also pass a repository path when launching it from a terminal, for example `./commits-app /path/to/repository` on Linux or `.\commits-app.exe C:\path\to\repository` in PowerShell.
 
-The release ZIP contains the app payload. To build a launcher and install the app from source, follow [Build from source](CONTRIBUTING.md#build-from-source). The installed app can register itself with the desktop and check for updates; [desktop integration](docs/desktop-integration.md) and [updating](docs/updating.md) explain those features.
+The release ZIP contains the app payload. To install the app for your user account, with the AI skills you choose, open **Help → Install…**. To build a launcher and install the app from source, follow [Build from source](CONTRIBUTING.md#build-from-source). The installed app can register itself with the desktop and check for updates; [desktop integration](docs/desktop-integration.md) and [updating](docs/updating.md) explain those features.
 
 ## Features
 
+- Review changes with comments on the lines, alone or with [an AI agent](#ai-ready); see [reviews](docs/use-cases/reviews.md).
 - Browse commit history and switch between repositories.
 - Inspect commits, changed files, and diffs with syntax highlighting; see [commit details](docs/commit-details.md).
 - Commit or amend with a chosen author from the details area under the files.
@@ -43,11 +57,12 @@ The [documentation index](docs/index.md) links to architecture decisions, config
 
 ### Repository map
 
-| Area | Purpose |
-| --- | --- |
-| [Desktop app](apps/commits/README.md) | Native Rust host, bones module, and webview |
-| [Shared packages](packages/README.md) | Core logic and webview shell |
-| [Native crates](crates/README.md) | Reusable operating system capabilities |
+| Area                                            | Purpose                                     |
+| ----------------------------------------------- | ------------------------------------------- |
+| [Desktop app](apps/commits/README.md)           | Native Rust host, bones module, and webview |
+| [Shared packages](packages/README.md)           | Core logic and webview shell                |
+| [Native crates](crates/README.md)               | Reusable operating system capabilities      |
+| [Agent plugins](assets/agent-plugins/README.md) | The AI skills Commits ships to its users    |
 
 ## Contributing
 

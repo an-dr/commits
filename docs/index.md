@@ -10,6 +10,7 @@ New to the project? Start with the [README](../README.md) to try the app, then t
 - [Self-updating](updating.md) — installation, release manifests, update, recovery, and publishing a release.
 - [Syntax highlighting](syntax-highlighting.md) — languages and limits in the diff panel.
 - [Reviews](use-cases/reviews.md) — experimental code reviews: commenting on changes and returning to reviews.
+- [AI](use-cases/ai.md) — teaching AI coding tools to work with Commits, and following an agent's work.
 - [Troubleshooting](troubleshooting.md) — first checks and diagnostic logs when the app does not start correctly.
 
 ## Driving Commits from another program
@@ -24,8 +25,8 @@ These contracts are kept stable as recorded in [ADR-013](adr/ADR-013-publish-sta
 ## Building and contributing
 
 - [Use cases](use-cases/index.md) — what users reach with Commits and must keep working.
-- [Architecture](architecture.md) — layers, boundaries, native endpoints, and repository layout.
 - [Agent plugins](../assets/agent-plugins/README.md) — the skills Commits ships for AI agents.
+- [Architecture](architecture.md) — layers, boundaries, native endpoints, and repository layout.
 - [Shared core](shared-core.md) — where the shared packages came from and how the two hosts use them.
 - [VS Code extension](../apps/vscode/README.md) — the second product built from the shared core: settings, installation, and development.
 - [Continuous integration](ci.md) — Docker builds, local CI runs, and Windows cross-compilation.
