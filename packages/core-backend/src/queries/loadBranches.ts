@@ -58,30 +58,11 @@ async function readPanelDetails(git: SimpleGit) {
   const aheadBehind = aheadBehindMatch
     ? { ahead: Number(aheadBehindMatch[1]), behind: Number(aheadBehindMatch[2]) }
     : null;
-  const parsedRemotes = parseRemotes(remotes);
-  const parsedDefault = defaultRemote.trim() || null;
-  const tagRemote =
-    (parsedDefault && parsedRemotes[parsedDefault] ? parsedDefault : null) ??
-    (parsedRemotes["origin"] ? "origin" : Object.keys(parsedRemotes)[0] ?? null);
-  let remoteTags: { [tag: string]: string } | undefined;
-  if (tagRemote) {
-    const rawRemoteTags = await read(["ls-remote", "--tags", "--refs", tagRemote]);
-    if (rawRemoteTags !== "") {
-      remoteTags = {};
-      for (const line of rawRemoteTags.split(/\r?\n/)) {
-        const idx = line.indexOf("refs/tags/");
-        if (idx >= 0) {
-          remoteTags[line.slice(idx + "refs/tags/".length).trim()] = tagRemote;
-        }
-      }
-    }
-  }
   return {
     upstreams: parseUpstreams(upstreams),
-    remotes: parsedRemotes,
-    defaultRemote: parsedDefault,
+    remotes: parseRemotes(remotes),
+    defaultRemote: defaultRemote.trim() || null,
     tags: tags.split(/\r?\n/).filter((tag) => tag !== ""),
-    ...(remoteTags ? { remoteTags } : {}),
     aheadBehind
   };
 }

@@ -21,6 +21,8 @@ pub struct GitRun {
     pub args: Vec<String>,
     pub env: Vec<(String, String)>,
     pub timeout_ms: u32,
+    /// What the command reads from its standard input.
+    pub input: Vec<u8>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -134,20 +136,33 @@ impl GitRunner {
         env: Vec<(String, String)>,
         timeout_ms: u32,
     ) -> GitResult {
+        self.run_with_input(cwd, args, env, timeout_ms, Vec::new())
+    }
+
+    pub fn run_with_input(
+        &self,
+        cwd: impl Into<String>,
+        args: Vec<String>,
+        env: Vec<(String, String)>,
+        timeout_ms: u32,
+        input: Vec<u8>,
+    ) -> GitResult {
         let request = GitRun {
             request_id: 0,
             cwd: cwd.into(),
             args,
             env,
             timeout_ms,
+            input,
         };
         self.run(&request, &AtomicBool::new(false))
     }
 }
 
 impl Default for GitRunner {
+    /// Enough for what opening a repository reads at once, beside a slow network request.
     fn default() -> Self {
-        Self::new(4)
+        Self::new(8)
     }
 }
 

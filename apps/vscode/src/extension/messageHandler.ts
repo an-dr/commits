@@ -285,6 +285,18 @@ export function registerMessageHandlers(
     });
   });
 
+  bridge.onMessage("commitStats", async ({ requestId, hashes }) => {
+    bridge.post({
+      command: "commitStats",
+      requestId,
+      stats: await dataSource.commitStats(hashes)
+    });
+  });
+
+  bridge.onMessage("remoteTags", async ({ repo }) => {
+    bridge.post({ command: "remoteTags", repo, tags: await dataSource.remoteTags() });
+  });
+
   bridge.onMessage("loadBranches", async (msg) => {
     bridge.post({
       command: "loadBranches",

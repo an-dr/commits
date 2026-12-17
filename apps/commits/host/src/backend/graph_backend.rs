@@ -4,6 +4,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::Path;
 use std::sync::Mutex;
+use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use commits_git::GitRunner;
@@ -20,6 +21,10 @@ const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const UNCOMMITTED: &str = "*";
 const UNCOMPARABLE_REVISIONS: &str = "These two rows cannot be compared in the standalone host yet.";
 const READ_TIMEOUT_MS: u32 = 15_000;
+/// Walking the history of a large repository without a commit-graph file takes this long.
+const HISTORY_TIMEOUT_MS: u32 = 60_000;
+/// Keeps a command line within what Windows takes.
+const MAX_STATS_COMMITS: usize = 200;
 /// Beyond this many untracked files, looking for renames would cost more than it tells.
 const MAX_RENAME_CANDIDATES: usize = 1000;
 const MAX_PROJECTIONS_PER_REPO: usize = 24;
@@ -43,10 +48,6 @@ pub struct GitCommitNode {
     pub date: i64,
     pub message: String,
     pub refs: Vec<GitRef>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub additions: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub deletions: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -148,12 +149,29 @@ impl GitGraphBackend {
     }
 
     fn run_read(&self, repo: &str, args: Vec<String>) -> commits_git::GitResult {
+        self.run_read_within(READ_TIMEOUT_MS, repo, args)
+    }
+
+    fn run_read_within(&self, timeout_ms: u32, repo: &str, args: Vec<String>) -> commits_git::GitResult {
         self.runner.run_simple(
             repo,
             args,
             vec![("GIT_OPTIONAL_LOCKS".into(), "0".into())],
-            READ_TIMEOUT_MS,
+            timeout_ms,
         )
+    }
+
+    /// Runs independent reads at the same time, as far as the runner allows, and
+    /// returns their results in order.
+    fn run_reads<const N: usize>(&self, repo: &str, commands: [&[&str]; N]) -> [commits_git::GitResult; N] {
+        thread::scope(|scope| {
+            commands
+                .map(|args| {
+                    let args = args.iter().map(|arg| (*arg).to_string()).collect();
+                    scope.spawn(move || self.run_read(repo, args))
+                })
+                .map(|read| read.join().expect("a Git read does not panic"))
+        })
     }
 
     pub fn load_commits(
@@ -170,7 +188,6 @@ impl GitGraphBackend {
             "log".into(),
             format!("--max-count={}", max_commits + 1),
             "--format=%x1e%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%s".into(),
-            "--numstat".into(),
             "--date-order".into(),
         ];
         let selected: Vec<String> = match branches {
@@ -217,9 +234,13 @@ impl GitGraphBackend {
             return history_response(&cached, &status_text, hard);
         }
 
-        let log_res = self.run_read(repo, log_args);
-        let refs_res = self.run_read(repo, ref_args);
-        let status_res = self.run_read(repo, status_args);
+        let (log_res, refs_res, status_res) = thread::scope(|scope| {
+            let refs = scope.spawn(|| self.run_read(repo, ref_args));
+            let status = scope.spawn(|| self.run_read(repo, status_args));
+            let log = self.run_read_within(HISTORY_TIMEOUT_MS, repo, log_args);
+            let joined = "a Git read does not panic";
+            (log, refs.join().expect(joined), status.join().expect(joined))
+        });
 
         let refs_text = if refs_res.is_ok() {
             refs_res.stdout_lossy()
@@ -238,6 +259,17 @@ impl GitGraphBackend {
         };
 
         let (head, refs) = parse_refs(&refs_text);
+        // A repository without a commit has no branch to list, which is no failure.
+        if !log_res.is_ok() && !refs.is_empty() {
+            return json!({
+                "command": "loadCommits",
+                "commits": [],
+                "head": head,
+                "moreCommitsAvailable": false,
+                "hard": hard,
+                "error": log_res.error_message(),
+            });
+        }
         let mut commits = parse_commits(&log_text);
         let more_commits_available = commits.len() > max_commits;
         if more_commits_available {
@@ -257,63 +289,23 @@ impl GitGraphBackend {
     }
 
     pub fn load_branches(&self, repo: &str, show_remote_branches: bool, hard: bool) -> Value {
-        let mut branch_args = vec![
-            "for-each-ref".into(),
-            "--format=%(refname)".into(),
-            "refs/heads".into(),
-        ];
+        let mut branch_args = vec!["for-each-ref", "--format=%(refname)", "refs/heads"];
         if show_remote_branches {
-            branch_args.push("refs/remotes".into());
+            branch_args.push("refs/remotes");
         }
-        let branches_res = self.run_read(repo, branch_args);
-        let head_res = self.run_read(
-            repo,
-            vec![
-                "symbolic-ref".into(),
-                "--quiet".into(),
-                "--short".into(),
-                "HEAD".into(),
-            ],
-        );
-        let upstreams_res = self.run_read(
-            repo,
-            vec![
-                "for-each-ref".into(),
-                "--format=%(refname:short)%1f%(upstream:short)".into(),
-                "refs/heads".into(),
-            ],
-        );
-        let remotes_res = self.run_read(repo, vec!["remote".into(), "--verbose".into()]);
-        let default_remote_res = self.run_read(
-            repo,
-            vec!["config".into(), "--get".into(), "remote.pushDefault".into()],
-        );
-        let tags_res = self.run_read(
-            repo,
-            vec![
-                "for-each-ref".into(),
-                "--format=%(refname:short)".into(),
-                "refs/tags".into(),
-            ],
-        );
-        let remote_tags_res = self.run_read(
-            repo,
-            vec![
-                "ls-remote".into(),
-                "--tags".into(),
-                "--refs".into(),
-                "origin".into(),
-            ],
-        );
-        let ab_res = self.run_read(
-            repo,
-            vec![
-                "rev-list".into(),
-                "--left-right".into(),
-                "--count".into(),
-                "HEAD...@{upstream}".into(),
-            ],
-        );
+        let [branches_res, head_res, upstreams_res, remotes_res, default_remote_res, tags_res, ab_res] = self
+            .run_reads(
+                repo,
+                [
+                    &branch_args,
+                    &["symbolic-ref", "--quiet", "--short", "HEAD"],
+                    &["for-each-ref", "--format=%(refname:short)%1f%(upstream:short)", "refs/heads"],
+                    &["remote", "--verbose"],
+                    &["config", "--get", "remote.pushDefault"],
+                    &["for-each-ref", "--format=%(refname:short)", "refs/tags"],
+                    &["rev-list", "--left-right", "--count", "HEAD...@{upstream}"],
+                ],
+            );
 
         let mut branches: Vec<String> = success_text(&branches_res)
             .lines()
@@ -357,7 +349,7 @@ impl GitGraphBackend {
             }
         };
 
-        let mut response = json!({
+        json!({
             "command": "loadBranches",
             "branches": branches,
             "head": head,
@@ -368,22 +360,63 @@ impl GitGraphBackend {
             "defaultRemote": default_remote,
             "tags": tags,
             "aheadBehind": ahead_behind,
+        })
+    }
+
+    /// The tags of `origin`, or `null` when it does not answer. Apart from
+    /// [`Self::load_branches`], because the network can be slow.
+    pub fn load_remote_tags(&self, repo: &str) -> Value {
+        let [listing] = self.run_reads(repo, [&["ls-remote", "--tags", "--refs", "origin"]]);
+        let tags = listing.is_ok().then(|| {
+            let text = listing.stdout_lossy();
+            let names = text.lines().filter_map(|line| Some(line.split_once("\trefs/tags/")?.1));
+            names.map(|tag| (tag.to_string(), json!("origin"))).collect::<serde_json::Map<_, _>>()
         });
+        json!({ "command": "remoteTags", "repo": repo, "tags": tags })
+    }
 
-        if remote_tags_res.is_ok() {
-            let mut remote_tags = serde_json::Map::new();
-            for line in remote_tags_res.stdout_lossy().lines() {
-                if let Some(idx) = line.find("refs/tags/") {
-                    let tag = line[idx + "refs/tags/".len()..].trim();
-                    if !tag.is_empty() {
-                        remote_tags.insert(tag.to_string(), json!("origin"));
-                    }
-                }
-            }
-            response["remoteTags"] = Value::Object(remote_tags);
+    /// How many lines each commit adds and deletes. A commit is left out when a
+    /// partial clone does not have its files: Git is not to download them for this.
+    pub fn load_commit_stats(&self, repo: &str, request_id: &Value, hashes: &[&str]) -> Value {
+        let mut commits: Vec<&str> = hashes.iter().copied().filter(|hash| is_revision(hash)).collect();
+        commits.truncate(MAX_STATS_COMMITS);
+        let [partial] = self.run_reads(repo, [&["config", "--get-regexp", r"^remote\..*\.promisor$"]]);
+        if partial.is_ok() {
+            self.retain_complete(repo, &mut commits);
         }
+        let stats = if commits.is_empty() {
+            HashMap::new()
+        } else {
+            parse_commit_stats(&self.log_commits(repo, &["--numstat"], &commits))
+        };
+        json!({ "command": "commitStats", "requestId": request_id, "stats": stats })
+    }
 
-        response
+    /// Keeps the commits whose files are all here. Git waits for seconds at the
+    /// first missing one, so it is never to look for one.
+    fn retain_complete(&self, repo: &str, commits: &mut Vec<&str>) {
+        if commits.is_empty() {
+            return;
+        }
+        let listing = self.log_commits(repo, &["--raw", "--no-abbrev", "--no-renames"], commits);
+        let files = parse_commit_files(&listing);
+        let all: HashSet<&str> = files.values().flatten().copied().collect();
+        let mut input = all.into_iter().collect::<Vec<_>>().join("\n");
+        input.push('\n');
+        let args = vec!["cat-file".into(), "--batch-check".into()];
+        let check = self.runner.run_with_input(repo, args, without_downloads(), READ_TIMEOUT_MS, input.into());
+        let check = success_text(&check);
+        let missing: HashSet<&str> =
+            check.lines().filter_map(|line| line.strip_suffix(" missing")).collect();
+        commits.retain(|hash| {
+            files.get(hash).is_some_and(|ids| ids.iter().all(|id| !missing.contains(id)))
+        });
+    }
+
+    fn log_commits(&self, repo: &str, format: &[&str], commits: &[&str]) -> String {
+        let args = ["log", "--no-walk=unsorted", "--format=%x1e%H"];
+        let args = args.iter().chain(format).chain(commits).map(|arg| (*arg).to_string()).collect();
+        success_text(&self.runner.run_simple(repo, args, without_downloads(), READ_TIMEOUT_MS))
     }
 
     pub fn load_commit_details(&self, repo: &str, commit_hash: &str) -> Value {
@@ -909,8 +942,6 @@ fn history_response(history: &CachedHistory, status_text: &str, hard: bool) -> V
                 date: now,
                 message: format!("Uncommitted Changes ({changed})"),
                 refs: Vec::new(),
-                additions: None,
-                deletions: None,
             });
         }
     }
@@ -922,6 +953,52 @@ fn history_response(history: &CachedHistory, status_text: &str, hard: bool) -> V
         "moreCommitsAvailable": history.more_commits_available,
         "hard": hard,
     })
+}
+
+fn without_downloads() -> Vec<(String, String)> {
+    vec![
+        ("GIT_OPTIONAL_LOCKS".into(), "0".into()),
+        ("GIT_NO_LAZY_FETCH".into(), "1".into()),
+    ]
+}
+
+/// The content each commit of a `--raw` listing changes, before and after, by object id.
+fn parse_commit_files(output: &str) -> HashMap<&str, Vec<&str>> {
+    let mut commits = HashMap::new();
+    for record in output.split('\u{1e}').skip(1) {
+        let mut ids = Vec::new();
+        for line in record.lines().filter_map(|line| line.strip_prefix(':')) {
+            let columns: Vec<&str> = line.split([' ', '\t']).collect();
+            let &[old_mode, new_mode, old_id, new_id, ..] = columns.as_slice() else {
+                continue;
+            };
+            // A submodule's commit is not in this repository, and no id is all zeros.
+            let contents = [(old_mode, old_id), (new_mode, new_id)].into_iter();
+            ids.extend(contents.filter(|(mode, id)| *mode != "160000" && id.bytes().any(|b| b != b'0')).map(|(_, id)| id));
+        }
+        if let Some(hash) = record.lines().next() {
+            commits.insert(hash, ids);
+        }
+    }
+    commits
+}
+
+fn parse_commit_stats(output: &str) -> HashMap<String, (u64, u64)> {
+    let count = |record: &str| {
+        let mut lines = record.lines();
+        let hash = lines.next()?.to_string();
+        let (mut additions, mut deletions) = (0, 0);
+        for line in lines {
+            let mut columns = line.split('\t').map(str::parse::<u64>);
+            // A binary file has "-" for both.
+            if let (Some(Ok(added)), Some(Ok(deleted))) = (columns.next(), columns.next()) {
+                additions += added;
+                deletions += deleted;
+            }
+        }
+        Some((hash, (additions, deletions)))
+    };
+    output.split('\u{1e}').skip(1).filter_map(count).collect()
 }
 
 /// A branch, tag or hash Git may be given as one argument: never an option,
@@ -1012,8 +1089,7 @@ fn parse_commits(output: &str) -> Vec<GitCommitNode> {
         if record.is_empty() {
             continue;
         }
-        let mut lines = record.lines();
-        let Some(header) = lines.next() else {
+        let Some(header) = record.lines().next() else {
             continue;
         };
         let fields: Vec<&str> = header.split('\u{1f}').collect();
@@ -1025,23 +1101,6 @@ fn parse_commits(output: &str) -> Vec<GitCommitNode> {
         } else {
             fields[1].split(' ').map(str::to_string).collect()
         };
-        let mut additions: u64 = 0;
-        let mut deletions: u64 = 0;
-        for stat_line in lines {
-            if stat_line.is_empty() {
-                continue;
-            }
-            let mut parts = stat_line.split('\t');
-            let (Some(a), Some(d), Some(_path)) = (parts.next(), parts.next(), parts.next()) else {
-                continue;
-            };
-            if let Ok(n) = a.parse::<u64>() {
-                additions = additions.saturating_add(n);
-            }
-            if let Ok(n) = d.parse::<u64>() {
-                deletions = deletions.saturating_add(n);
-            }
-        }
         commits.push(GitCommitNode {
             hash: fields[0].to_string(),
             parent_hashes,
@@ -1050,8 +1109,6 @@ fn parse_commits(output: &str) -> Vec<GitCommitNode> {
             date: fields[4].parse::<i64>().unwrap_or(0),
             message: fields[5].to_string(),
             refs: Vec::new(),
-            additions: Some(additions),
-            deletions: Some(deletions),
         });
     }
     commits
@@ -1323,6 +1380,14 @@ mod tests {
         assert_eq!(commits["commits"].as_array().unwrap().len(), 1);
         let hash = commits["commits"][0]["hash"].as_str().unwrap().to_string();
         assert_eq!(commits["commits"][0]["message"], "Initial commit");
+        assert_eq!(commits["error"], Value::Null);
+
+        let stats = backend.load_commit_stats(&repo, &json!(7), &[&hash, "--all"]);
+        assert_eq!(
+            stats,
+            json!({ "command": "commitStats", "requestId": 7, "stats": { &hash: [1, 0] } })
+        );
+        assert_eq!(backend.load_remote_tags(&repo)["tags"], Value::Null);
 
         let details = backend.load_commit_details(&repo, &hash);
         assert_eq!(details["commitDetails"]["hash"], hash);
@@ -1354,6 +1419,60 @@ mod tests {
         let after = backend.load_commits(&repo, "", None, 100, true, false);
         assert_eq!(after["commits"].as_array().unwrap().len(), 2);
         assert_eq!(after["commits"][0]["message"], "Second commit");
+    }
+
+    #[test]
+    fn says_why_there_are_no_commits() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().to_string_lossy().into_owned();
+        let runner = GitRunner::new(2);
+        let git = |args: &[&str]| {
+            let res = runner.run_simple(&repo, args.iter().map(|s| (*s).into()).collect(), vec![], 10_000);
+            assert!(res.is_ok(), "git {:?} failed: {}", args, res.error_message());
+        };
+        git(&["init", "-b", "main"]);
+        let backend = GitGraphBackend::new(runner.clone());
+        assert_eq!(backend.load_commits(&repo, "main", None, 10, true, false)["error"], Value::Null);
+
+        git(&["-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "--allow-empty", "-m", "first"]);
+        backend.invalidate(&repo);
+        let failed = backend.load_commits(&repo, "gone", None, 10, true, false);
+        assert!(failed["error"].as_str().unwrap().contains("gone"), "{failed}");
+        assert_eq!(failed["commits"], json!([]));
+    }
+
+    #[test]
+    fn downloads_nothing_to_count_the_lines_of_a_partial_clone() {
+        let dir = tempfile::tempdir().unwrap();
+        let runner = GitRunner::new(2);
+        let git = |cwd: &Path, args: &[&str]| {
+            let args = args.iter().map(|s| (*s).into()).collect();
+            let res = runner.run_simple(cwd.to_string_lossy(), args, vec![], 10_000);
+            assert!(res.is_ok(), "git failed: {}", res.error_message());
+            res.stdout_lossy().trim().to_string()
+        };
+        let source = dir.path().join("source");
+        std::fs::create_dir(&source).unwrap();
+        git(&source, &["init", "-b", "main"]);
+        git(&source, &["config", "uploadpack.allowFilter", "true"]);
+        std::fs::write(source.join("a.txt"), "one\ntwo\n").unwrap();
+        git(&source, &["add", "."]);
+        git(&source, &["-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-m", "first"]);
+        std::fs::write(source.join("b.txt"), "three\n").unwrap();
+        git(&source, &["add", "."]);
+        git(&source, &["-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-m", "second"]);
+        let url = format!("file://{}", source.to_string_lossy().replace('\\', "/"));
+        git(dir.path(), &["clone", "--filter=blob:none", "--no-checkout", &url, "partial"]);
+
+        let partial = dir.path().join("partial");
+        git(&partial, &["cat-file", "-e", "HEAD:b.txt"]);
+        let partial = partial.to_string_lossy().into_owned();
+        let backend = GitGraphBackend::new(runner.clone());
+        let commits = backend.load_commits(&partial, "", None, 10, true, false);
+        let second = commits["head"].as_str().unwrap();
+        let first = git(&source, &["rev-parse", "HEAD^"]);
+        let stats = backend.load_commit_stats(&partial, &json!(1), &[second, &first]);
+        assert_eq!(stats["stats"], json!({ second: [1, 0] }));
     }
 
     #[test]

@@ -1,3 +1,5 @@
+import { spawn } from "node:child_process";
+
 import type { SimpleGit } from "simple-git";
 import { simpleGit } from "simple-git";
 
@@ -75,6 +77,20 @@ export function gitClientFactory(repoPath: string, gitPath: string) {
     /** A separate instance on the same repository, with extra environment variables. */
     withEnv: (extra: Readonly<Record<string, string>>): SimpleGit =>
       createGit(repoPath, gitPath, extra),
+    /** Runs a command that reads `input`, which simple-git cannot give it, and returns its output. */
+    pipe: (args: readonly string[], input: string, extra: Readonly<Record<string, string>> = {}) =>
+      new Promise<string>((resolve, reject) => {
+        const child = spawn(gitPath, args, { cwd: repoPath, env: gitEnvironment(extra) });
+        let output = "";
+        child.stdout.setEncoding("utf8").on("data", (chunk: string) => (output += chunk));
+        child.on("error", reject);
+        child.on("close", (code) =>
+          code === 0 ? resolve(output) : reject(new Error(`git ${args[0]} exited with ${code}`))
+        );
+        // Git may end before it read everything; its exit code says how it went.
+        child.stdin.on("error", () => {});
+        child.stdin.end(input);
+      }),
     setRepo(newRepoPath: string) {
       repoPath = newRepoPath;
       git = createGit(repoPath, gitPath);

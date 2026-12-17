@@ -673,6 +673,31 @@ impl CommitsCore {
                     let _ = tx.send(CoreEvent::CommitsLoaded { response });
                 });
             }
+            "commitStats" => {
+                let Some(repo) = message.get("repo").and_then(Value::as_str).map(str::to_string) else {
+                    return;
+                };
+                let request_id = message["requestId"].clone();
+                let hashes = message["hashes"].clone();
+                let graph = Arc::clone(&self.graph);
+                let tx = self.tx.clone();
+                thread::spawn(move || {
+                    let hashes: Vec<&str> =
+                        hashes.as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+                    let response = graph.load_commit_stats(&repo, &request_id, &hashes);
+                    let _ = tx.send(CoreEvent::PageMessage(response));
+                });
+            }
+            "remoteTags" => {
+                let Some(repo) = message.get("repo").and_then(Value::as_str).map(str::to_string) else {
+                    return;
+                };
+                let graph = Arc::clone(&self.graph);
+                let tx = self.tx.clone();
+                thread::spawn(move || {
+                    let _ = tx.send(CoreEvent::PageMessage(graph.load_remote_tags(&repo)));
+                });
+            }
             "commitDetails" => {
                 let (Some(repo), Some(hash)) = (
                     self.current_repository.clone(),

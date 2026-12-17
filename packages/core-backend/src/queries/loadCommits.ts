@@ -64,10 +64,10 @@ async function getLog(
   maxCommits: number,
   showRemoteBranches: boolean,
   dateType: DateType
-): Promise<GitLogEntry[]> {
+): Promise<{ commits: GitLogEntry[]; error?: string }> {
   const dateField = dateType === "Author Date" ? "%at" : "%ct";
   const format = "%x1e" + ["%H", "%P", "%an", "%ae", dateField, "%s"].join(gitLogSeparator);
-  const args = ["log", `--max-count=${maxCommits}`, `--format=${format}`, "--numstat", "--date-order"];
+  const args = ["log", `--max-count=${maxCommits}`, `--format=${format}`, "--date-order"];
   if (branches.length > 0) {
     // An option-like name is dropped so a branch can never extend the arguments.
     args.push(...branches.filter((branch) => !branch.startsWith("-")));
@@ -83,22 +83,9 @@ async function getLog(
     const commits: GitLogEntry[] = [];
     for (const record of records) {
       if (record === "") continue;
-      const lines = record.split(eolRegex);
-      const header = lines[0]?.split(gitLogSeparator);
-      if (!header || header.length !== 6) {
+      const header = record.split(eolRegex)[0].split(gitLogSeparator);
+      if (header.length !== 6) {
         continue;
-      }
-      let additions = 0;
-      let deletions = 0;
-      for (let j = 1; j < lines.length; j++) {
-        const statLine = lines[j];
-        if (!statLine) continue;
-        const parts = statLine.split("\t");
-        if (parts.length < 3) continue;
-        const adds = parseInt(parts[0], 10);
-        const dels = parseInt(parts[1], 10);
-        if (!Number.isNaN(adds)) additions += adds;
-        if (!Number.isNaN(dels)) deletions += dels;
       }
       commits.push({
         hash: header[0],
@@ -106,14 +93,12 @@ async function getLog(
         author: header[2],
         email: header[3],
         date: parseInt(header[4]),
-        message: header[5],
-        additions,
-        deletions
+        message: header[5]
       });
     }
-    return commits;
-  } catch {
-    return [];
+    return { commits };
+  } catch (error) {
+    return { commits: [], error: error instanceof Error ? error.message.trim() : String(error) };
   }
 }
 
@@ -143,12 +128,16 @@ export async function loadCommits(
   const { maxCommits, showRemoteBranches, hard, dateType, showUncommittedChanges } =
     input;
 
-  const [rawCommits, refData] = await Promise.all([
+  const [log, refData] = await Promise.all([
     getLog(git, selectedBranches(input), maxCommits + 1, showRemoteBranches, dateType),
     getRefs(git, showRemoteBranches)
   ]);
 
-  let commits = rawCommits;
+  // A repository without a commit has no branch to list, which is no failure.
+  if (log.error !== undefined && refData.refs.length > 0) {
+    return { commits: [], head: refData.head, moreCommitsAvailable: false, hard, error: log.error };
+  }
+  let commits = log.commits;
   const moreCommitsAvailable = commits.length === maxCommits + 1;
   if (moreCommitsAvailable) {
     commits = commits.slice(0, -1);
@@ -187,9 +176,7 @@ export async function loadCommits(
       email: commits[i].email,
       date: commits[i].date,
       message: commits[i].message,
-      refs: [],
-      ...(commits[i].additions !== undefined ? { additions: commits[i].additions } : {}),
-      ...(commits[i].deletions !== undefined ? { deletions: commits[i].deletions } : {})
+      refs: []
     });
   }
   for (const ref of refData.refs) {
