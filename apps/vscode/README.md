@@ -1,11 +1,23 @@
 <div align="center">
   <samp>
     <h1>Commits – Git Graph for Visual Studio Code</h1>
-    <h3>A Git graph with visual history, branch actions, and repository controls.</h3>
+    <h3>An AI-ready Git graph with visual history, branch actions, code reviews, and repository controls.</h3>
   </samp>
 </div>
 
 ![Commits graph in a VS Code editor tab, with branches, the commit graph, and changed files](docs/README/screenshot.png)
+
+## AI ready
+
+Let the AI agents you already use work with your code reviews, and see what they are doing. The extension calls no language model and needs no account or key.
+
+- **AI support in one command.** **Commits: Add AI Support to Workspace...** copies skills into the workspace's `.ai/skills/` and lists them in its `AGENTS.md`, which coding agents read by themselves. An agent then knows how to fix the comments of a review, resolve each with a reply, or write a review for you to judge.
+- **Your system stays as it is.** Nothing outside the workspace changes. **Commits: Remove AI Support from Workspace...** takes out everything it added and leaves your own text in `AGENTS.md` alone.
+- **Agent progress in the status bar.** It names the agent and the part of its plan it works on, and stands out when the agent waits for your answer. A click opens the progress view in the Commits tab: what is done, what happens now, what comes next, and what the agent decided on its own. Any agent can report this way, through the open [Transparent Agent](https://github.com/an-dr/transparent-agent) standard; the `transparent-agent` skill teaches it.
+
+In a workspace that has a `CLAUDE.md`, Claude Code reads that file instead; add the line `@AGENTS.md` to it.
+
+Available on Windows (x64, ARM64) and Linux (x64), also in WSL, SSH, and dev containers there. To give the skills to every AI tool on the computer instead, install the [desktop app](#desktop-app).
 
 ## Features
 
@@ -19,13 +31,13 @@
 - **Remotes**: Push branches (optionally with `--force-with-lease`), pull or delete remote branches, and add, rename, or remove remotes
 - **Drag and drop**: Drag a branch or tag badge onto a commit to move, reset, or rebase onto it
 - **Submodules**: A banner flags uninitialized or out-of-date submodules and updates them
-- **Sidebar**: A source-control panel behind its own **Commits** icon in the Activity Bar, built from the graph tab's own widgets. Top to bottom: the repository selector with submodules; the checked-out branch with its ahead/behind counts and fetch, pull, and push buttons; the current commit's short hash, title, author, and date; the changes tree with stage, unstage, discard, in a box of its own; and the commit form at the bottom, a title and a description (Ctrl+Enter commits, amend fills in the last message). Branches and the graph stay in the editor tab, which a title-bar button opens, and a badge on the icon counts uncommitted changes
+- **Sidebar**: A source-control panel behind its own **Commits** icon in the Activity Bar, built from the graph tab's own widgets. Top to bottom: the repository selector with submodules, and under it, or beside it in a wide sidebar, the status pill of the graph tab, whose reviews and AI agent progress open in that tab; the checked-out branch with its ahead/behind counts and fetch, pull, and push buttons; the current commit's short hash, title, author, and date; the changes tree with stage, unstage, discard, in a box of its own; and the commit form at the bottom, a title and a description (Ctrl+Enter commits, amend fills in the last message). Branches and the graph stay in the editor tab, which a title-bar button opens, and a badge on the icon counts uncommitted changes
 - **Status bar**: Like VS Code's Git items, the repository (click to switch), the branch or a detached HEAD's commit with the working-tree indicator (click to check out or create a branch)
 - **Multi-repo**: Work with multiple repositories in one workspace
 
 ## Desktop app
 
-The same graph, Git actions, and settings run outside VS Code as [Commits](https://github.com/an-dr/commits), a standalone desktop app for Windows and Linux built from the same core. Download it from the [latest release](https://github.com/an-dr/commits/releases/latest). A `settings.json` entry copies between the two unchanged.
+The same graph, Git actions, AI support, and settings run outside VS Code as [Commits](https://github.com/an-dr/commits), a standalone desktop app for Windows and Linux built from the same core. Download it from the [latest release](https://github.com/an-dr/commits/releases/latest). A `settings.json` entry copies between the two unchanged.
 
 ## Configuration
 

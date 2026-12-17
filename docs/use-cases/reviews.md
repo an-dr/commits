@@ -54,14 +54,14 @@ Code reviews are built into Commits. A review covers the changes between two fix
 
 - **Actor**: Reviewer or Author, looking at the graph.
 - **Goal**: know what is under review, and in what state, without opening each review.
-- **Flow**: look at the branch panel and the graph; hover a review chip.
-- **Success**: a chip next to a reviewed branch, and on the head commit of every open review, shows its verdict and open comment count; a chip marks a range or a single commit by its symbol; hovering a chip highlights the commits the review covers and offers to open it. Closed reviews leave no mark.
+- **Flow**: look at the status pill in the main bar or in the sidebar of the VS Code extension, the branch panel, and the graph; hover a review chip.
+- **Success**: the pill shows the number of unresolved comments in amber, a grey icon when there are none, and nothing in a repository without reviews; a chip next to a reviewed branch, and on the head commit of every open review, shows its verdict and open comment count; a chip marks a range or a single commit by its symbol; hovering a chip highlights the commits the review covers and offers to open it. Closed reviews leave no mark.
 
 ### UC-REV-09: Continue an existing review
 
 - **Actor**: Reviewer.
 - **Goal**: pick up a review where it was left.
-- **Flow**: click a review chip, or Reviews → pick from the list of open and closed reviews.
+- **Flow**: click a review chip, or the reviews part of the status pill in the main bar → pick from the open reviews, those with unresolved comments first. Reviews in the header of an open review shows the same menu. Its last entry opens a window with all reviews, closed ones too; closing that window returns to what was open. From the sidebar of the VS Code extension, the review or the window opens in the Commits tab.
 - **Success**: the review opens in place of the graph exactly as it was left: comments, reviewed files, verdict. Back returns to the graph. Looking at another window or editor tab in between loses nothing, not even a half-typed comment.
 
 ### UC-REV-10: Follow up after the branch received new commits
@@ -75,7 +75,7 @@ Code reviews are built into Commits. A review covers the changes between two fix
 
 - **Actor**: Reviewer.
 - **Goal**: keep only the reviews that still need attention in view.
-- **Flow**: in the Reviews list, close or delete a review. A review whose branch was merged or deleted is closed automatically.
+- **Flow**: in the window with all reviews, close a review, or press its delete button and then Confirm, which the button turns into until it loses the focus. A review whose branch was merged or deleted is closed automatically.
 - **Success**: a closed review leaves the graph and stays under Closed; a deleted one is gone.
 
 ## Out of scope
