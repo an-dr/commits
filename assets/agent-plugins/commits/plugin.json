@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "commits",
+  "version": "2.6.0",
+  "description": "Work with code reviews kept by Commits, the Git client, and open repositories, branches, and commits in it.",
+  "author": {
+    "name": "Andrei Gramakov"
+  },
+  "homepage": "https://github.com/an-dr/commits",
+  "repository": "https://github.com/an-dr/commits",
+  "license": "MIT",
+  "keywords": [
+    "commits",
+    "git",
+    "code-review"
+  ]
+}

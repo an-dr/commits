@@ -25,6 +25,7 @@ These contracts are kept stable as recorded in [ADR-013](adr/ADR-013-publish-sta
 
 - [Use cases](use-cases/index.md) — what users reach with Commits and must keep working.
 - [Architecture](architecture.md) — layers, boundaries, native endpoints, and repository layout.
+- [Agent plugins](../assets/agent-plugins/README.md) — the skills Commits ships for AI agents.
 - [Shared core](shared-core.md) — where the shared packages came from and how the two hosts use them.
 - [VS Code extension](../apps/vscode/README.md) — the second product built from the shared core: settings, installation, and development.
 - [Continuous integration](ci.md) — Docker builds, local CI runs, and Windows cross-compilation.

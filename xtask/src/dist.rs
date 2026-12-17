@@ -2,7 +2,7 @@
 use std::fs;
 use std::path::Path;
 
-use crate::{native, parse_options, process, vscode, App, Result};
+use crate::{agent_plugins, native, parse_options, process, vscode, App, Result};
 
 pub fn run(args: &[String]) -> Result {
     let options = parse_options(args, &["--part", "--target"])?;
@@ -38,6 +38,7 @@ pub fn run(args: &[String]) -> Result {
     }
     if part == "all" || part == "host" {
         let cross_windows = windows && !cfg!(windows);
+    agent_plugins::stage(&app.root, &version_dir.join("agent-plugins"))?;
         if !cross_windows {
             native::configure()?;
         }
