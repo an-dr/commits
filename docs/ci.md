@@ -63,9 +63,12 @@ jobs:
 
 [`.github/workflows/vscode.yml`](../.github/workflows/vscode.yml) covers the extension in `apps/vscode`. It runs on pushes and pull requests that touch the extension, the shared `packages/`, the settings catalog, or `xtask/`, and on `vscode-v<version>` tags. It needs no Docker image.
 
+One `.vsix` carries the `bones-ai` command for Windows x64, Windows arm64, and Linux x64, about 1 MB each. Linux uses musl, so the command runs on any distribution. `--commands prebuilt` refuses to package when one is missing. On another platform the extension works without adding AI support to a workspace.
+
 | Job | Runs on | Does |
 | --- | --- | --- |
-| `build` | `ubuntu-latest` | `cargo xtask test --part vscode`, the extension's integration tests in VS Code under `xvfb-run`, then `cargo xtask dist --part vscode`, and uploads the `.vsix` |
+| `ai-command` | `ubuntu-latest` and `windows-latest`, once per platform | `cargo xtask dist --part vscode-ai --target <triple>` and uploads the `bones-ai` command it built |
+| `build` | `ubuntu-latest` | `cargo xtask test --part vscode`, the extension's integration tests in VS Code under `xvfb-run`, then `cargo xtask dist --part vscode --commands prebuilt`, and uploads the `.vsix` |
 | `release` | `ubuntu-latest`, `vscode-v*` tags only | checks that the tag matches `apps/vscode/package.json`, takes the notes from `apps/vscode/CHANGELOG.md`, publishes the `.vsix` as a GitHub release that is not marked latest, then to each store whose token is set |
 
 The two tag series never cross: `build.yml` takes only `v[0-9]*` tags and `vscode.yml` only `vscode-v*`. An extension release is never marked latest because installed copies of the desktop app look for updates in `releases/latest`. The same job publishes the `.vsix` to the stores whose token is set as a repository secret, and skips the others:

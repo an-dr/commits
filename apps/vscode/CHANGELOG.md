@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Commits: Add AI Support to Workspace...** copies skills for AI coding tools into the workspace's `.ai/skills/` and lists them in its `AGENTS.md`, which also asks an agent to report its progress, so that any agent that opens the workspace can work with Commits and its code reviews. Run it again to update them; **Remove AI Support from Workspace...** takes them out. Nothing outside the workspace changes. Windows (x64, ARM64) and Linux (x64)
+
 ### Changed
 
 - Reviews are in `.commits/reviews/` of the repository instead of `.tmp-code-review/reviews/`. Commits moves the existing ones when it opens the repository; an older version does not find them afterwards. Nothing in the folder is committed.

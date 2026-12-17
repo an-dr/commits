@@ -15,7 +15,9 @@ export const PUBLIC_COMMAND_NAMES = [
   "push",
   "removeGitRepository",
   "version",
-  "openFile"
+  "openFile",
+  "addAiSupport",
+  "removeAiSupport"
 ] as const;
 
 export type PublicCommandName = (typeof PUBLIC_COMMAND_NAMES)[number];

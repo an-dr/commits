@@ -40,7 +40,7 @@ fn run() -> Result {
             native::doctor()
         }
         _ => Err(
-            "usage: cargo xtask doctor | test [--part vscode | cargo test args, default --workspace] | dist [--part web|host|all|vscode] [--target <triple>] | install-vscode | package-release --platform <platform> [--tag <tag>] [--repository <owner/name>] | ci --platform <platform> [--tag <tag>]"
+            "usage: cargo xtask doctor | test [--part vscode | cargo test args, default --workspace] | dist [--part web|host|all] [--target <triple>] | dist --part vscode [--commands prebuilt] | dist --part vscode-ai --target <triple> | install-vscode | package-release --platform <platform> [--tag <tag>] [--repository <owner/name>] | ci --platform <platform> [--tag <tag>]"
                 .into(),
         ),
     }

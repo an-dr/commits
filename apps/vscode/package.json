@@ -8,7 +8,10 @@
     "Visualization"
   ],
   "keywords": [
+    "agents",
+    "ai",
     "branch",
+    "code review",
     "git",
     "git graph",
     "git history",
@@ -139,6 +142,16 @@
         "category": "Commits",
         "command": "commits.openFile",
         "title": "%command.openFile%"
+      },
+      {
+        "category": "Commits",
+        "command": "commits.addAiSupport",
+        "title": "%command.addAiSupport%"
+      },
+      {
+        "category": "Commits",
+        "command": "commits.removeAiSupport",
+        "title": "%command.removeAiSupport%"
       }
     ],
     "menus": {

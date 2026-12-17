@@ -4,6 +4,8 @@ import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
 import { findGitRepos } from "@an-dr/commits-core-backend/queries/repoSearch";
 import * as vscode from "vscode";
 
+import { BonesAi } from "@/ai/bonesAi";
+import { createAiCommands } from "@/ai/workspaceCommands";
 import { createAskpass } from "@/askpass/askpass";
 import { promptForCredential } from "@/askpass/credentialPrompt";
 import { AvatarManager } from "@/avatarManager";
@@ -72,6 +74,7 @@ export function initExtension(
       vscodeWorkspacePort
     );
     ctx.subscriptions.push(gitStatusMonitor);
+    const bonesAi = new BonesAi(ctx.extensionPath);
     ctx.subscriptions.push(new InlineBlameController(dataSource, repoManager, config));
     // Git prompts for credentials through this endpoint; without it an
     // authenticated fetch, pull, or push would block on a terminal the
@@ -116,7 +119,8 @@ export function initExtension(
           ...createRepositoryCommands(repoManager, gitStatusMonitor, config),
           fetch: remoteCommands.fetch,
           pull: remoteCommands.pull,
-          push: remoteCommands.push
+          push: remoteCommands.push,
+          ...createAiCommands(bonesAi)
         },
         dataSource,
         new Set(["view", "openInTab", "clearAvatarCache"])

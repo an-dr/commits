@@ -10,6 +10,7 @@
 !package.nls*.json
 !out/
 !l10n/
+!ai/
 
 !resources/icon.png
 !resources/activitybar-icon.svg
