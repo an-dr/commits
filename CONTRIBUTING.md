@@ -66,7 +66,7 @@ npm run dist
 
 The `dist` commands call the repository's [Rust task runner](xtask/README.md). PowerShell remains only for the optional Windows `npm run install:app` helper; building and packaging do not require it. The helper calls `cargo xtask dist` when no built app exists, selects the current Cargo app version from `dist/app` when older builds remain, and uses Bones-compatible `version~instance` folders for repeated installations. A custom `-Source` directory must contain exactly one version folder.
 
-The first native build compiles the bones engine and can take a while. Windows ARM64 builds bootstrap a repository-local `wizer` on the first run. For a partial rebuild, use `npm run dist:web`, `npm run dist:wasm`, or `npm run dist:host` according to the part you changed.
+The first native build compiles the bones engine and can take a while. For a partial rebuild, use `npm run dist:web` or `npm run dist:host` according to the part you changed.
 
 ### Shortcuts with just
 
@@ -100,12 +100,11 @@ The [roadmap](ROADMAP.md) gives product direction. Please treat [`vendor/bones`]
 
 ## Check your change
 
-Run the checks relevant to your files before opening a pull request. Build the WebAssembly components before Rust tests, since the host's component-load test reads them from `dist/extensions/`:
+Run the checks relevant to your files before opening a pull request:
 
 ```sh
 npm run check
 npm test
-npm run build:wasm
 cargo xtask test
 ```
 
@@ -115,19 +114,18 @@ For a full local build and verification, run `npm run verify`. On Linux, `script
 
 ## Debugging with an agent
 
-The [control channel](docs/control-channel.md) lets an AI agent inspect the running app over MCP. The repository's [`.mcp.json`](.mcp.json) registers `commits-control`, the MCP server of bones' `bones-user` agent plugin, pointed at port 8643. It needs `bones-cli`, built from the pinned engine so the two always match:
+The [control channel](docs/control-channel.md) lets an AI agent inspect the running app over MCP. The repository's [`.mcp.json`](.mcp.json) registers `commits-control`, the MCP server of bones' `bones-user` agent plugin, pointed at port 8643. It runs `bones-develop` from `vendor/bones` through Cargo, so there is nothing to install and the server always matches the pinned engine. The first start, and the first after a bones update, compiles it for minutes, longer than an AI tool may wait. Build it beforehand:
 
 ```sh
-cargo install --locked --path vendor/bones/crates/bones-cli
+cargo build --locked --manifest-path vendor/bones/Cargo.toml -p bones-develop
 ```
 
 Start the app with `COMMITS_CONTROL_PORT=8643`, then use the server's tools:
 
 - `messages` and `logs` show the bus traffic and warnings behind a symptom;
-- `extensions` and `reload` check whether the `commits` component is loaded and load a new build of it;
 - `publish` and `send` reproduce a message the page or a native endpoint would send.
 
-Its `launch`, `frame`, `screenshot`, `pause`, and `step` tools target bones' own projects and canvas renderer; Commits has neither, so start the app yourself. Run `cargo xtask doctor` to check that `bones-cli` is installed. Rebuild it after a bones update.
+Its `launch`, `frame`, `screenshot`, `pause`, and `step` tools target bones' own projects and canvas renderer; Commits has neither, so start the app yourself.
 
 ## Send a pull request
 
