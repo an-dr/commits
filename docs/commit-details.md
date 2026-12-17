@@ -13,6 +13,10 @@ The details card puts the same things in the same places in every state: who and
 
 A single click selects a commit or the uncommitted row, and the Up and Down arrow keys step through the visible rows in the graph. The Left and Right arrow keys follow history instead: Left moves to the first parent, and Right moves to a child, preferring the checked-out branch and otherwise the earliest child; from the checked-out commit, Right reaches the uncommitted row. A double click selects a row and opens the files panel when it is hidden. Clicking a commit's circle in the graph selects it and opens its details window.
 
+## Changed words
+
+In the unified and side-by-side diff, a changed line keeps its line colour, and the words that differ from the line it replaced are marked in a stronger shade, so a one-character change stands out in a long line. A removed line is compared with the added line at the same place in the block that replaces it. Lines that share less than a third of their text, or have more than 400 words, are not marked: their line colour already says that they differ. The review view shows the same marks.
+
 ## Commit messages
 
 Commit messages in the area and the window are rendered as Markdown: paragraphs, headings, lists, quotes, code, emphasis, and http(s) links. Any HTML in a message is shown as text, and a link with any other scheme stays text.

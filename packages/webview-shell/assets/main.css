@@ -766,6 +766,17 @@ body.fullDiffPanelHidden #fullDiffPanel {
 .diffModified {
   background: var(--commits-diff-modified-bg, rgba(243, 179, 62, 0.2));
 }
+/* The words that differ inside a pair of changed lines. */
+.diffRemoved .diffWord,
+.diffSbsPaneOld .diffModified .diffWord {
+  background: var(--commits-diff-deleted-word-bg, rgba(202, 58, 125, 0.45));
+  border-radius: 2px;
+}
+.diffAdded .diffWord,
+.diffSbsPaneNew .diffModified .diffWord {
+  background: var(--commits-diff-added-word-bg, rgba(97, 174, 166, 0.5));
+  border-radius: 2px;
+}
 .diffSpacer {
   opacity: 0.5;
   font-style: italic;

@@ -121,6 +121,8 @@ file once each, then split the result into lines. Every row takes its line
 from the side it belongs to — removed rows from the old file, added and
 context rows from the new one — so a construct spanning several lines, such
 as a block comment or a multi-line string, is coloured correctly throughout.
+The [changed words](commit-details.md#changed-words) are marked over the
+highlighted line, so both show at once.
 
 **Raw** is Git's own output, which holds only fragments of the file, so each
 added, removed or context line is highlighted on its own after its `+`, `-`

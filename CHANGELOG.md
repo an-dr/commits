@@ -6,6 +6,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ### Added
 
+- In the unified and side-by-side diff, the words that differ inside a changed line are marked, in the main window and the review view. See [changed words](docs/commit-details.md#changed-words).
 - AI skills as part of the installation: the Install window offers to teach Claude Code, Codex, GitHub Copilot CLI, DeepSeek Harness, and Antigravity to fix the comments of a code review, to write a review, and to show a branch or commit in Commits. An updated Commits updates the skills it installed and keeps the ones you edited. Each tool's own instructions file, such as `CLAUDE.md`, gets a section that asks it to report its progress; it goes when you remove the skills. The skills are [agent plugins](assets/agent-plugins/README.md), which can also be installed by hand.
 - A star in the main bar shows how far an AI agent is in its plan for the open repository: blue while it works, amber when it has a question or a problem. A click opens the progress view over the graph: the task, the questions, what is done, what happens now, what comes next, what the agent decided on its own, and what its workflow adds. Any agent can report this way, by the [Transparent Agent](vendor/transparent-agent/README.md) standard.
 

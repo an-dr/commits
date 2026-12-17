@@ -12,6 +12,7 @@
  * The view renders to a string and reads its clicks by event delegation, so a
  * caller that redraws its whole page, like the Review view, can embed it.
  */
+import { markRanges, wordChanges, type CharRange } from "./wordDiff";
 import {
   buildUnifiedRows,
   compactRows,
@@ -170,7 +171,40 @@ function afterHtml(num: string, annotations: DiffAnnotations | null): string {
   return html === "" ? "" : `<div class="diffAnnotation">${html}</div>`;
 }
 
+/**
+ * The changed words of each changed row, keyed by row: each removal is paired
+ * with the addition at the same place in the run that follows it, as side by side does.
+ */
+function unifiedWordRanges(rows: readonly (DiffRow | Fold)[]): Map<DiffRow, CharRange[]> {
+  const marks = new Map<DiffRow, CharRange[]>();
+  for (let i = 0; i < rows.length;) {
+    const row = rows[i];
+    if (isFold(row) || !row.changed) {
+      i++;
+      continue;
+    }
+    const removed: DiffRow[] = [];
+    const added: DiffRow[] = [];
+    for (; i < rows.length; i++) {
+      const next = rows[i];
+      if (isFold(next) || !next.changed) {
+        break;
+      }
+      (next.kind === "removed" ? removed : added).push(next);
+    }
+    for (let j = 0; j < Math.min(removed.length, added.length); j++) {
+      const changes = wordChanges(removed[j].content, added[j].content);
+      if (changes !== null) {
+        marks.set(removed[j], changes.old);
+        marks.set(added[j], changes.new);
+      }
+    }
+  }
+  return marks;
+}
+
 function renderUnified(rows: readonly (DiffRow | Fold)[], sides: { old: readonly string[] | null; new: readonly string[] | null }, annotations: DiffAnnotations | null): string {
+  const words = unifiedWordRanges(rows);
   let html = '<div class="diffFullView">';
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
@@ -179,7 +213,8 @@ function renderUnified(rows: readonly (DiffRow | Fold)[], sides: { old: readonly
       continue;
     }
     const kind = row.changed ? `diffChanged diff${row.kind === "added" ? "Added" : "Removed"}` : "diffContext";
-    const content = row.kind === "removed" ? lineMarkup(sides.old, row.oldNum, row.content) : lineMarkup(sides.new, row.newNum, row.content);
+    const markup = row.kind === "removed" ? lineMarkup(sides.old, row.oldNum, row.content) : lineMarkup(sides.new, row.newNum, row.content);
+    const content = markRanges(markup, words.get(row) ?? []);
     html +=
       `<div class="diffRow ${kind}${navClass(rows, i)}${selectedClass(row.newNum, annotations)}">` +
       `<span class="diffLnOld">${row.oldNum}</span>${newNumHtml(row.newNum, annotations, "diffLnNew")}` +
@@ -209,7 +244,7 @@ function pairRows(rows: readonly (DiffRow | Fold)[]): (SideBySideRow | Fold)[] {
   return output;
 }
 
-function sideCell(cell: SideBySideCell | null, side: readonly string[] | null, changed: boolean, changedClass: string, nav: string, annotations: DiffAnnotations | null): string {
+function sideCell(cell: SideBySideCell | null, side: readonly string[] | null, changed: boolean, changedClass: string, nav: string, annotations: DiffAnnotations | null, words: readonly CharRange[] = []): string {
   if (cell === null) {
     return '<div class="diffSbsRow diffSbsPlaceholder"></div>';
   }
@@ -217,7 +252,7 @@ function sideCell(cell: SideBySideCell | null, side: readonly string[] | null, c
   const num = annotations === null ? `<span class="diffLnOld">${cell.num}</span>` : newNumHtml(cell.num, annotations, "diffLnOld");
   return (
     `<div class="diffSbsRow ${kind}${selectedClass(annotations === null ? "" : cell.num, annotations)}">${num}` +
-    `<span class="diffRowContent">${lineMarkup(side, cell.num, cell.content)}</span></div>`
+    `<span class="diffRowContent">${markRanges(lineMarkup(side, cell.num, cell.content), words)}</span></div>`
   );
 }
 
@@ -235,8 +270,9 @@ function renderSideBySide(rows: readonly (SideBySideRow | Fold)[], sides: { old:
     const previous = rows[i - 1];
     const nav = row.changed && (previous === undefined || isFold(previous) || !previous.changed) ? " diffChangedBlock" : "";
     const modified = row.changed && row.left !== null && row.right !== null;
-    left += sideCell(row.left, sides.old, row.changed, modified ? "diffModified" : "diffRemoved", nav, null);
-    right += sideCell(row.right, sides.new, row.changed, modified ? "diffModified" : "diffAdded", "", annotations);
+    const words = row.changed && row.left !== null && row.right !== null ? wordChanges(row.left.content, row.right.content) : null;
+    left += sideCell(row.left, sides.old, row.changed, modified ? "diffModified" : "diffRemoved", nav, null, words?.old);
+    right += sideCell(row.right, sides.new, row.changed, modified ? "diffModified" : "diffAdded", "", annotations, words?.new);
     const after = afterHtml(row.right?.num ?? "", annotations);
     if (after !== "") {
       // The old pane gets the same block, hidden, so the rows below line up.
