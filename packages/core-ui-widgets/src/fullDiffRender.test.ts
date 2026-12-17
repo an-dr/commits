@@ -26,9 +26,13 @@ function cells(html: string): string[] {
   return [...html.matchAll(/<span class="diffRowContent">(.*?)<\/span><\/div>/g)].map((m) => m[1]);
 }
 
-/** Renders one file the way the diff panel does. */
+/**
+ * Renders one file the way the diff panel does, without the word-level marks,
+ * which wordDiff.test.ts and diffView.test.ts cover; a mark never holds a tag.
+ */
 function renderFullDiff(d: FullDiffData, options: { mode: FullDiffViewMode; path: string }): string {
-  return renderDiffView(modelFromFullDiff(options.path, d), newDiffViewState(options.mode, false));
+  const html = renderDiffView(modelFromFullDiff(options.path, d), newDiffViewState(options.mode, false));
+  return html.replace(/<span class="diffWord">([^<]*)<\/span>/g, "$1");
 }
 
 describe("diff highlighting", () => {

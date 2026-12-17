@@ -125,3 +125,23 @@ describe("handleDiffViewClick", () => {
     expect(handleDiffViewClick(click("diffLine", "10", true), state)).toEqual({ line: 10, extend: true });
   });
 });
+
+describe("word-level changes", () => {
+  const pair: DiffModel = modelFromFullDiff("a.txt", {
+    diff: "@@ -1 +1 @@\n-let total = a + b;\n+let total = a - b;\n",
+    oldContent: "let total = a + b;\n",
+    newContent: "let total = a - b;\n",
+    oldExists: true,
+    newExists: true
+  })!;
+
+  it("marks the changed word on both sides in unified mode", () => {
+    const html = renderDiffView(pair, newDiffViewState("unified", false));
+    expect(html.match(/class="diffWord">[^<]*</g)).toEqual(['class="diffWord">+<', 'class="diffWord">-<']);
+  });
+
+  it("marks the changed word on both sides in side-by-side mode", () => {
+    const html = renderDiffView(pair, newDiffViewState("sideBySide", false));
+    expect(html.match(/class="diffWord">[^<]*</g)).toEqual(['class="diffWord">+<', 'class="diffWord">-<']);
+  });
+});

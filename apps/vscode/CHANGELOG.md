@@ -4,6 +4,7 @@
 
 ### Added
 
+- In the unified and side-by-side diff, the words that differ inside a changed line are marked, in the Commits tab and the review view
 - **Commits: Add AI Support to Workspace...** copies skills for AI coding tools into the workspace's `.ai/skills/` and lists them in its `AGENTS.md`, which also asks an agent to report its progress, so that any agent that opens the workspace can work with Commits and its code reviews. Run it again to update them; **Remove AI Support from Workspace...** takes them out. Nothing outside the workspace changes. Windows (x64, ARM64) and Linux (x64)
 - The status bar and the main bar of the Commits tab show what an AI agent reports about its work in the active repository, by the [Transparent Agent](https://github.com/an-dr/transparent-agent) standard: in the main bar a star, blue while the agent works and amber when it has a question or a problem. A click opens the progress view over the graph, with what is done, what happens now, and what comes next
 
