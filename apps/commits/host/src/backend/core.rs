@@ -28,6 +28,7 @@ use crate::repository_state::repository_state;
 use crate::settings::SettingsStore;
 use crate::sources::SourcesReader;
 
+use super::agent_report::{self, AgentReports};
 use super::git_parsers::{parse_submodule_entries, SubmoduleView};
 use super::graph_backend::{GitGraphBackend, MAX_LOADED_COMMITS};
 use super::gravatar::gravatar_url;
@@ -95,6 +96,10 @@ struct NavigationTarget {
 
 enum CoreEvent {
     PageMessage(Value),
+    AgentReport {
+        repo: String,
+        report: Value,
+    },
     Health {
         generation: u64,
         health: RepositoryHealth,
@@ -189,6 +194,9 @@ pub struct CommitsCore {
     pending_ai: HashMap<u32, PendingAiKind>,
     /// The repository whose agents the ai module follows: the open one.
     ai_workspace: Workspace,
+    agent_reports: AgentReports,
+    /// As last read in the current repository.
+    agent_report: Value,
 
     tx: Sender<CoreEvent>,
     rx: Receiver<CoreEvent>,
@@ -206,6 +214,11 @@ impl CommitsCore {
         logger: Logger,
     ) -> Self {
         let (tx, rx) = mpsc::channel();
+        let report_tx = tx.clone();
+        let agent_reports = AgentReports::new(move |repo, report| {
+            let repo = repo.to_string_lossy().into_owned();
+            let _ = report_tx.send(CoreEvent::AgentReport { repo, report });
+        });
         let graph = Arc::new(GitGraphBackend::new(runner.clone()));
         Self {
             runner,
@@ -248,6 +261,8 @@ impl CommitsCore {
             pending_install: HashMap::new(),
             pending_ai: HashMap::new(),
             ai_workspace,
+            agent_reports,
+            agent_report: agent_report::none(),
             tx,
             rx,
             outbound_page: Vec::new(),
@@ -387,6 +402,7 @@ impl CommitsCore {
                     "error": self.settings_error,
                 }));
             }
+            "agentProgress" => self.send_agent_report(),
             "standaloneViewReady" => {
                 self.refresh_health();
                 self.send_sources();
@@ -1031,6 +1047,13 @@ impl CommitsCore {
         }
     }
 
+    fn send_agent_report(&mut self) {
+        self.send_page(json!({
+            "command": "agentProgress",
+            "report": self.agent_report,
+        }));
+    }
+
     pub fn receive_ai_result(&mut self, request_id: u32, result: &str) {
         let Some(kind) = self.pending_ai.remove(&request_id) else {
             return;
@@ -1084,6 +1107,13 @@ impl CommitsCore {
     fn handle_event(&mut self, event: CoreEvent) {
         match event {
             CoreEvent::PageMessage(msg) => self.send_page(msg),
+            CoreEvent::AgentReport { repo, report } => {
+                // One read before the repository was changed is another's.
+                if self.current_repository.as_deref() == Some(repo.as_str()) {
+                    self.agent_report = report;
+                    self.send_agent_report();
+                }
+            }
             CoreEvent::Health { generation, health } => {
                 if generation != self.health_generation {
                     return;
@@ -1251,6 +1281,9 @@ impl CommitsCore {
             self.latest_health = None;
             self.switch_watch(trimmed);
             self.ai_workspace.set(Some(trimmed.into()));
+            self.agent_report = agent_report::none();
+            self.send_agent_report();
+            self.agent_reports.follow(Path::new(trimmed));
         }
         self.refresh_health();
     }

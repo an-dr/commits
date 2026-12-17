@@ -1,3 +1,4 @@
+pub mod agent_report;
 pub mod core;
 pub mod git_parsers;
 pub mod graph_backend;
@@ -7,6 +8,6 @@ pub mod module;
 pub mod repo_manager;
 pub mod review_store;
 pub mod settings_doc;
-pub mod state;
 pub mod skill_updates;
+pub mod state;
 pub mod working_tree_actions;
