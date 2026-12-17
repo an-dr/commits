@@ -2,7 +2,8 @@ import type { Review } from "@an-dr/commits-core-protocol/review";
 import { createReview } from "@an-dr/commits-core-review/edit";
 import {
   isInPageReviewOpen,
-  openReview
+  openReview,
+  openReviewId
 } from "@an-dr/commits-core-ui-graph-view/reviews/reviewHost";
 import { setLocalizedStrings } from "@an-dr/commits-core-ui-widgets/strings";
 import { createLocalizedStrings } from "@an-dr/commits-webview-shell";
@@ -28,7 +29,7 @@ const review: Review = createReview(
   { now: () => new Date(0), author: "T" }
 );
 
-const opens = () => sent.filter((m) => m.command === "reviewOpen").map((m) => m.open);
+const opens = () => sent.filter((m) => m.command === "viewOpen").map((m) => m.open);
 
 describe("a review in the Commits tab", () => {
   beforeEach(() => {
@@ -39,7 +40,7 @@ describe("a review in the Commits tab", () => {
 
   it("opens over the graph, and Back returns to it", async () => {
     const onChanged = vi.fn();
-    await openReview("/repo", review, false, { onChanged });
+    await openReview("/repo", review, false, { onChanged, onShowReviews: vi.fn() });
     expect(isInPageReviewOpen()).toBe(true);
     expect(opens()).toEqual([true]);
 
@@ -51,5 +52,17 @@ describe("a review in the Commits tab", () => {
     expect(document.querySelector(".reviewView")).toBeNull();
     expect(opens()).toEqual([true, false]);
     expect(onChanged).toHaveBeenCalledOnce();
+  });
+
+  it("offers the other reviews under its own button, and stays open", async () => {
+    const onShowReviews = vi.fn();
+    await openReview("/repo", review, false, { onChanged: vi.fn(), onShowReviews });
+    await vi.waitFor(() =>
+      document.querySelector<HTMLElement>('.reviewView [data-action="reviews"]')!.click()
+    );
+    expect(onShowReviews).toHaveBeenCalledExactlyOnceWith(
+      document.querySelector('[data-action="reviews"]')
+    );
+    expect(openReviewId()).toBe(review.id);
   });
 });

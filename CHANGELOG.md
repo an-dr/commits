@@ -12,6 +12,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - Reviews are in `.commits/reviews/` of the repository instead of `.tmp-code-review/reviews/`. Commits moves the existing ones when it opens the repository; an older version does not find them afterwards. Nothing in the folder is committed.
 - **Help → Install…** opens a window that asks what to install: Commits, its entry in the application list and the folder menu, and the AI skills. In an installed Commits, **Help → Installation…** opens the same window to change them or to check the skills for problems; it replaces **Register with system** and **Unregister from system**.
+- All reviews, open and closed, are in a window over the graph or the open review, instead of on a page of their own. Deleting one asks on the button itself: it turns into **Confirm** until it loses the focus. **Reviews** in the header of an open review shows the menu of open reviews, to go from one to another.
 - The guide for coding agents in the review folder tells them to resolve each comment themselves as soon as they fixed it, and to check that before reporting the work as done.
 
 ### Fixed

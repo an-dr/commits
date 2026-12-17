@@ -185,17 +185,14 @@ export class GitGraphView {
     this.maxCommits = config.initialLoadCommits;
     this.graph = new Graph("commitGraph", this.config);
     this.tableElem = document.getElementById("commitTable")!;
-    this.reviews = new ReviewsController(
-      {
-        repo: () => this.currentRepo ?? null,
-        localBranches: () => this.gitBranches.filter((b) => !b.startsWith("remotes/")),
-        tags: () => this.gitTags,
-        parentOf: (hash) => this.commits.find((c) => c.hash === hash)?.parentHashes[0] ?? null,
-        tableElement: () => this.tableElem,
-        branchPanelElement: () => document.getElementById("branchPanel")
-      },
-      () => this.renderToolbar()
-    );
+    this.reviews = new ReviewsController({
+      repo: () => this.currentRepo ?? null,
+      localBranches: () => this.gitBranches.filter((b) => !b.startsWith("remotes/")),
+      tags: () => this.gitTags,
+      parentOf: (hash) => this.commits.find((c) => c.hash === hash)?.parentHashes[0] ?? null,
+      tableElement: () => this.tableElem,
+      branchPanelElement: () => document.getElementById("branchPanel")
+    });
     registerRefDragAndDrop(this.tableElem, {
       repo: () => this.currentRepo!,
       branchHead: () => this.gitBranchHead
@@ -935,14 +932,6 @@ export class GitGraphView {
         syncHighlight: (this.aheadBehind?.ahead ?? 0) > 0,
         syncCount: this.aheadBehind?.ahead ?? 0,
         onClick: () => requestRemoteOperation("push")
-      },
-      {
-        id: "reviewsBtn",
-        icon: toolbarIcons.review,
-        title: l10n.reviewsTitle,
-        label: this.reviews.openCount() > 0 ? String(this.reviews.openCount()) : "",
-        visible: true,
-        onClick: () => this.reviews.showList()
       },
       // Last, so it sits against the app menu, and labelled, because "open in"
       // is a question of which tool -- an icon alone could not say.
