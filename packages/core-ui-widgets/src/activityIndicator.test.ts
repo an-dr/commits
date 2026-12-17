@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { RequestMessage, ResponseMessage } from "@an-dr/commits-core-protocol/types";
-import { ActivityTracker, activityTooltip, requestLabel } from "./activityIndicator";
+import { ActivityTracker, activityTooltip, requestLabel, type RepositoryState } from "./activityIndicator";
 import { setLocalizedStrings } from "./strings";
 import type { LocalizedStrings } from "@an-dr/commits-core-protocol/l10nContract";
 
@@ -98,12 +98,30 @@ describe("activity indicator", () => {
   });
 
   it("tooltips the running work, or names the last thing that finished", () => {
-    expect(activityTooltip(["activityPushing", "activityLoadingCommits"], null)).toBe(
-      "activityPushing\nactivityLoadingCommits"
+    expect(activityTooltip(["activityPushing", "activityLoadingCommits"], null, null, null)).toBe(
+      "activityPushing\nactivityLoadingCommits\nactivityRightClickToRefresh"
     );
-    expect(activityTooltip([], null)).toBe("activityReady\nactivityClickToRefresh");
-    expect(activityTooltip([], "activityPushing")).toBe(
-      "Ready · last: activityPushing\nactivityClickToRefresh"
+    expect(activityTooltip([], null, null, "Ctrl+R")).toBe(
+      "activityReady\nactivityRightClickToRefresh (Ctrl+R)"
+    );
+    expect(activityTooltip([], "activityPushing", null, null)).toBe(
+      "Ready · last: activityPushing\nactivityRightClickToRefresh"
+    );
+  });
+
+  it("tooltips the state of the repository when the host knows it, under the running work", () => {
+    const state: RepositoryState = {
+      icon: "",
+      label: "Uncommitted",
+      urgency: "caution",
+      count: 3,
+      hints: ["Click to open the changes"]
+    };
+    expect(activityTooltip(["activityPushing"], null, state, null)).toBe(
+      "activityPushing\nUncommitted 3\nClick to open the changes\nactivityRightClickToRefresh"
+    );
+    expect(activityTooltip([], "activityPushing", { ...state, count: 0, hints: [] }, null)).toBe(
+      "Uncommitted\nactivityRightClickToRefresh"
     );
   });
 });

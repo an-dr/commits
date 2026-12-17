@@ -3,8 +3,10 @@
  * evenly next to each other. Authored here rather than taken from the 2.0
  * icon set, which is baseline-derived and cannot be copied.
  */
-const toolbarIcon = (body: string) =>
+export const toolbarIcon = (body: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+
+const STAR = "M8 1.8C8.6 5.6 10.4 7.4 14.2 8 10.4 8.6 8.6 10.4 8 14.2 7.4 10.4 5.6 8.6 1.8 8 5.6 7.4 7.4 5.6 8 1.8z";
 
 export const toolbarIcons = {
   /** Magnifier: find. */
@@ -58,6 +60,14 @@ export const toolbarIcons = {
   folder: toolbarIcon('<path d="M2.5 4.5a1 1 0 0 1 1-1h3l1.5 1.5h4.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z"/>'),
   /** A speech bubble: comments. */
   comment: toolbarIcon('<path d="M3 3.5h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H8l-3 2.5v-2.5H3a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/>'),
+  /** A four-pointed star: an AI agent. */
+  agent: toolbarIcon(`<path d="${STAR}"/>`),
+  /** The same star, solid: the agent asks for someone. */
+  agentAttention: toolbarIcon(`<path d="${STAR}" fill="currentColor"/>`),
+  /** A check in a circle: nothing to do. */
+  clean: toolbarIcon('<circle cx="8" cy="8" r="6"/><path d="m5.4 8.3 1.9 1.9 3.4-4"/>'),
+  /** A bin: delete. */
+  trash: toolbarIcon('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M6.8 7v3.8M9.2 7v3.8"/>'),
   /** Tick: mark done, or show that something is done. */
   check: toolbarIcon('<path d="m3.5 8.5 3 3 6-7"/>'),
   /** Arrow pointing left: go back. */
@@ -76,9 +86,9 @@ export const toolbarIcons = {
   cleanWorkingTree: toolbarIcon(
     '<path d="M4.5 6.5H10a3.5 3.5 0 1 1 0 7H6"/><path d="M7 4 4.5 6.5 7 9"/>'
   ),
-  /** Two commits joined by a check: send the selection to review. */
+  /** A check in a speech bubble: a code review. */
   review: toolbarIcon(
-    '<circle cx="4" cy="4" r="2"/><circle cx="4" cy="12" r="2"/><path d="M4 6v4"/><path d="m8.5 8.5 2 2 4-4.5"/>'
+    '<path d="M3 3.2h10a1 1 0 0 1 1 1v6.4a1 1 0 0 1-1 1H8.2L5 14.2v-2.6H3a1 1 0 0 1-1-1V4.2a1 1 0 0 1 1-1z"/><path d="m5.8 7.5 1.6 1.5 2.9-3.2"/>'
   )
 };
 
