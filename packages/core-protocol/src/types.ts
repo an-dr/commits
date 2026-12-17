@@ -340,6 +340,13 @@ export type RequestViewOpen = { command: "viewOpen"; view: CoveringView; open: b
 /** The VS Code extension still listens for this until it follows viewOpen. */
 export type RequestReviewOpen = { command: "reviewOpen"; open: boolean };
 
+/** Asks what an AI agent reports in the open repository. The host also sends the answer whenever it changes. */
+export type RequestAgentProgress = { command: "agentProgress" };
+export type ResponseAgentProgress = {
+  command: "agentProgress";
+  report: AgentReport;
+};
+
 /** A view over the graph that is asked for outside the page that shows it. */
 export type AskedView =
   | { readonly view: "review"; readonly review: string }
@@ -355,18 +362,11 @@ export type ResponseShowView = { command: "showView" } & AskedView;
 /** Sent to every surface after a review file was written or deleted, so marks refresh. */
 export type ResponseReviewsChanged = { command: "reviewsChanged" };
 
-/** Asks what an AI agent reports in the open repository. The host also sends the answer whenever it changes. */
-export type RequestAgentProgress = { command: "agentProgress" };
-export type ResponseAgentProgress = {
-  command: "agentProgress";
-  report: AgentReport;
-};
-
 export type RequestMessage =
-  | RequestAgentProgress
   | RequestRepoInProgress
   | RequestViewOpen
   | RequestReviewOpen
+  | RequestAgentProgress
   | RequestShowView
   | RequestSubmoduleStatus
   | RequestSubmoduleUpdate
@@ -397,7 +397,6 @@ export type ResponseInProgressAction = {
 };
 
 export type ResponseMessage =
-  | ResponseAgentProgress
   | ResponseRepoInProgress
   | ResponseSubmoduleStatus
   | ResponseSubmoduleUpdate
@@ -415,4 +414,5 @@ export type ResponseMessage =
   | ResponsePullBranch
   | ResponseDeleteRemoteBranch
   | ResponseReviewsChanged
+  | ResponseAgentProgress
   | ResponseShowView;

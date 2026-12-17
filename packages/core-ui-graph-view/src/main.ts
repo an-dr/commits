@@ -7,6 +7,7 @@ import { initActivityIndicator, noteActivityResponse } from "@an-dr/commits-core
 import { configureWidgets } from "@an-dr/commits-core-ui-widgets/widgetSettings";
 import { hideContextMenuIfOpen, isContextMenuOpen, showContextMenu } from "@an-dr/commits-core-ui-widgets/contextMenu";
 import { isDialogOpen, showErrorDialog } from "@an-dr/commits-core-ui-widgets/dialog";
+import { AgentProgressController } from "./agentProgress";
 import { observeExternalUrls } from "./observers/urlEvents";
 import { loadWebviewState, sendMessage } from "@an-dr/commits-core-ui-widgets/utils/host";
 import { generateGitFileTree } from "./commitFiles";
@@ -41,7 +42,6 @@ function observeRefreshShortcut(view: GitGraphView) {
   });
 }
 
-// Excludes `grid`: `renderGraph()` recomputes its y/offsetY from live
 /** The refresh chord as the user would press it, or null without one. */
 function refreshShortcut(): string | null {
   if (refreshShortcutKey === null) {
@@ -50,6 +50,7 @@ function refreshShortcut(): string | null {
   return `${navigator.platform.startsWith("Mac") ? "Cmd" : "Ctrl"}+${refreshShortcutKey.toUpperCase()}`;
 }
 
+// Excludes `grid`: `renderGraph()` recomputes its y/offsetY from live
 // DOM measurements on every render, so a config update must leave whatever
 // is already on `this.config.grid` alone rather than resetting it to a
 // stale default between updateConfig() and the next render pass.
@@ -90,6 +91,7 @@ applyUiDensity(viewState.uiDensity);
 applyGraphPrimaryColour(viewState.graphColours);
 
 let gitGraph!: GitGraphView;
+let agentProgress!: AgentProgressController;
 
 /** Builds the view. The host installs its transport before calling this. */
 export function startCommitsView() {
@@ -102,6 +104,7 @@ export function startCommitsView() {
     { ...configFromViewState(), grid: { x: 16, y: 24, offsetX: 8, offsetY: 12 } },
     loadWebviewState()
   );
+  agentProgress = new AgentProgressController();
   observeExternalUrls();
   observeRefreshShortcut(gitGraph);
 }
@@ -122,6 +125,21 @@ export function applyLiveSettings(): void {
   gitGraph?.renderToolbar();
   gitGraph?.syncLayout();
   gitGraph?.refresh(false);
+}
+
+/** Shows a view that was asked for outside the page, on top of whatever is open. */
+function showView(asked: GG.AskedView) {
+  if (asked.view === "progress") {
+    gitGraph.reviews.closeList();
+    agentProgress.openView();
+    return;
+  }
+  agentProgress.closeView();
+  if (asked.view === "review") {
+    void gitGraph.reviews.show(asked.review);
+  } else {
+    gitGraph.reviews.showAll();
+  }
 }
 
 /* Command Processing */
@@ -180,6 +198,12 @@ window.addEventListener("message", (event) => {
       break;
     case "deleteTag":
       refreshGraphOrDisplayError(msg.status, l10n.unableToDeleteTag);
+      break;
+    case "agentProgress":
+      agentProgress.receive(msg.report);
+      break;
+    case "showView":
+      showView(msg);
       break;
     case "reviewsChanged":
       void gitGraph.reviews.refresh();

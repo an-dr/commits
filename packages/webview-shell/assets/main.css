@@ -1963,67 +1963,99 @@ body.vscode-light .gitRef {
   text-overflow: ellipsis;
   padding-right: 22px;
 }
-/* Ready/busy light beside the repo selector. Clicking it refreshes the view,
-   so hovering while idle swaps the check for a refresh icon as an explicit cue. */
-.activityStatus {
+/* One pill for what the open repository, its reviews, and an AI agent have to
+   say. Grey is calm; icon and number take a colour when someone should look,
+   on one scale for all parts. */
+#statusPill {
+  --status-advisory: var(--urgency-advisory, var(--vscode-editorWarning-foreground, #cca700));
+  --status-caution: var(--urgency-caution, var(--vscode-editorWarning-foreground, #cca700));
+  --status-warning: var(--urgency-warning, var(--vscode-editorError-foreground, #f14c4c));
+  --status-working: var(--vscode-charts-blue, var(--vscode-focusBorder, #2f7fd6));
   flex: 0 0 auto;
   display: flex;
+  box-sizing: border-box;
+  height: 24px;
+  border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.5));
+  border-radius: 999px;
+}
+.statusPart {
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 4px;
-  cursor: pointer;
-  /* Grey and quiet while nothing runs: the check is a reassurance, not a
-     control competing with the buttons around it. */
-  opacity: 0.55;
+  gap: 4px;
+  min-width: 28px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
   color: var(--vscode-foreground);
-  transition: opacity 120ms ease, background-color 120ms ease;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
 }
-.activityStatus:hover,
-.activityStatus:focus-visible {
-  opacity: 1;
-  background-color: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.16));
-  outline: none;
+.statusPart[hidden] {
+  display: none;
 }
-.activityStatus:focus-visible {
-  box-shadow: 0 0 0 1px var(--vscode-focusBorder, currentColor);
+/* The first part is always there; the others join it. */
+.statusPart + .statusPart {
+  border-left: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.5));
 }
-.activityStatus svg {
+.statusPart:first-child {
+  border-top-left-radius: 999px;
+  border-bottom-left-radius: 999px;
+}
+.statusPart:not(:has(~ .statusPart:not([hidden]))) {
+  border-top-right-radius: 999px;
+  border-bottom-right-radius: 999px;
+}
+.statusPart svg {
+  flex: 0 0 auto;
   width: 15px;
   height: 15px;
-  display: block;
 }
-.activityStatusIdle,
-.activityStatusRefresh {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.statusPart:hover {
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.16));
 }
-.activityStatusRefresh {
-  display: none;
+.statusPart:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder, currentColor);
+  outline-offset: -1px;
 }
-.activityStatus:not(.busy):hover .activityStatusIdle,
-.activityStatus:not(.busy):focus-visible .activityStatusIdle {
-  display: none;
+.statusPart[data-urgency="normal"] svg {
+  opacity: 0.62;
 }
-.activityStatus:not(.busy):hover .activityStatusRefresh,
-.activityStatus:not(.busy):focus-visible .activityStatusRefresh {
-  display: flex;
+.statusPart[data-urgency="stale"] {
+  opacity: 0.5;
 }
-/* Working: the theme's accent, at full strength, so the change is visible in
-   peripheral vision without the control moving or resizing. */
-.activityStatus.busy {
+.statusPart[data-urgency="working"] {
+  color: var(--status-working);
+}
+.statusPart[data-urgency="advisory"] {
+  color: var(--status-advisory);
+  font-weight: 600;
+}
+.statusPart[data-urgency="caution"] {
+  color: var(--status-caution);
+  font-weight: 600;
+}
+.statusPart[data-urgency="warning"] {
+  color: var(--status-warning);
+  font-weight: 600;
+}
+.statusPart.busy svg {
   opacity: 1;
-  color: var(--vscode-focusBorder, var(--vscode-foreground));
+  color: var(--status-working);
 }
-.activityStatus.busy .activityStatusRing {
+.activityStatusRing {
   opacity: 0.25;
 }
 /* Both properties matter: the arc is a path, so without transform-box the
    origin would be the middle of the arc's own bounding box and it would wobble
    instead of turning about the circle it belongs to. */
-.activityStatus.busy .activityStatusArc {
+.activityStatusArc {
   transform-box: view-box;
   transform-origin: 50% 50%;
   animation: loadingIconAnimation 1s linear infinite;
@@ -2031,16 +2063,98 @@ body.vscode-light .gitRef {
 /* A machine that asks for no animation still gets a visible difference: the
    arc simply sits there against the dimmed ring. */
 @media (prefers-reduced-motion: reduce) {
-  .activityStatus.busy .activityStatusArc {
+  .activityStatusArc {
     animation: none;
   }
 }
+/* Under its button, over the bar and an open review. */
+.reviewMenu {
+  position: fixed;
+  z-index: 52;
+  box-sizing: border-box;
+  width: 340px;
+  max-width: calc(100vw - 16px);
+  border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.5));
+  border-radius: 8px;
+  background: var(--vscode-menu-background);
+  color: var(--vscode-menu-foreground);
+  box-shadow: 0 6px 20px var(--vscode-widget-shadow);
+  font-size: 13px;
+}
+.reviewMenuList {
+  max-height: min(260px, 60vh);
+  overflow-y: auto;
+  padding: 5px;
+}
+.reviewMenuFooter {
+  padding: 5px;
+  border-top: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.5));
+}
+.reviewMenuEmpty {
+  padding: 5px 9px;
+  opacity: 0.7;
+}
+.reviewMenu button {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  margin: 0;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.reviewMenu button[aria-current] {
+  background: color-mix(in srgb, var(--vscode-foreground) 7%, transparent);
+}
+.reviewMenu button:hover,
+.reviewMenu button:focus-visible {
+  outline: none;
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.16));
+}
+.reviewMenu svg {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  opacity: 0.7;
+}
+.reviewMenuMain {
+  flex: 1;
+  min-width: 0;
+}
+.reviewMenuName,
+.reviewMenuDetails {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reviewMenuDetails {
+  font-size: 11.5px;
+  opacity: 0.7;
+}
+.reviewMenuCount {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  font-size: 11px;
+  opacity: 0.65;
+}
+.reviewMenuCount.open {
+  opacity: 1;
+  color: var(--urgency-advisory, var(--vscode-editorWarning-foreground, #cca700));
+  font-weight: 600;
+}
 
-/* Grows and shrinks equally on both sides of the filter/find pair, centering
-   it in the space left over by the fixed-width items around it -- unlike
-   those items, a spacer has nothing to protect from shrinking to zero. */
+/* Either side of the filter box. The toolbar sets the basis that keeps the box
+   in the middle; a spacer gives way before anything else does. */
 .controlsSpacer {
-  flex: 1 1 auto;
+  flex: 1 1000 0;
 }
 /* Icon buttons: square, borderless, and dimmed until hovered, so a row of
    them reads as one toolbar rather than six separate controls. */
@@ -3902,7 +4016,39 @@ body.newGraphVisual .gitRef.tag > .gitRefName:first-child {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: pointer;
+}
+.reviewRowDetails {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: color-mix(in srgb, var(--vscode-foreground) 70%, transparent);
+}
+.reviewRowDetails .reviewChip {
+  margin: 0;
+}
+.reviewRowDetails .reviewTag {
+  border-radius: 8px;
+  padding: 0 6px;
+  line-height: 15px;
+}
+.reviewRowUpdated {
+  flex: none;
+  min-width: 84px;
+  font-size: 11.5px;
   text-align: right;
+  opacity: 0.7;
+}
+.reviewRowActions {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  /* Room for "Reopen" and "Confirm", so that a question moves nothing. */
+  min-width: 134px;
 }
 .reviewRowActions .reviewButton {
   display: inline-flex;
@@ -4032,39 +4178,7 @@ body:has(> .reviewView) #dialog.active {
 .reviewStartDialog .dropdown {
   margin: 0;
   min-width: 0;
-  cursor: pointer;
 }
-.reviewRowDetails {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
-  margin-top: 2px;
-  font-size: 11.5px;
-  color: color-mix(in srgb, var(--vscode-foreground) 70%, transparent);
-}
-.reviewRowDetails .reviewChip {
-  margin: 0;
-}
-.reviewRowDetails .reviewTag {
-  border-radius: 8px;
-  padding: 0 6px;
-  line-height: 15px;
-}
-.reviewRowUpdated {
-  flex: none;
-  min-width: 84px;
-  font-size: 11.5px;
-}
-  opacity: 0.7;
-}
-.reviewRowActions {
-  flex: none;
-  display: flex;
-  justify-content: flex-end;
-  gap: 4px;
-  /* Room for "Reopen" and "Confirm", so that a question moves nothing. */
-  min-width: 134px;
 .reviewStartDialog .dropdownCurrentValue {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4182,6 +4296,12 @@ body:has(> .reviewView) #dialog.active {
 .reviewHeader .reviewTitle {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* In a narrow header the name of the review matters more. */
+@media (max-width: 700px) {
+  .reviewHeader .reviewWideOnly {
+    display: none;
+  }
 }
 .reviewSelect {
   height: 24px;
@@ -4316,4 +4436,180 @@ body:has(> .reviewView) #dialog.active {
 .reviewDiffPane {
   border: 0;
   border-radius: 0;
+}
+
+/* ---------- AI agent progress ---------- */
+
+.progressView {
+  outline: none;
+}
+.progressState {
+  padding: 1px 8px;
+  border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.5));
+  border-radius: 999px;
+  font-size: 11px;
+}
+.progressState[data-tone="working"] {
+  border-color: currentColor;
+  color: var(--vscode-charts-blue, var(--vscode-focusBorder, #2f7fd6));
+}
+.progressState[data-tone="waiting"] {
+  border-color: color-mix(in srgb, var(--vscode-editorWarning-foreground, #cca700) 60%, transparent);
+  background: color-mix(in srgb, var(--vscode-editorWarning-foreground, #cca700) 18%, transparent);
+  font-weight: 600;
+}
+.progressBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.progressPage {
+  box-sizing: border-box;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 22px 24px 40px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.progressTask {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.progressGoal {
+  margin: 8px 0 0;
+  max-width: 80ch;
+}
+.progressLabel {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.7;
+}
+.progressColumns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 18px;
+}
+.progressColumns > .progressCard {
+  flex: 3 1 380px;
+}
+.progressSide {
+  flex: 2 1 300px;
+  min-width: 0;
+}
+.progressCard {
+  box-sizing: border-box;
+  min-width: 0;
+  margin-top: 18px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.35));
+  border-radius: 8px;
+}
+.progressCard h2 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.progressCounter {
+  font-weight: 400;
+  opacity: 0.7;
+}
+.progressQuestions {
+  border-color: color-mix(in srgb, var(--vscode-editorWarning-foreground, #cca700) 60%, transparent);
+  background: color-mix(in srgb, var(--vscode-editorWarning-foreground, #cca700) 10%, transparent);
+}
+.progressList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.progressList li + li,
+.progressGroups > .progressLabel ~ .progressLabel {
+  margin-top: 6px;
+}
+.progressNotice {
+  padding: 60px 24px;
+  text-align: center;
+}
+
+/* One segment per part: how far the work is, at a glance. */
+.progressMeter {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 12px;
+}
+.progressMeter span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+}
+.progressMeter span[data-state="done"] {
+  background: color-mix(in srgb, var(--git-graph-primary, #6ba2f2) 55%, transparent);
+}
+.progressMeter span[data-state="current"] {
+  background: var(--git-graph-primary, #6ba2f2);
+}
+
+/* The plan is drawn as the graph draws a branch: a line through its marks. */
+.progressParts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.progressPart {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 5px 0;
+}
+.progressPart:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  bottom: -5px;
+  left: 8px;
+  width: 1px;
+  background: color-mix(in srgb, var(--vscode-foreground) 22%, transparent);
+}
+.progressMark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  border: 1px solid color-mix(in srgb, var(--vscode-foreground) 35%, transparent);
+  border-radius: 50%;
+}
+.progressMark svg {
+  width: 11px;
+  height: 11px;
+}
+.progressPart[data-state="done"] .progressPartName {
+  opacity: 0.7;
+}
+.progressPart[data-state="current"] .progressMark {
+  border: 5px solid var(--git-graph-primary, #6ba2f2);
+}
+.progressPart[data-state="current"] .progressPartName {
+  font-weight: 600;
+}
+.progressPartText {
+  min-width: 0;
+}
+.progressStep {
+  display: block;
+  margin-top: 2px;
+  opacity: 0.8;
 }

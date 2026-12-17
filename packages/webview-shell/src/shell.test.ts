@@ -9,7 +9,7 @@ describe("shared webview shell", () => {
       "fetchBtn", "pullBtn", "pushBtn", "moreBtn", "findWidget",
       "branchPanel", "repoInProgressBanner", "submoduleBanner", "commitGraph", "commitTable", "footer",
       "filesPanel", "fullDiffPanel", "contextMenu", "dialogBacking", "dialog",
-      "scrollShadow", "openInBtn", "filesPanelToggleBtn", "activityStatus",
+      "scrollShadow", "openInBtn", "filesPanelToggleBtn", "activityStatus", "reviewStatus", "agentStatus",
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
@@ -20,7 +20,9 @@ describe("shared webview shell", () => {
 
     expect(html.indexOf('id="sidebarToggleBtn"')).toBeLessThan(html.indexOf('id="repoSelect"'));
     expect(html.indexOf('id="repoSelect"')).toBeLessThan(html.indexOf('id="activityStatus"'));
-    expect(html.indexOf('id="activityStatus"')).toBeLessThan(html.indexOf('id="openInBtn"'));
+    expect(html.indexOf('id="activityStatus"')).toBeLessThan(html.indexOf('id="reviewStatus"'));
+    expect(html.indexOf('id="reviewStatus"')).toBeLessThan(html.indexOf('id="agentStatus"'));
+    expect(html.indexOf('id="agentStatus"')).toBeLessThan(html.indexOf('id="openInBtn"'));
     expect(html.indexOf('id="openInBtn"')).toBeLessThan(html.indexOf('id="commitFilter"'));
   });
 

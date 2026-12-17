@@ -1,3 +1,5 @@
+import { showRepositoryState } from "@an-dr/commits-core-ui-widgets/activityIndicator";
+import { healthState } from "./health-status";
 import type { RepositoryHealth, RepositorySource, SourceRepository } from "./standalone-types";
 import { parseThemeFile, type SessionAppearance } from "./themes";
 import { WEBVIEW } from "./webview-contract";
@@ -36,32 +38,14 @@ export function sourceGroups(source: RepositorySource): { name: string; reposito
  * graph itself knows nothing about callers.
  */
 export function wireIntegration(appearance: { override(session: SessionAppearance): void }): void {
-  let health: RepositoryHealth | null = null;
-  const renderHealth = (): void => {
-    const activity = document.getElementById(WEBVIEW.activityStatusId);
-    if (!activity || !health) return;
-    let button = document.getElementById("standaloneHealth") as HTMLButtonElement | null;
-    if (!button) {
-      button = document.createElement("button"); button.id = "standaloneHealth"; button.type = "button";
-      button.addEventListener("click", () => post("standaloneHealthNavigate"));
-      activity.after(button);
-    }
-    const { facts, verdict } = health;
-    const count = verdict.id === "conflicted" ? facts.conflicted : verdict.id === "behind" ? facts.behind : verdict.id === "dirty" ? facts.changes : verdict.id === "ahead" ? facts.ahead : 0;
-    const label = `${verdict.label}${count > 0 ? ` ${count}` : ""}`;
-    if (button.textContent !== label) button.textContent = label;
-    button.dataset.urgency = verdict.urgency;
-    button.disabled = verdict.id === "missing" || verdict.id === "not-a-repo" || verdict.id === "clean";
-    button.title = verdict.id === "behind" || verdict.id === "diverged" ? "Behind counts only what the last fetch saw" : verdict.label;
-  };
-  const observer = new MutationObserver(() => { renderHealth(); });
-  observer.observe(document.getElementById(WEBVIEW.controlsId) ?? document.body, { childList: true, subtree: true });
   window.addEventListener("focus", () => post("standaloneFocus"));
   window.addEventListener("bones-message", (event) => {
     let data: Record<string, unknown>;
     try { data = JSON.parse((event as CustomEvent<string>).detail); } catch { return; }
     switch (data.command) {
-      case "repoHealth": health = data as unknown as RepositoryHealth; renderHealth(); break;
+      case "repoHealth":
+        showRepositoryState(healthState(data as unknown as RepositoryHealth, () => post("standaloneHealthNavigate")));
+        break;
       case "standaloneNotice": showNotice(String(data.message)); break;
       case "standaloneSessionAppearance": {
         const session: SessionAppearance = {};

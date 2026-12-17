@@ -13,7 +13,7 @@ describe("webview contract", () => {
   const page = source("./main.ts");
 
   it("finds the shell's mount points", () => {
-    for (const id of [WEBVIEW.controlsId, WEBVIEW.activityStatusId, WEBVIEW.viewId, "repoSelect"]) {
+    for (const id of [WEBVIEW.viewId, "repoSelect"]) {
       expect(shell, id).toContain(`id="${id}"`);
     }
   });

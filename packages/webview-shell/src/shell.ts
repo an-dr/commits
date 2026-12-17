@@ -1,3 +1,11 @@
+/** The status pill, empty until the page fills its parts: repository, reviews, agents. */
+export const STATUS_PILL =
+  '<div id="statusPill">' +
+  '<button id="activityStatus" class="statusPart" type="button"></button>' +
+  '<button id="reviewStatus" class="statusPart" type="button" aria-haspopup="menu" aria-expanded="false" hidden></button>' +
+  '<button id="agentStatus" class="statusPart" type="button" hidden></button>' +
+  "</div>";
+
 export function buildGraphShell(t: (message: string) => string): string {
   const text = (message: string) => escapeHtml(t(message));
   return `
@@ -11,12 +19,12 @@ export function buildGraphShell(t: (message: string) => string): string {
         <div id="controlsLeft">
           <div id="sidebarToggleBtn" class="iconBtn" title="${text("Toggle Branch Panel")}"></div>
           <div id="repoSelect" class="dropdown"></div>
-          <div id="activityStatus" class="activityStatus" role="button" tabindex="0" aria-live="polite" title="${text("Ready — Click to refresh")}"></div>
+          ${STATUS_PILL}
           <div id="openInBtn" class="iconBtn"></div>
-          <div class="controlsSpacer"></div>
+          <div id="controlsSpacerBefore" class="controlsSpacer"></div>
           <span id="commitFilterControl"><input id="commitFilter" type="search" spellcheck="false" placeholder="${text("Filter commits...")}" title="${text("Filter by message, author, email, or hash")}"></span>
           <div id="findBtn" class="iconBtn" title="${text("Find Commits")}"></div>
-          <div class="controlsSpacer"></div>
+          <div id="controlsSpacerAfter" class="controlsSpacer"></div>
         </div>
         <div id="controlsBtns">
           <div id="fetchBtn" class="iconBtn" title="${text("Fetch from Remote(s)")}"></div>
