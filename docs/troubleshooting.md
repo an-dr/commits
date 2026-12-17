@@ -16,6 +16,10 @@ The host allows 30 seconds for the component to load. The [technical debt record
 
 Pass a Git repository, or a directory containing repositories, to the app. Relative paths are resolved from the terminal's current directory. If the path is missing or not usable, the repository chooser reports the reason. Starting without a path opens the chooser, where recent repositories are available.
 
+## Some commits have no size in the Diff column
+
+In a partial clone, such as one made with `git clone --filter=blob:none`, Git keeps only the files it needed so far. Commits does not download the rest to count changed lines, so a commit with missing files has no size until you open it. To have the sizes of all commits, download the files of the whole history with `git fetch --refetch --no-filter` and open the repository again.
+
 ## A local build fails
 
 Check that submodules were initialized with `git submodule update --init --recursive`. On Windows, make sure Rust, Node.js, CMake, Ninja, the Visual Studio C++ tools, and WebView2 are installed; the [build guide](../CONTRIBUTING.md#build-from-source) lists the setup. On Linux, the [Docker build](ci.md#running-a-build-locally) uses CI's pinned toolchain and native libraries.

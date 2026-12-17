@@ -11,6 +11,7 @@ fn request(args: &[&str]) -> GitRun {
         args: args.iter().map(|value| (*value).into()).collect(),
         env: vec![("LANG".into(), "C".into())],
         timeout_ms: 10_000,
+        input: Vec::new(),
     }
 }
 
@@ -21,6 +22,14 @@ fn returns_real_git_version_output() {
     assert_eq!(result.exit_code, 0);
     assert!(String::from_utf8_lossy(&result.stdout).starts_with("git version"));
     assert!(result.stderr.is_empty());
+}
+
+#[test]
+fn gives_a_command_its_input() {
+    let mut hash = request(&["hash-object", "--stdin"]);
+    hash.input = b"hello\n".to_vec();
+    let result = ProcessRunner::git(1).run(&hash, &AtomicBool::new(false));
+    assert_eq!(result.stdout, b"ce013625030ba8dba906f756967f9e9ca394464a\n");
 }
 
 #[test]

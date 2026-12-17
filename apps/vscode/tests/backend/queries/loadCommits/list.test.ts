@@ -1,4 +1,5 @@
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 
 import { loadCommits } from "@an-dr/commits-core-backend/queries/loadCommits";
@@ -53,10 +54,31 @@ describe("loadCommits", () => {
       email: expect.any(String),
       date: expect.any(Number),
       message: expect.any(String),
-      refs: expect.any(Array),
-      additions: expect.any(Number),
-      deletions: expect.any(Number)
+      refs: expect.any(Array)
     });
+  });
+
+  it("says why there are no commits, unless there are none yet", async () => {
+    const input = {
+      branchName: "gone",
+      maxCommits: 300,
+      showRemoteBranches: false,
+      hard: false,
+      dateType: "Author Date" as const,
+      showUncommittedChanges: false
+    };
+    expect(await loadCommits(simpleGit(repo), input)).toMatchObject({
+      commits: [],
+      error: expect.stringContaining("gone")
+    });
+
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), "ngg-test-"));
+    try {
+      git(["init"], empty);
+      expect(await loadCommits(simpleGit(empty), input)).not.toHaveProperty("error");
+    } finally {
+      fs.rmSync(empty, { recursive: true, force: true });
+    }
   });
 
   it("attaches HEAD ref to the current commit and sets head correctly", async () => {

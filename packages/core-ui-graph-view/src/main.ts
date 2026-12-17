@@ -220,8 +220,7 @@ window.addEventListener("message", (event) => {
         {
           upstreams: msg.upstreams ?? {},
           remotes: msg.remotes ?? {},
-          defaultRemote: msg.defaultRemote ?? null,
-          remoteTags: msg.remoteTags
+          defaultRemote: msg.defaultRemote ?? null
         },
         msg.tags ?? [],
         msg.aheadBehind ?? null

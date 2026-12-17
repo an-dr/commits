@@ -4,8 +4,10 @@ import * as path from "node:path";
 
 import { createGit, type GitClient } from "@an-dr/commits-core-backend/gitClient";
 import { parseBlameIncrementalOutput } from "@an-dr/commits-core-backend/parsers/parsers";
+import { commitStats } from "@an-dr/commits-core-backend/queries/commitStats";
 import { loadBranches } from "@an-dr/commits-core-backend/queries/loadBranches";
 import { loadCommits } from "@an-dr/commits-core-backend/queries/loadCommits";
+import { remoteTags } from "@an-dr/commits-core-backend/queries/remoteTags";
 import { getRepoInProgressState } from "@an-dr/commits-core-backend/queries/repoInProgress";
 import { getPathFromStr } from "@an-dr/commits-core-backend/utils/path";
 import type { RepoInProgressState } from "@an-dr/commits-core-protocol/git";
@@ -86,6 +88,16 @@ export class DataSource {
   /** Loads commits for the repository currently selected by the Git client. */
   public loadCommits(input: Parameters<typeof loadCommits>[1]) {
     return loadCommits(this.gitClient.getInstance(), input);
+  }
+
+  /** Counts the changed lines of commits of the repository currently selected by the Git client. */
+  public commitStats(hashes: readonly string[]) {
+    return commitStats(this.gitClient, hashes);
+  }
+
+  /** Asks the remote of the repository currently selected by the Git client for its tags. */
+  public remoteTags() {
+    return remoteTags(this.gitClient.getInstance());
   }
 
   /** Reads checked-out revision, upstream, and remote information. */

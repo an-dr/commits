@@ -80,8 +80,6 @@ type QueryPayloads = {
        * not report them gets the panel without it.
        */
       tags?: string[];
-      /** Remote name for each tag known to exist on a remote, by tag name. */
-      remoteTags?: { [tag: string]: string };
       /** Ahead/behind counts for HEAD relative to its upstream, when tracked. */
       aheadBehind?: { ahead: number; behind: number } | null;
     };
@@ -155,10 +153,31 @@ type QueryPayloads = {
       hard: boolean;
     };
     response: {
+      /** Without `additions` and `deletions`, which `commitStats` gives. */
       commits: GitCommitNode[];
       head: string | null;
       moreCommitsAvailable: boolean;
       hard: boolean;
+      /** Why Git could not list the commits; `commits` is empty then. */
+      error?: string;
+    };
+  };
+  /** Counts the changed lines of commits, without downloading files a partial clone left out. */
+  commitStats: {
+    request: { repo: string; requestId: number; hashes: readonly string[] };
+    response: {
+      requestId: number;
+      /** Added and deleted lines, by commit hash; without the commits that could not be counted. */
+      stats: { [hash: string]: readonly [number, number] };
+    };
+  };
+  /** Asks the remote for its tags, apart from `loadBranches` because the network can be slow. */
+  remoteTags: {
+    request: { repo: string };
+    response: {
+      repo: string;
+      /** The remote that has each tag, by tag name; `null` when it is not known. */
+      tags: { [tag: string]: string } | null;
     };
   };
 };

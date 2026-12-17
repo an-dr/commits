@@ -1,0 +1,50 @@
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { pathToFileURL } from "node:url";
+
+import { createGit, gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
+import { commitStats } from "@an-dr/commits-core-backend/queries/commitStats";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { git, makeRepo } from "@tests/backend/helpers";
+
+let root: string;
+let repo: string;
+let hashes: string[];
+
+beforeAll(async () => {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), "ngg-stats-"));
+  repo = makeRepo();
+  fs.writeFileSync(path.join(repo, "f"), "one\ntwo\n");
+  fs.writeFileSync(path.join(repo, "image"), Buffer.from([0, 1, 2]));
+  git(["add", "."], repo);
+  git(["commit", "-m", "second"], repo);
+  hashes = (await createGit(repo, "git").raw(["log", "--format=%H"])).trim().split("\n");
+});
+
+afterAll(() => {
+  fs.rmSync(root, { recursive: true, force: true });
+  fs.rmSync(repo, { recursive: true, force: true });
+});
+
+describe("commitStats", () => {
+  it("counts the changed lines of each commit, binary files aside", async () => {
+    expect(await commitStats(gitClientFactory(repo, "git"), [...hashes, "--all"])).toEqual({
+      [hashes[0]]: [2, 1],
+      [hashes[1]]: [1, 0]
+    });
+  });
+
+  it("leaves out the commits whose files a partial clone does not have", async () => {
+    git(["config", "uploadpack.allowFilter", "true"], repo);
+    const url = pathToFileURL(repo).href;
+    git(["clone", "--filter=blob:none", "--no-checkout", url, "partial"], root);
+    const partial = path.join(root, "partial");
+    // Downloads the one file of the first commit.
+    git(["cat-file", "-e", "HEAD^:f"], partial);
+    expect(await commitStats(gitClientFactory(partial, "git"), hashes)).toEqual({
+      [hashes[1]]: [1, 0]
+    });
+  });
+});

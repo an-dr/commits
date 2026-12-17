@@ -1,4 +1,4 @@
-use std::io::Read;
+use std::io::{Read, Write};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver};
@@ -57,7 +57,7 @@ impl ProcessRunner {
         command
             .args(&request.args)
             .current_dir(&request.cwd)
-            .stdin(Stdio::null())
+            .stdin(if request.input.is_empty() { Stdio::null() } else { Stdio::piped() })
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         for (name, value) in &request.env {
@@ -72,6 +72,11 @@ impl ProcessRunner {
         let mut child = command
             .spawn()
             .map_err(|error| format!("spawning {}: {error}", self.executable))?;
+        if let Some(mut stdin) = child.stdin.take() {
+            let input = request.input.clone();
+            // Git may end before it read everything; its exit code says how it went.
+            thread::spawn(move || stdin.write_all(&input));
+        }
         let stdout = read_pipe(child.stdout.take().unwrap());
         let stderr = read_pipe(child.stderr.take().unwrap());
         let started = Instant::now();
