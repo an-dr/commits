@@ -125,9 +125,9 @@ export const CORE_SETTING_DEFINITIONS: readonly CoreSettingDefinition[] = [
   setting("uiDensity", "string", "General", "Overall spacing and sizing of the interface.", "Normal", ["Big", "Normal", "Compact"]),
   setting("repository.commits.columnVisibility", "columns", "Commits Table", "Which optional columns (Diff, Committed, ID) are shown in the commits table.", { Diff: true, Committed: true, ID: true }),
   setting("repository.commits.diffDisplay", "string", "Commits Table", "How per-commit diff size is shown in the commits table: compact T-shirt size badges (S, M, L, XL) or exact +N -M line counts.", "Size", ["Size", "Numbers"]),
-  setting("repository.commits.diffSize.smallToMedium", "number", "Commits Table", "Changed lines above which a commit shows as M instead of S in the Diff column.", 20),
-  setting("repository.commits.diffSize.mediumToLarge", "number", "Commits Table", "Changed lines above which a commit shows as L instead of M in the Diff column.", 100),
-  setting("repository.commits.diffSize.largeToXl", "number", "Commits Table", "Changed lines above which a commit shows as XL instead of L in the Diff column.", 400),
+  setting("repository.commits.diffSize.smallToMedium", "number", "Commits Table", "Changed lines above which a commit shows as M instead of S in the Diff column. 100: Google's \"usually a reasonable size\" for a change.", 100),
+  setting("repository.commits.diffSize.mediumToLarge", "number", "Commits Table", "Changed lines above which a commit shows as L instead of M in the Diff column. 400: past it, reviewers find fewer defects (SmartBear study).", 400),
+  setting("repository.commits.diffSize.largeToXl", "number", "Commits Table", "Changed lines above which a commit shows as XL instead of L in the Diff column. 1000: Google's \"usually too large\" for a change.", 1000),
   setting("keyboardShortcut.refresh", "string", "General", "Keyboard shortcut that refreshes the commit graph.", "CTRL/CMD + R", shortcutOptions),
 ];
 
