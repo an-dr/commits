@@ -13,6 +13,7 @@ Commits uses Bones’ upgrade module to check its release manifest, download and
       commits-app.exe
       commits-launcher.exe
       page.html
+      agent-plugins/
       components/
     state/
   settings.json
@@ -35,11 +36,13 @@ The default source is the latest GitHub release of `an-dr/commits`. Its platform
 }
 ```
 
-The ZIP contains the version's executables, `page.html`, `components/`, and the launcher payload named `commits-launcher`, never the installed entry-point name `commits`. Publishing scripts always include a SHA-256 checksum. The bones module owns HTTPS and the 256 MiB download limit, independent of the generic `os` fetch cap. Extracted Linux executables regain execute permission.
+The ZIP contains the version's executables, `page.html`, `agent-plugins/`, `components/`, and the launcher payload named `commits-launcher`, never the installed entry-point name `commits`. Publishing scripts always include a SHA-256 checksum. The bones module owns HTTPS and the 256 MiB download limit, independent of the generic `os` fetch cap. Extracted Linux executables regain execute permission.
 
 ## App menu
 
-Check finds a newer manifest and offers Update. Update downloads and stages it, then offers Restart; the launcher selects the new folder on the next run. Install and register copies an unpacked build into the canonical install, then registers its entry point through Bones’ separate desktop module. Registration failure leaves the installed files intact and reports the failure. The installed app can retry Register with system. Unregister removes desktop integration and keeps installed files.
+Check finds a newer manifest and offers Update. Update downloads and stages it, then offers Restart; the launcher selects the new folder on the next run. Install copies an unpacked build into the canonical install, then registers its entry point through Bones’ separate desktop module and installs the AI skills in the chosen tools; [the Install window](desktop-integration.md#the-install-window) describes the choices.
+
+An installed app compares the AI skills it has placed with the ones in its version folder at every start, and updates those that are outdated or renamed. It adds none to a tool that has none, leaves edited ones alone, and never changes the skills in an open repository. A build that is not the installed copy changes no skills on its own.
 
 The app asks bones for the version previously recorded under the `upgrader` persistence key. A changed version produces the one-time Updated notice. First runs and development builds do not claim they were updated.
 
@@ -60,4 +63,4 @@ The [build workflow](../.github/workflows/build.yml) builds Linux x64, Windows x
 
 ## Checking behavior locally
 
-Build and assemble with `npm run dist`. [Install](../scripts/install.ps1) installs files without registration. Set `app.updateManifestUrl` to a test manifest served over HTTPS and restart to exercise the updater. Set `COMMITS_INSTALL_DIR` to keep the experiment outside the normal installation. The [desktop integration](desktop-integration.md) page describes registration separately.
+Build and assemble with `npm run dist`. [Install](../scripts/install.ps1) installs files without registration. Set `app.updateManifestUrl` to a test manifest served over HTTPS and restart to exercise the updater. Set `COMMITS_INSTALL_DIR` to keep the experiment outside the normal installation, and `COMMITS_AI_HOME` to a folder that stands in for the home folder in which AI tools keep their skills. The [desktop integration](desktop-integration.md) page describes registration separately.

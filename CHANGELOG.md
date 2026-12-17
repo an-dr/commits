@@ -4,9 +4,14 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- AI skills as part of the installation: the Install window offers to teach Claude Code, Codex, GitHub Copilot CLI, DeepSeek Harness, and Antigravity to fix the comments of a code review, to write a review, and to show a branch or commit in Commits. An updated Commits updates the skills it installed and keeps the ones you edited. Each tool's own instructions file, such as `CLAUDE.md`, gets a section that asks it to report its progress; it goes when you remove the skills. The skills are [agent plugins](assets/agent-plugins/README.md), which can also be installed by hand.
+
 ### Changed
 
 - Reviews are in `.commits/reviews/` of the repository instead of `.tmp-code-review/reviews/`. Commits moves the existing ones when it opens the repository; an older version does not find them afterwards. Nothing in the folder is committed.
+- **Help → Install…** opens a window that asks what to install: Commits, its entry in the application list and the folder menu, and the AI skills. In an installed Commits, **Help → Installation…** opens the same window to change them or to check the skills for problems; it replaces **Register with system** and **Unregister from system**.
 - The guide for coding agents in the review folder tells them to resolve each comment themselves as soon as they fixed it, and to check that before reporting the work as done.
 
 ### Fixed
