@@ -12,6 +12,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Arc;
 use std::thread;
 
+use bones_kernel::ai::Workspace;
 use bones_kernel::logging::Logger;
 use bones_messages::install::{Action as InstallAction, Outcome as InstallOutcome};
 use bones_messages::os::Action as OsAction;
@@ -35,6 +36,7 @@ use super::repo_manager::{normalize_key, RepositoryManager};
 use super::settings_doc::{
     default_settings, navigation_max_commits, parse_settings, validate_settings,
 };
+use super::skill_updates;
 use super::state::StateStore;
 use super::working_tree_actions::{run_action, update_submodules};
 
@@ -52,6 +54,8 @@ pub enum BusCommand {
         request_id: u32,
         action: InstallAction,
     },
+    /// One operation of the bones ai module, as JSON.
+    Ai { request_id: u32, request: String },
 }
 
 enum PendingOsKind {
@@ -62,10 +66,20 @@ enum PendingOsKind {
     FetchAvatar { email: String },
 }
 
+enum PendingAiKind {
+    /// Asked by the page, under its own id.
+    Page {
+        request_id: u64,
+    },
+    /// What this version finds of the skills an earlier one installed.
+    InspectInstalled,
+    UpdateInstalled,
+}
+
 enum PendingInstallKind {
     Check,
     Stage,
-    Install,
+    Install { register: bool },
     LastApplied,
     RegisterAfterInstall { fresh: bool },
     Register,
@@ -172,6 +186,9 @@ pub struct CommitsCore {
     next_bus_id: u32,
     pending_os: HashMap<u32, PendingOsKind>,
     pending_install: HashMap<u32, PendingInstallKind>,
+    pending_ai: HashMap<u32, PendingAiKind>,
+    /// The repository whose agents the ai module follows: the open one.
+    ai_workspace: Workspace,
 
     tx: Sender<CoreEvent>,
     rx: Receiver<CoreEvent>,
@@ -185,6 +202,7 @@ impl CommitsCore {
         watcher: RepoWatcher,
         state_dir: std::path::PathBuf,
         startup_launch: LaunchData,
+        ai_workspace: Workspace,
         logger: Logger,
     ) -> Self {
         let (tx, rx) = mpsc::channel();
@@ -215,7 +233,7 @@ impl CommitsCore {
             update_available_version: None,
             staging_update: false,
             install_status: String::from("hidden"),
-            install_registration: String::from("none"),
+            install_registration: String::from("unregistered"),
             app_version: String::from(env!("CARGO_PKG_VERSION")),
             full_diff_seq: Arc::new(AtomicU64::new(0)),
             comparison_seq: Arc::new(AtomicU64::new(0)),
@@ -228,6 +246,8 @@ impl CommitsCore {
             next_bus_id: 1,
             pending_os: HashMap::new(),
             pending_install: HashMap::new(),
+            pending_ai: HashMap::new(),
+            ai_workspace,
             tx,
             rx,
             outbound_page: Vec::new(),
@@ -255,16 +275,16 @@ impl CommitsCore {
         // Initialize installation status and check for updates.
         let status = installation::status();
         self.app_version = status.version.to_string();
+        self.set_registered(status.registered);
         if status.installed {
             self.install_status = String::from("done");
-            self.install_registration = if status.registered {
-                String::from("registered")
-            } else {
-                String::from("unregistered")
-            };
+            // Skills are part of the installation, so its update is theirs.
+            self.queue_ai(
+                skill_updates::INSPECT.into(),
+                PendingAiKind::InspectInstalled,
+            );
         } else {
             self.install_status = String::from("ready");
-            self.install_registration = String::from("none");
         }
         self.send_install_status("");
         self.queue_install(InstallAction::Check, PendingInstallKind::Check);
@@ -502,8 +522,23 @@ impl CommitsCore {
             }
             "standaloneInstall" => {
                 if self.install_status == "ready" {
+                    let register = message
+                        .get("register")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(true);
                     self.send_install_status("Installing…");
-                    self.queue_install(InstallAction::Install, PendingInstallKind::Install);
+                    self.queue_install(
+                        InstallAction::Install,
+                        PendingInstallKind::Install { register },
+                    );
+                }
+            }
+            "standaloneAi" => {
+                if let (Some(request_id), Some(request)) = (
+                    message.get("requestId").and_then(Value::as_u64),
+                    message.get("request"),
+                ) {
+                    self.queue_ai(request.to_string(), PendingAiKind::Page { request_id });
                 }
             }
             "standaloneRegister" => {
@@ -940,17 +975,21 @@ impl CommitsCore {
                     }
                 }
             }
-            PendingInstallKind::Install => match outcome {
+            PendingInstallKind::Install { register } => match outcome {
                 InstallOutcome::Installed { fresh } => {
                     self.install_status = if fresh {
                         String::from("done")
                     } else {
                         String::from("staged")
                     };
-                    self.queue_install(
-                        InstallAction::Register,
-                        PendingInstallKind::RegisterAfterInstall { fresh },
-                    );
+                    if register {
+                        self.queue_install(
+                            InstallAction::Register,
+                            PendingInstallKind::RegisterAfterInstall { fresh },
+                        );
+                        return;
+                    }
+                    self.send_install_status(installed_message(fresh));
                 }
                 InstallOutcome::Failed { reason } => {
                     self.send_install_status(reason);
@@ -959,30 +998,19 @@ impl CommitsCore {
             },
             PendingInstallKind::RegisterAfterInstall { fresh } => match outcome {
                 InstallOutcome::Registered { registered } => {
-                    self.install_registration = if registered {
-                        String::from("registered")
-                    } else {
-                        String::from("unregistered")
-                    };
-                    let msg = if fresh {
-                        "Installed and registered."
-                    } else {
-                        "Installed. Restart to use the new version."
-                    };
-                    self.send_install_status(msg);
+                    self.set_registered(registered);
+                    self.send_install_status(installed_message(fresh));
                 }
                 InstallOutcome::Failed { reason } => {
-                    self.send_install_status(&format!("Installed, but registration failed: {reason}"));
+                    self.send_install_status(&format!(
+                        "Installed, but registration failed: {reason}"
+                    ));
                 }
                 _ => {}
             },
             PendingInstallKind::Register => match outcome {
                 InstallOutcome::Registered { registered } => {
-                    self.install_registration = if registered {
-                        String::from("registered")
-                    } else {
-                        String::from("unregistered")
-                    };
+                    self.set_registered(registered);
                     self.send_install_status("Registered with desktop.");
                 }
                 InstallOutcome::Failed { reason } => {
@@ -992,11 +1020,7 @@ impl CommitsCore {
             },
             PendingInstallKind::Unregister => match outcome {
                 InstallOutcome::Registered { registered } => {
-                    self.install_registration = if registered {
-                        String::from("registered")
-                    } else {
-                        String::from("unregistered")
-                    };
+                    self.set_registered(registered);
                     self.send_install_status("Unregistered from desktop.");
                 }
                 InstallOutcome::Failed { reason } => {
@@ -1004,6 +1028,30 @@ impl CommitsCore {
                 }
                 _ => {}
             },
+        }
+    }
+
+    pub fn receive_ai_result(&mut self, request_id: u32, result: &str) {
+        let Some(kind) = self.pending_ai.remove(&request_id) else {
+            return;
+        };
+        let result: Value = serde_json::from_str(result)
+            .unwrap_or_else(|error| json!({ "error": error.to_string() }));
+        match kind {
+            PendingAiKind::Page { request_id } => self.send_page(json!({
+                "command": "standaloneAiResult",
+                "requestId": request_id,
+                "result": result,
+            })),
+            PendingAiKind::InspectInstalled => {
+                for request in skill_updates::requests(&result) {
+                    self.queue_ai(request.to_string(), PendingAiKind::UpdateInstalled);
+                }
+            }
+            PendingAiKind::UpdateInstalled => {}
+        }
+        for error in skill_updates::errors(&result) {
+            self.logger.warn("ai", &error);
         }
     }
 
@@ -1155,8 +1203,8 @@ impl CommitsCore {
                 match hash {
                     Some(hash) => {
                         if let Some(repo) = self.current_repository.clone() {
-                            let max_commits = navigation_max_commits(&self.settings)
-                                .clamp(1, MAX_LOADED_COMMITS);
+                            let max_commits =
+                                navigation_max_commits(&self.settings).clamp(1, MAX_LOADED_COMMITS);
                             let branch_name = if is_branch { label } else { String::new() };
                             let graph = Arc::clone(&self.graph);
                             let tx = self.tx.clone();
@@ -1202,6 +1250,7 @@ impl CommitsCore {
         if changed {
             self.latest_health = None;
             self.switch_watch(trimmed);
+            self.ai_workspace.set(Some(trimmed.into()));
         }
         self.refresh_health();
     }
@@ -1258,7 +1307,9 @@ impl CommitsCore {
                     .latest_health
                     .as_ref()
                     .map(|h| json!(h.working_tree))
-                    .unwrap_or_else(|| json!({ "changed": 0, "staged": 0, "conflicts": 0, "untracked": 0 }));
+                    .unwrap_or_else(
+                        || json!({ "changed": 0, "staged": 0, "conflicts": 0, "untracked": 0 }),
+                    );
                 json!({ "operation": op, "workingTree": wt })
             }
             _ => Value::Null,
@@ -1396,7 +1447,10 @@ impl CommitsCore {
 
         thread::spawn(move || {
             let (left, right) = if let Some(diff_obj) = diff.as_ref().and_then(Value::as_object) {
-                let from_hash = diff_obj.get("fromHash").and_then(Value::as_str).unwrap_or("");
+                let from_hash = diff_obj
+                    .get("fromHash")
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
                 let to_hash = diff_obj.get("toHash").and_then(Value::as_str).unwrap_or("");
                 let old_path = diff_obj
                     .get("oldFilePath")
@@ -1417,7 +1471,11 @@ impl CommitsCore {
                         vec![("GIT_OPTIONAL_LOCKS".into(), "0".into())],
                         30_000,
                     );
-                    if res.is_ok() { res.stdout } else { Vec::new() }
+                    if res.is_ok() {
+                        res.stdout
+                    } else {
+                        Vec::new()
+                    }
                 };
                 let right_bytes = if change_type == "D" {
                     Vec::new()
@@ -1428,7 +1486,11 @@ impl CommitsCore {
                         vec![("GIT_OPTIONAL_LOCKS".into(), "0".into())],
                         30_000,
                     );
-                    if res.is_ok() { res.stdout } else { Vec::new() }
+                    if res.is_ok() {
+                        res.stdout
+                    } else {
+                        Vec::new()
+                    }
                 };
                 (
                     Some(ToolBlob {
@@ -1621,6 +1683,14 @@ impl CommitsCore {
         }));
     }
 
+    fn set_registered(&mut self, registered: bool) {
+        self.install_registration = String::from(if registered {
+            "registered"
+        } else {
+            "unregistered"
+        });
+    }
+
     fn send_install_status(&mut self, message: &str) {
         self.send_page(json!({
             "command": "standaloneInstallStatus",
@@ -1658,6 +1728,23 @@ impl CommitsCore {
         self.pending_install.insert(request_id, kind);
         self.outbound_bus
             .push(BusCommand::Install { request_id, action });
+    }
+
+    fn queue_ai(&mut self, request: String, kind: PendingAiKind) {
+        let request_id = self.next_bus_id();
+        self.pending_ai.insert(request_id, kind);
+        self.outbound_bus.push(BusCommand::Ai {
+            request_id,
+            request,
+        });
+    }
+}
+
+fn installed_message(fresh: bool) -> &'static str {
+    if fresh {
+        "Commits is installed. This copy is no longer needed."
+    } else {
+        "Commits is installed. Restart it to use the new version."
     }
 }
 

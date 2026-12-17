@@ -4,6 +4,7 @@ use std::path::Path;
 
 use bones_kernel::bus::{Bus, Envelope, Handler, Module, ModuleContext, Registry};
 use bones_kernel::logging::Logger;
+use bones_messages::ai::{Request as AiRequest, Result as AiResult};
 use bones_messages::install::{Request as InstallRequest, Result as InstallResult};
 use bones_messages::instance::Launched;
 use bones_messages::os::{Request as OsRequest, Result as OsResult};
@@ -86,6 +87,22 @@ impl CommitsModule {
                     payload,
                 });
             }
+            BusCommand::Ai {
+                request_id,
+                request,
+            } => {
+                let payload = AiRequest {
+                    request_id,
+                    request: &request,
+                }
+                .encode();
+                bus.publish(Envelope {
+                    topic: AiRequest::TOPIC.into(),
+                    sender: OWNER.into(),
+                    correlation: Some(u64::from(request_id)),
+                    payload,
+                });
+            }
             BusCommand::Install { request_id, action } => {
                 let payload = InstallRequest { request_id, action }.encode();
                 bus.publish(Envelope {
@@ -130,7 +147,16 @@ impl Handler for CommitsModule {
             }
             InstallResult::TOPIC => {
                 if let Ok(res) = InstallResult::decode(&envelope.payload) {
-                    self.core.receive_install_result(res.request_id, res.outcome);
+                    self.core
+                        .receive_install_result(res.request_id, res.outcome);
+                }
+            }
+            AiResult::TOPIC => {
+                if let Ok(res) = AiResult::decode(&envelope.payload) {
+                    // Every caller's answers arrive on this topic.
+                    if res.requester == OWNER {
+                        self.core.receive_ai_result(res.request_id, res.result);
+                    }
                 }
             }
             Launched::TOPIC => {
@@ -159,6 +185,7 @@ impl Module for CommitsModule {
         context.subscribe(PageMessage::TOPIC);
         context.subscribe(OsResult::TOPIC);
         context.subscribe(InstallResult::TOPIC);
+        context.subscribe(AiResult::TOPIC);
         context.subscribe(Launched::TOPIC);
         self.bus = context.get_service::<Bus>().cloned();
         self.registry = context.get_service::<Registry>().cloned();

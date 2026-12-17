@@ -2,6 +2,7 @@
 // the window. Debug builds keep the console, which is where their logs go.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod agent_plugins;
 mod backend;
 mod commits_repo;
 mod desktop;
@@ -62,11 +63,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let watcher = commits_watcher::RepoWatcher::default().with_logger(logger.clone());
     let state_dir = shared_data_dir("state");
     let startup_launch = launch::LaunchData::from_env();
+    let ai_module = bones_kernel::ai::AiModule::new(agent_plugins::setup());
     let core = backend::core::CommitsCore::new(
         runner,
         watcher,
         state_dir.clone(),
         startup_launch,
+        ai_module.workspace(),
         logger.clone(),
     );
     let commits_module = backend::module::CommitsModule::new(core, page_html, logger.clone());
@@ -81,6 +84,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .os()
         .single_instance(primary)
         .install(installation::config().integration(desktop::integration()?))
+        .module(ai_module)
         .module(commits_module)
         .module(control)
         .run()?;

@@ -36,7 +36,7 @@ serde_json = "1.0"
 # logging, and the builder all come through it (bones ADR-030). Default
 # features off because this app draws its interface in a web panel and runs
 # its product logic in a native module -- no WASM guest, audio, or game-core.
-bones-kernel = { path = "../../../vendor/bones/crates/bones-kernel", default-features = false, features = ["web", "os", "instance", "install-download", "devtools"] }
+bones-kernel = { path = "../../../vendor/bones/crates/bones-kernel", default-features = false, features = ["web", "os", "instance", "install-download", "devtools", "ai"] }
 bones-messages = { path = "../../../vendor/bones/crates/bones-messages" }
 commits-git = { path = "../../../crates/git" }
 commits-os = { path = "../../../crates/os" }
