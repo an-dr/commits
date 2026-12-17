@@ -8,4 +8,5 @@ pub mod repo_manager;
 pub mod review_store;
 pub mod settings_doc;
 pub mod state;
+pub mod skill_updates;
 pub mod working_tree_actions;
