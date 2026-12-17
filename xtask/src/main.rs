@@ -1,4 +1,5 @@
 //! Commits build tasks, using the same Rust toolchain as the native app.
+mod agent_plugins;
 mod ci;
 mod dist;
 mod native;

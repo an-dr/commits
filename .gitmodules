@@ -1,3 +1,6 @@
 [submodule "vendor/bones"]
 	path = vendor/bones
 	url = https://github.com/an-dr/bones.git
+[submodule "vendor/transparent-agent"]
+	path = vendor/transparent-agent
+	url = https://github.com/an-dr/transparent-agent.git

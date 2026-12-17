@@ -14,7 +14,7 @@ Describe what you expected, what happened, your operating system, and the steps 
 
 ## Build from source
 
-Clone with the bones submodule:
+Clone with the submodules:
 
 ```sh
 git clone --recurse-submodules https://github.com/an-dr/commits.git
@@ -84,15 +84,16 @@ just install  # build dist/app and install it to ~/.commits/app
 
 The repository holds two products, the desktop app and the VS Code extension, over one shared TypeScript core. The top-level folder tells the language and the tool that builds it ([ADR-017](docs/adr/ADR-017-keep-the-vs-code-extension-in-this-repository.md)):
 
-| Area | Language | Built by | What belongs there |
-| --- | --- | --- | --- |
-| [`apps/commits/host`](apps/commits/host/README.md) | Rust | Cargo | Desktop app: native process, backend module, operating system integration, and app lifetime |
-| [`apps/commits/web`](apps/commits/web/README.md) | TypeScript | npm (root) | Desktop app: page and styles around the shared view |
-| [`apps/vscode`](apps/vscode/README.md) | TypeScript | npm (its own) | VS Code extension, a self-contained npm project |
-| [`packages/`](packages/README.md) | TypeScript | npm | Shared core and webview shell, used by both products |
-| [`crates/`](crates/README.md) | Rust | Cargo | Reusable native capabilities of the desktop app |
-| [`xtask/`](xtask/README.md) | Rust | Cargo | Build automation for both products |
-| [`docs/`](docs/index.md) | — | — | Architecture decisions and feature documentation |
+| Area                                                      | Language   | Built by      | What belongs there                                                                          |
+| --------------------------------------------------------- | ---------- | ------------- | ------------------------------------------------------------------------------------------- |
+| [`apps/commits/host`](apps/commits/host/README.md)        | Rust       | Cargo         | Desktop app: native process, backend module, operating system integration, and app lifetime |
+| [`apps/commits/web`](apps/commits/web/README.md)          | TypeScript | npm (root)    | Desktop app: page and styles around the shared view                                         |
+| [`apps/vscode`](apps/vscode/README.md)                    | TypeScript | npm (its own) | VS Code extension, a self-contained npm project                                             |
+| [`packages/`](packages/README.md)                         | TypeScript | npm           | Shared core and webview shell, used by both products                                        |
+| [`crates/`](crates/README.md)                             | Rust       | Cargo         | Reusable native capabilities of the desktop app                                             |
+| [`xtask/`](xtask/README.md)                               | Rust       | Cargo         | Build automation for both products                                                          |
+| [`assets/agent-plugins/`](assets/agent-plugins/README.md) | —          | —             | Skills for AI agents that the products ship to their users                                  |
+| [`docs/`](docs/index.md)                                  | —          | —             | Architecture decisions and feature documentation                                            |
 
 `cargo xtask` is the entry point for both products; npm and esbuild do the TypeScript work underneath. Inside `apps/vscode`, plain `npm ci` and `npm test` work too.
 
