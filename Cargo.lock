@@ -347,14 +347,14 @@ dependencies = [
 
 [[package]]
 name = "bones-execs"
-version = "6.2.0"
+version = "6.3.0"
 dependencies = [
  "bones-versioning",
 ]
 
 [[package]]
 name = "bones-kernel"
-version = "6.2.0"
+version = "6.3.0"
 dependencies = [
  "anyhow",
  "bones-kernel-infra",
@@ -372,7 +372,7 @@ dependencies = [
 
 [[package]]
 name = "bones-kernel-infra"
-version = "6.2.0"
+version = "6.3.0"
 dependencies = [
  "bones-messages",
  "pubsub-bus",
@@ -381,14 +381,14 @@ dependencies = [
 
 [[package]]
 name = "bones-kernel-launch"
-version = "6.2.0"
+version = "6.3.0"
 dependencies = [
  "dirs",
 ]
 
 [[package]]
 name = "bones-kernel-watch"
-version = "6.2.0"
+version = "6.3.0"
 dependencies = [
  "notify",
 ]
@@ -399,7 +399,7 @@ version = "3.0.0"
 
 [[package]]
 name = "bones-module-devtools"
-version = "6.2.0"
+version = "6.3.0"
 dependencies = [
  "bones-kernel-infra",
  "bones-messages",
@@ -408,7 +408,7 @@ dependencies = [
 
 [[package]]
 name = "bones-module-install"
-version = "6.2.0"
+version = "6.3.0"
 dependencies = [
  "base64",
  "bones-kernel-infra",
@@ -425,7 +425,7 @@ dependencies = [
 
 [[package]]
 name = "bones-module-os"
-version = "6.2.0"
+version = "6.3.0"
 dependencies = [
  "arboard",
  "base64",
@@ -439,7 +439,7 @@ dependencies = [
 
 [[package]]
 name = "bones-module-renderer"
-version = "6.2.0"
+version = "6.3.0"
 dependencies = [
  "ab_glyph",
  "bones-kernel-infra",
@@ -455,7 +455,7 @@ dependencies = [
 
 [[package]]
 name = "bones-module-single-instance"
-version = "6.2.0"
+version = "6.3.0"
 dependencies = [
  "bones-kernel-infra",
  "bones-messages",
@@ -465,7 +465,7 @@ dependencies = [
 
 [[package]]
 name = "bones-module-ui"
-version = "6.2.0"
+version = "6.3.0"
 dependencies = [
  "arboard",
  "bones-kernel-infra",
@@ -479,7 +479,7 @@ dependencies = [
 
 [[package]]
 name = "bones-module-web"
-version = "6.2.0"
+version = "6.3.0"
 dependencies = [
  "bones-kernel-infra",
  "bones-messages",
@@ -493,7 +493,7 @@ dependencies = [
 
 [[package]]
 name = "bones-versioning"
-version = "6.2.0"
+version = "6.3.0"
 dependencies = [
  "semver",
 ]
