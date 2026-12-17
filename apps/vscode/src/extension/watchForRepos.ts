@@ -1,6 +1,8 @@
 import { findGitRepos } from "@an-dr/commits-core-backend/queries/repoSearch";
 import * as vscode from "vscode";
 
+import { BonesAi } from "@/ai/bonesAi";
+import { createAiCommands } from "@/ai/workspaceCommands";
 import { EXTENSION_NAME, getConfigKey, getVersionedStateKey } from "@/constant/const";
 import type { InitExtension } from "@/extension/initExtension";
 import { createMaxDepthTracker } from "@/extension/maxDepthTracker";
@@ -61,6 +63,7 @@ export function watchForRepos(
       }
     }),
     ...registerPublicCommands(ctx, {
+      ...createAiCommands(new BonesAi(ctx.extensionPath)),
       view: () => showMissingRepo(),
       openInTab: () => showMissingRepo(),
       clearAvatarCache: () => showMissingRepo(),

@@ -21,6 +21,9 @@ on:
       - "packages/**"
       - "apps/commits/web/src/settings-schema.ts"
       - "apps/commits/scripts/check-settings-compat.mjs"
+      - "assets/agent-plugins/**"
+      - "vendor/bones"
+      - "vendor/transparent-agent"
       - "xtask/**"
       - ".github/workflows/vscode.yml"
   pull_request:
@@ -29,13 +32,49 @@ on:
       - "packages/**"
       - "apps/commits/web/src/settings-schema.ts"
       - "apps/commits/scripts/check-settings-compat.mjs"
+      - "assets/agent-plugins/**"
+      - "vendor/bones"
+      - "vendor/transparent-agent"
       - "xtask/**"
       - ".github/workflows/vscode.yml"
   workflow_dispatch:
 
 jobs:
+  # The command behind the extension's AI features, once per shipped platform.
+  ai-command:
+    name: bones-ai for ${{ matrix.target }}
+    strategy:
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-latest
+          - target: x86_64-pc-windows-msvc
+            runner: windows-latest
+          - target: aarch64-pc-windows-msvc
+            runner: windows-latest
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Build the command
+        run: cargo xtask dist --part vscode-ai --target ${{ matrix.target }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bones-ai-${{ matrix.target }}
+          path: apps/vscode/ai/bin
+          if-no-files-found: error
+          retention-days: 1
+
   build:
     name: test and package
+    needs: ai-command
     runs-on: ubuntu-latest
     steps:
       # cargo resolves the whole workspace, bones included, to run xtask.
@@ -61,8 +100,14 @@ jobs:
         working-directory: apps/vscode
         run: xvfb-run -a npm run test:ext
 
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bones-ai-*
+          path: apps/vscode/ai/bin
+          merge-multiple: true
+
       - name: Package the extension
-        run: cargo xtask dist --part vscode
+        run: cargo xtask dist --part vscode --commands prebuilt
 
       - uses: actions/upload-artifact@v4
         with:

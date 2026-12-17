@@ -95,8 +95,8 @@ vi.mock("vscode", () => mock);
 
 // ─── shared fixtures ──────────────────────────────────────────────────────────
 
-// ctx is never inspected by watchForRepos itself — it's just forwarded to onReposFound.
-const ctx = {} as unknown as import("vscode").ExtensionContext;
+// watchForRepos only reads the path from ctx, and forwards it to onReposFound.
+const ctx = { extensionPath: "/extension" } as unknown as import("vscode").ExtensionContext;
 
 // Allow real-fs async paths (findGitRepos) to complete.
 const tick = (ms = 150) => new Promise<void>((r) => setTimeout(r, ms));

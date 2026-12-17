@@ -1,5 +1,5 @@
 {
-  "description": "A Git graph with visual history, branch actions, and devcontainer support.",
+  "description": "An AI-ready Git graph with visual history, branch actions, code reviews, and devcontainer support.",
   "command.view": "View Git Graph (git log)",
   "command.openInTab": "Open in Editor Tab",
   "command.addGitRepository": "Add Git Repository...",
@@ -10,6 +10,8 @@
   "command.removeGitRepository": "Remove Git Repository...",
   "command.version": "Get Version Information",
   "command.openFile": "Open File",
+  "command.addAiSupport": "Add AI Support to Workspace...",
+  "command.removeAiSupport": "Remove AI Support from Workspace...",
   "config.dateType": "Specifies the date type to be displayed throughout the graph.",
   "config.dateType.authorDate": "Use the author date of a commit",
   "config.dateType.commitDate": "Use the committer date of a commit",

@@ -4,3 +4,4 @@
 *.vsix
 
 *.orig
+/ai/
