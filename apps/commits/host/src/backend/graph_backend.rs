@@ -425,7 +425,20 @@ impl GitGraphBackend {
         let input: String = ids.iter().flat_map(|id| [*id, "\n"]).collect();
         let args = vec!["cat-file".into(), "--batch-check".into()];
         let check = self.runner.run_with_input(repo, args, without_downloads(), READ_TIMEOUT_MS, input.into());
-        success_text(&check).lines().filter_map(|line| Some(line.strip_suffix(" missing")?.to_string())).collect()
+        if check.is_ok() {
+            return success_text(&check).lines().filter_map(|line| Some(line.strip_suffix(" missing")?.to_string())).collect();
+        }
+        // Git before 2.44 stops at the first missing file instead of naming it,
+        // so ask instead for every object that is here.
+        let args = ["cat-file", "--batch-check=%(objectname)", "--batch-all-objects"].map(str::to_string).to_vec();
+        let all = self.runner.run_simple(repo, args, without_downloads(), READ_TIMEOUT_MS);
+        if !all.is_ok() {
+            // Nothing is known to be here, so nothing is counted.
+            return ids.iter().map(|id| (*id).to_string()).collect();
+        }
+        let listing = success_text(&all);
+        let here: HashSet<&str> = listing.lines().collect();
+        ids.iter().filter(|id| !here.contains(**id)).map(|id| (*id).to_string()).collect()
     }
 
     /// Downloads files by object id in one go, with the command Git runs itself for
