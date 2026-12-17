@@ -1,7 +1,14 @@
+import type { AskedView } from "@an-dr/commits-core-protocol/types";
 import * as vscode from "vscode";
 
+import { SHOW_PROGRESS_COMMAND } from "@/ai/agentStatusItem";
 import { EXTENSION_ID, EXTENSION_NAME, getCommandId } from "@/constant/const";
-import { attachGraphSurface, GraphServices, graphWebviewOptions } from "@/extension/graphSurface";
+import {
+  attachGraphSurface,
+  type GraphServices,
+  type GraphSurface,
+  graphWebviewOptions
+} from "@/extension/graphSurface";
 import { buildExtensionUri } from "@/host/hostPaths";
 import { registerSidebar } from "@/sidebar/sidebarView";
 
@@ -11,6 +18,7 @@ import { registerSidebar } from "@/sidebar/sidebarView";
  */
 export function registerGraphViews(ctx: vscode.ExtensionContext, services: GraphServices) {
   let tab: vscode.WebviewPanel | undefined;
+  let surface: GraphSurface | undefined;
 
   function openTab() {
     if (tab) {
@@ -29,8 +37,9 @@ export function registerGraphViews(ctx: vscode.ExtensionContext, services: Graph
     tab = panel;
     panel.onDidDispose(() => {
       tab = undefined;
+      surface = undefined;
     });
-    attachGraphSurface(
+    surface = attachGraphSurface(
       {
         webview: panel.webview,
         get visible() {
@@ -43,10 +52,18 @@ export function registerGraphViews(ctx: vscode.ExtensionContext, services: Graph
     );
   }
 
+  function showInTab(asked: AskedView) {
+    openTab();
+    surface?.show(asked);
+  }
+
   return [
     vscode.commands.registerCommand(getCommandId("view"), openTab),
     vscode.commands.registerCommand(getCommandId("openInTab"), openTab),
-    ...registerSidebar(services)
+    vscode.commands.registerCommand(getCommandId(SHOW_PROGRESS_COMMAND), () =>
+      showInTab({ view: "progress" })
+    ),
+    ...registerSidebar(services, showInTab)
   ];
 }
 

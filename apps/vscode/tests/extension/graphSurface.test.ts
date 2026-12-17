@@ -13,7 +13,7 @@ let pages = 0;
 const repo = process.cwd();
 
 /** A Commits tab that can be hidden and shown, with the services it reads. */
-function createTab() {
+function createTab(...page: [kind?: "sidebar", onShowView?: () => void]) {
   const webview = createWebviewStub();
   let visible = true;
   let onVisibility: (() => void) | undefined;
@@ -30,9 +30,10 @@ function createTab() {
     gitStatusMonitor: {
       getStatus: () => ({ repo }),
       onDidChangeStatus: () => disposable
-    }
+    },
+    agentProgress: { current: () => ({ files: {} }), onDidChange: () => disposable }
   } as unknown as GraphServices;
-  attachGraphSurface(
+  const surface = attachGraphSurface(
     {
       webview: webview as never,
       get visible() {
@@ -44,9 +45,11 @@ function createTab() {
       },
       onDidDispose: () => disposable
     },
-    services
+    services,
+    ...page
   );
   return {
+    surface,
     webview,
     show(next: boolean) {
       visible = next;
@@ -68,15 +71,50 @@ describe("the Commits tab when it is hidden and shown again", () => {
   it("keeps its page while a review is open, and catches up", async () => {
     const tab = createTab();
     const first = tab.webview.html;
-    await tab.webview.receiveMessage({ command: "reviewOpen", open: true });
+    await tab.webview.receiveMessage({
+      command: "viewOpen",
+      view: "review",
+      open: true
+    });
     tab.show(false);
     tab.show(true);
     expect(tab.webview.html).toBe(first);
     expect(tab.commands()).toEqual(["loadRepos", "refresh"]);
 
-    await tab.webview.receiveMessage({ command: "reviewOpen", open: false });
+    await tab.webview.receiveMessage({
+      command: "viewOpen",
+      view: "review",
+      open: false
+    });
     tab.show(false);
     tab.show(true);
     expect(tab.webview.html).not.toBe(first);
+  });
+
+  it("asks for a view until the page has it", async () => {
+    const tab = createTab();
+    const asked = () => tab.webview.postedMessages.at(-1);
+    const review = { command: "showView", view: "review", review: "r1" };
+    tab.surface.show({ view: "review", review: "r1" });
+    expect(asked()).toEqual(review);
+    // A page that was still loading missed that, and asks once it runs.
+    await tab.webview.receiveMessage({ command: "agentProgress" });
+    expect(asked()).toEqual(review);
+    await tab.webview.receiveMessage({ command: "agentProgress" });
+    expect(asked()).toMatchObject({ command: "agentProgress" });
+
+    tab.surface.show({ view: "progress" });
+    await tab.webview.receiveMessage({ command: "viewOpen", view: "progress", open: true });
+    await tab.webview.receiveMessage({ command: "agentProgress" });
+    expect(asked()).toMatchObject({ command: "agentProgress" });
+  });
+});
+
+describe("the sidebar", () => {
+  it("passes on a view that the tab has to show", async () => {
+    const onShowView = vi.fn();
+    const sidebar = createTab("sidebar", onShowView);
+    await sidebar.webview.receiveMessage({ command: "showView", view: "reviews" });
+    expect(onShowView).toHaveBeenCalledWith({ view: "reviews" });
   });
 });

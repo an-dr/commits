@@ -337,8 +337,6 @@ export type CoveringView = "review" | "reviews" | "progress";
  * rebuilds a hidden page, the VS Code extension, then keeps it.
  */
 export type RequestViewOpen = { command: "viewOpen"; view: CoveringView; open: boolean };
-/** The VS Code extension still listens for this until it follows viewOpen. */
-export type RequestReviewOpen = { command: "reviewOpen"; open: boolean };
 
 /** Asks what an AI agent reports in the open repository. The host also sends the answer whenever it changes. */
 export type RequestAgentProgress = { command: "agentProgress" };
@@ -365,7 +363,6 @@ export type ResponseReviewsChanged = { command: "reviewsChanged" };
 export type RequestMessage =
   | RequestRepoInProgress
   | RequestViewOpen
-  | RequestReviewOpen
   | RequestAgentProgress
   | RequestShowView
   | RequestSubmoduleStatus

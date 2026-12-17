@@ -1,17 +1,19 @@
+import { STATUS_PILL } from "@an-dr/commits-webview-shell";
 import * as vscode from "vscode";
 
 /**
- * The sidebar page's markup, top to bottom: the repository selector, the
- * checked-out branch with its remote buttons, the commit HEAD points at, the
- * working-tree changes, and the commit form pinned to the bottom. Branches and
- * the graph are left to the graph tab. It keeps the element ids the shared
- * widgets look up (repoSelect, repoInProgressBanner, dialog, contextMenu).
+ * The sidebar page's markup, top to bottom: the repository selector with the
+ * status pill, the checked-out branch with its remote buttons, the commit HEAD
+ * points at, the working-tree changes, and the commit form pinned to the
+ * bottom. Branches and the graph are left to the graph tab. It keeps the
+ * element ids the shared widgets look up (repoSelect, statusPill,
+ * repoInProgressBanner, dialog, contextMenu).
  */
 export function buildSidebarShell(): string {
   const t = (text: string) => escape(vscode.l10n.t(text));
   return (
     `<div id="sbHeader">` +
-    `<div id="sbRepoRow"><div id="repoSelect" class="dropdown"></div></div>` +
+    `<div id="sbRepoRow"><div id="repoSelect" class="dropdown"></div>${STATUS_PILL}</div>` +
     `<div id="sbBranchRow"><span id="sbHeadBranch"></span><span id="sbHeadHash"></span>` +
     `<button id="sbPush" disabled data-title-pushed="${t("Everything is pushed")}"` +
     ` data-title-ahead="${t("Push {0} commit(s)")}"` +

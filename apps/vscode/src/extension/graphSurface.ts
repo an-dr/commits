@@ -1,8 +1,9 @@
 import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
-import type { ResponseMessage } from "@an-dr/commits-core-protocol/types";
+import type { AskedView, CoveringView, ResponseMessage } from "@an-dr/commits-core-protocol/types";
 import type { SimpleGit } from "simple-git";
 import * as vscode from "vscode";
 
+import type { AgentStatusItem } from "@/ai/agentStatusItem";
 import { AvatarManager } from "@/avatarManager";
 import { Config } from "@/config";
 import { DataSource } from "@/dataSource";
@@ -36,6 +37,7 @@ export interface GraphServices {
   avatarManager: AvatarManager;
   repoManager: RepoManager;
   gitStatusMonitor: GitStatusMonitor;
+  agentProgress: Pick<AgentStatusItem, "current" | "onDidChange">;
   runRemoteOperation: (operation: "fetch" | "pull" | "push") => Promise<string | null>;
   credentialGit: (repo: string) => SimpleGit;
 }
@@ -77,6 +79,12 @@ const REPO_CHANGING_COMMANDS: ReadonlySet<string> = new Set([
   "inProgressAction"
 ]);
 
+/** A running surface. */
+export interface GraphSurface extends vscode.Disposable {
+  /** Opens a view over the graph, now or as soon as the page runs. */
+  show(asked: AskedView): void;
+}
+
 /** Each surface's listener for a repository-changing command run in a surface, given that surface. */
 const repoChangeListeners = new Set<(source: object) => void>();
 
@@ -101,8 +109,9 @@ export function graphWebviewOptions(extensionPath: string): vscode.WebviewOption
 export function attachGraphSurface(
   host: GraphHost,
   services: GraphServices,
-  kind: GraphSurfaceKind = "graph"
-): vscode.Disposable {
+  kind: GraphSurfaceKind = "graph",
+  onShowView?: (asked: AskedView) => void
+): GraphSurface {
   const { config, extensionPath, extensionState, avatarManager, repoManager } = services;
   const disposables: vscode.Disposable[] = [];
 
@@ -110,7 +119,9 @@ export function attachGraphSurface(
   const dataSource = new DataSource(gitClient, config.gitPath);
   let isGraphLoaded = false;
   let wasVisible = host.visible;
-  let reviewOpen = false;
+  const openViews = new Set<CoveringView>();
+  /** Asked for, and not yet confirmed by the page. */
+  let wanted: AskedView | null = null;
 
   // The watcher and the bridge need each other, so the bridge is bound late.
   let bridge: WebviewBridge | undefined;
@@ -120,6 +131,9 @@ export function attachGraphSurface(
       post({ command: "refresh" });
     }
   });
+  const postAgentProgress = () =>
+    post({ command: "agentProgress", report: services.agentProgress.current() });
+  disposables.push(services.agentProgress.onDidChange(postAgentProgress));
   const surfaceId = {};
   bridge = webviewBridgeFactory(host.webview, repoFileWatcher, (command) => {
     if (REPO_CHANGING_COMMANDS.has(command)) {
@@ -181,8 +195,24 @@ export function attachGraphSurface(
     onViewSelectedRepo: (repo) => {
       followedRepo = repo;
     },
-    onReviewOpen: (open) => {
-      reviewOpen = open;
+    onViewOpen: (view, open) => {
+      if (open) {
+        openViews.add(view);
+      } else {
+        openViews.delete(view);
+      }
+      if (view === wanted?.view) {
+        wanted = null;
+      }
+    },
+    onShowView,
+    onAgentProgressAsked: () => {
+      postAgentProgress();
+      // A page asks once, when it starts: it missed what was asked for before.
+      if (wanted !== null) {
+        post({ command: "showView", ...wanted });
+        wanted = null;
+      }
     },
     onReviewsChanged: () => {
       for (const listener of reviewChangeListeners) {
@@ -203,7 +233,7 @@ export function attachGraphSurface(
     host.webview.html = result.html;
     isGraphLoaded = result.isGraphLoaded;
     // A new page starts on the graph.
-    reviewOpen = false;
+    openViews.clear();
   }
 
   render();
@@ -213,9 +243,9 @@ export function attachGraphSurface(
         return;
       }
       wasVisible = host.visible;
-      if (reviewOpen) {
-        // Rebuilding the page would throw away the review and any comment being
-        // typed, so it stays, and only catches up with what it missed.
+      if (openViews.size > 0) {
+        // Rebuilding the page would throw away the open view and any comment
+        // being typed, so it stays, and only catches up with what it missed.
         if (host.visible) {
           post({
             command: "loadRepos",
@@ -253,6 +283,10 @@ export function attachGraphSurface(
   );
 
   const surface = {
+    show(asked: AskedView) {
+      wanted = asked;
+      post({ command: "showView", ...asked });
+    },
     dispose() {
       repoFileWatcher.stop();
       while (disposables.length > 0) {
