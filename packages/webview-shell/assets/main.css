@@ -1294,6 +1294,15 @@ body.filesPanelHidden #filesPanelResizeHandle {
 .commitDiffSizeIcon rect.dim {
   fill: color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
 }
+/* A size that was just counted. */
+.commitDiffStat.appearing {
+  animation: commitDiffStatIn 300ms ease-out;
+}
+@keyframes commitDiffStatIn {
+  from {
+    opacity: 0;
+  }
+}
 .commitDiffSize.tone-s {
   color: color-mix(in srgb, var(--vscode-foreground) 52%, transparent);
 }
@@ -1915,6 +1924,16 @@ body.vscode-light .gitRef {
   margin-right: 10px;
   vertical-align: top;
   animation: loadingIconAnimation 2s linear infinite;
+}
+#loadFailed {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 16px;
+  text-align: center;
+}
+#loadFailed p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 @keyframes loadingIconAnimation {
   0% {

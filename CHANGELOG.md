@@ -11,6 +11,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ### Changed
 
+- The commits show as soon as Git lists them; the Diff column fills in right after, for the rows in sight. Opening a repository no longer waits for the remote to answer either, and the reads it needs run at the same time
 - Reviews are in `.commits/reviews/` of the repository instead of `.tmp-code-review/reviews/`. Commits moves the existing ones when it opens the repository; an older version does not find them afterwards. Nothing in the folder is committed.
 - **Help → Install…** opens a window that asks what to install: Commits, its entry in the application list and the folder menu, and the AI skills. In an installed Commits, **Help → Installation…** opens the same window to change them or to check the skills for problems; it replaces **Register with system** and **Unregister from system**.
 - One pill beside the repository selector shows the state of the repository, its reviews, and AI agents. The state is an icon with a number, coloured by severity, instead of a word; its name is in the tooltip. Refresh moved to a right-click on it. The reviews part shows how many comments are unresolved, and a click lists the open reviews. The filter box stays in the middle of the bar.
@@ -19,6 +20,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ### Fixed
 
+- A partial clone (`git clone --filter=blob:none`) of a large repository shows its commits. Counting their changed lines made Git download the files of each one, until the app gave up and showed an empty graph. A commit whose files are not on the computer has no size in the Diff column
+- When Git cannot list the commits, the view says why and offers to try again, instead of showing an empty graph
 - A renamed file is one row in the uncommitted changes, also when it is edited, instead of a deleted and an untracked file or a renamed and a modified one. Staging, unstaging, discarding, and the diff act on the whole rename.
 
 ## [2.6.0] - 2026-12-15

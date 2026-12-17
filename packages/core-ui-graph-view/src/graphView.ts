@@ -1,5 +1,5 @@
 /** The commit graph view: the repository graph, commit table, panels and their actions. */
-import type { RepoInProgressState } from "@an-dr/commits-core-protocol/git";
+import type { QueryResult, RepoInProgressState } from "@an-dr/commits-core-protocol/git";
 import type { SubmoduleView } from "@an-dr/commits-core-protocol/models";
 import type {
   GitCommandStatus,
@@ -23,6 +23,7 @@ import { isColumnVisible, registerColumnChooser } from "./columnChooser";
 import { registerHashPillCopy } from "./hashPillCopy";
 import { registerRefDragAndDrop } from "./refDragAndDrop";
 import { type BranchRef, RefMenus } from "./refMenus";
+import { CommitStats } from "./commitStats";
 import { CommitMenu } from "./commitMenu";
 import { registerGraphKeys } from "./graphKeys";
 import {
@@ -34,6 +35,7 @@ import {
 import { computeRowPitch } from "./rowPitch";
 import {
   commitDetailsText,
+  sumChanges,
   type DockCommit,
   relatePair,
   renderCommitDock,
@@ -67,12 +69,13 @@ import { UNCOMMITTED } from "@an-dr/commits-core-ui-widgets/utils/graphConstants
 import { getHostStyle, saveWebviewState, sendMessage } from "@an-dr/commits-core-ui-widgets/utils/host";
 import { escapeHtml, unescapeHtml } from "@an-dr/commits-core-ui-widgets/utils/html";
 import { svgIcons, toolbarIcons } from "@an-dr/commits-core-ui-widgets/utils/icons";
-import { getCommitTitleDate, getCompactCommitDate, renderCommitRows } from "@an-dr/commits-core-ui-widgets/commitRows";
+import { getCommitTitleDate, getCompactCommitDate, renderCommitRows, renderDiffStat } from "@an-dr/commits-core-ui-widgets/commitRows";
 import { repoDropdownOptions } from "@an-dr/commits-core-ui-widgets/repoOptions";
 import { nextBranchSelection } from "./branchSelection";
 import { ReviewsController } from "./reviews/reviewsController";
 import type { AvatarImageCollection, Config, GitFolder, WebViewState } from "@an-dr/commits-core-ui-widgets/webviewTypes";
 import { l10n } from "@an-dr/commits-core-ui-widgets/strings";
+import { DEFAULT_DIFF_SIZE_LIMITS } from "@an-dr/commits-core-protocol/types";
 import type * as GG from "@an-dr/commits-core-protocol/types";
 
 /** Asks the extension host to run a remote operation for the selected repository. */
@@ -90,6 +93,8 @@ export class GitGraphView {
   private gitBranchHead: string | null = null;
   /** Tracking and remote data, kept alongside the branch list that arrived with it. */
   private remoteInfo: BranchPanelRemoteInfo = NO_REMOTE_INFO;
+  private remoteTags: BranchPanelRemoteInfo["remoteTags"];
+  private readonly commitStats = new CommitStats();
   private commits: GitCommitNode[] = [];
   private commitFilterText: string = "";
   private commitHead: string | null = null;
@@ -401,8 +406,8 @@ export class GitGraphView {
     this.renderToolbar();
     // Tracking and remote data arrive with the branches but are not part of
     // what decides whether the list itself changed.
-    this.remoteInfo = remoteInfo;
-    this.branchPanel.setRemoteInfo(remoteInfo);
+    this.remoteInfo = { ...remoteInfo, remoteTags: this.remoteTags };
+    this.branchPanel.setRemoteInfo(this.remoteInfo);
     // Tags are part of what the panel shows, so a tag created since the last
     // read is a change even when every branch is identical. Leaving them out
     // meant a new tag never reached the sidebar until a hard refresh.
@@ -1012,8 +1017,10 @@ export class GitGraphView {
     moreAvailable: boolean,
     hard: boolean
   ) {
+    this.commitStats.fill(commits);
     if (
       !hard &&
+      document.getElementById("loadFailed") === null &&
       this.moreCommitsAvailable === moreAvailable &&
       this.commitHead === commitHead &&
       arraysEqual(
@@ -1073,6 +1080,69 @@ export class GitGraphView {
     this.triggerLoadCommitsCallback(true);
     this.fetchAvatars(avatarsNeeded);
   }
+
+  /**
+   * Says why there are no commits to show. A refresh nobody asked for leaves
+   * the commits on screen alone; the next one may succeed.
+   */
+  public commitsFailed(error: string, hard: boolean) {
+    if (hard || this.commits.length === 0) {
+      this.renderShowLoading();
+      this.commits = [];
+      this.commitLookup = {};
+      this.moreCommitsAvailable = false;
+      this.saveState();
+      this.tableElem.innerHTML =
+        `<div id="loadFailed" role="alert"><h2>${escapeHtml(l10n.loadCommitsFailed)}</h2>` +
+        `<p>${escapeHtml(error)}</p>` +
+        `<button type="button" class="roundedBtn">${escapeHtml(l10n.loadCommitsRetry)}</button></div>`;
+      this.tableElem.querySelector("button")!.addEventListener("click", () => this.refresh(true));
+    }
+    this.triggerLoadCommitsCallback(false);
+  }
+
+  public receiveCommitStats(response: QueryResult<"commitStats">) {
+    if (this.commitStats.receive(response, this.commits)) {
+      this.showCommitStats(Object.keys(response.stats));
+    }
+  }
+
+  /** Adds the changed lines to the rows on screen. */
+  private showCommitStats(hashes: readonly string[]) {
+    this.saveState();
+    if (!isColumnVisible("Diff")) {
+      return;
+    }
+    for (const hash of hashes) {
+      const commit = this.commits[this.commitLookup[hash]];
+      const row = this.tableElem.querySelector(`.commit[data-hash="${hash}"] .description`);
+      if (commit === undefined || row === null) {
+        continue;
+      }
+      row.querySelector(".commitDiffStat")?.remove();
+      row.insertAdjacentHTML(
+        "beforeend",
+        renderDiffStat(
+          commit,
+          viewState.diffDisplay ?? "Size",
+          viewState.diffSizeLimits ?? DEFAULT_DIFF_SIZE_LIMITS
+        )
+      );
+      // Only here: a row that is drawn again has its size already.
+      row.querySelector(".commitDiffStat")?.classList.add("appearing");
+    }
+  }
+
+  public receiveRemoteTags(repo: string, tags: BranchPanelRemoteInfo["remoteTags"] | null) {
+    // One that does not answer now said nothing about the tags it had before.
+    if (repo !== this.currentRepo || tags === null) {
+      return;
+    }
+    this.remoteTags = tags;
+    this.remoteInfo = { ...this.remoteInfo, remoteTags: tags };
+    this.branchPanel.setRemoteInfo(this.remoteInfo);
+  }
+
   private triggerLoadCommitsCallback(changes: boolean) {
     if (this.loadCommitsCallback !== null) {
       this.loadCommitsCallback(changes);
@@ -1253,6 +1323,8 @@ export class GitGraphView {
     this.setSelectedBranches([]);
     this.gitBranches = [];
     this.gitBranchHead = null;
+    this.remoteTags = undefined;
+    this.commitStats.cancel();
     this.saveState();
   }
 
@@ -1289,6 +1361,10 @@ export class GitGraphView {
         this.requestLoadCommits(hard, (commitChanges: boolean) => {
           if (!hard && (branchChanges || commitChanges)) {
             hideDialogAndContextMenu();
+          }
+          // The network may be slow, so nothing waits for it.
+          if (this.gitTags.length > 0) {
+            sendMessage({ command: "remoteTags", repo: this.currentRepo });
           }
         });
       } else {
@@ -1432,6 +1508,9 @@ export class GitGraphView {
       ? '<div id="loadMoreCommitsBtn" class="roundedBtn">' + l10n.loadMore + "</div>"
       : "";
     this.applyTableLayout();
+    if (showDiff) {
+      this.commitStats.watch(this.currentRepo, this.tableElem, document.getElementById("graphScroll"));
+    }
     // Rendering replaces every row, so an active filter has to be re-applied
     // or a refresh or "load more" would silently reveal filtered-out commits.
     if (this.commitFilterText !== "") {
@@ -1697,6 +1776,10 @@ export class GitGraphView {
 
   /** Shows a commitDetails reply in the side panel while it is still the commit wanted. */
   public renderCommitDetails(commitDetails: GitCommitDetails, fileTree: GitFolder) {
+    const commit = this.commits[this.commitLookup[commitDetails.hash]];
+    if (commit !== undefined && this.commitStats.learn(commit, sumChanges(commitDetails.fileChanges))) {
+      this.showCommitStats([commit.hash]);
+    }
     if (this.previewHash === commitDetails.hash) {
       this.fillFilesPanel(commitDetails, fileTree, commitDetails.hash);
       if (this.modalPendingHash === commitDetails.hash) {

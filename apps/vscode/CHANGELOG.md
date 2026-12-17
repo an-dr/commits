@@ -9,6 +9,7 @@
 
 ### Changed
 
+- The commits show as soon as Git lists them; the Diff column fills in right after, for the rows in sight. The graph no longer waits for the remote to answer either
 - Reviews are in `.commits/reviews/` of the repository instead of `.tmp-code-review/reviews/`. Commits moves the existing ones when it opens the repository; an older version does not find them afterwards. Nothing in the folder is committed.
 - One pill beside the repository selector shows running Git work, the reviews of the repository, and AI agents. Refresh moved to a right-click on its first part. The reviews part shows how many comments are unresolved, and a click lists the open reviews. The filter box stays in the middle of the bar
 - All reviews, open and closed, are in a window over the graph or the open review, instead of on a page of their own. Deleting one asks on the button itself: it turns into **Confirm** until it loses the focus. **Reviews** in the header of an open review shows the menu of open reviews, to go from one to another
@@ -18,6 +19,8 @@
 
 ### Fixed
 
+- A partial clone (`git clone --filter=blob:none`) of a large repository shows its commits. Counting their changed lines made Git download the files of each one. A commit whose files are not on the computer has no size in the Diff column
+- When Git cannot list the commits, the view says why and offers to try again, instead of showing an empty graph
 - A review no longer reads from the wrong repository after another one is selected
 - A renamed file is one row in the uncommitted changes, also when it is edited, instead of a deleted and an untracked file or a renamed and a modified one. Staging, unstaging, discarding, and the diff act on the whole rename
 

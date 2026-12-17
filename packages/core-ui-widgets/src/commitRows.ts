@@ -128,7 +128,7 @@ export function renderCommitRows(m: CommitRowsModel): string {
         '<span class="commitMessage">' +
         (m.commits[i].hash === m.commitHead ? "<b>" + message + "</b>" : message) +
         "</span>" +
-        (showDiff ? renderDiffStatSpan(m.commits[i], diffDisplay, m.diffSizeLimits ?? DEFAULT_DIFF_SIZE_LIMITS) : "") +
+        (showDiff ? renderDiffStat(m.commits[i], diffDisplay, m.diffSizeLimits ?? DEFAULT_DIFF_SIZE_LIMITS) : "") +
         "</span></td>" +
         (m.showCommitted
           ? '<td class="committedCol text" title="' +
@@ -226,7 +226,8 @@ function renderDiffSizeIcon(size: "S" | "M" | "L" | "XL"): string {
   return `<svg class="commitDiffSizeIcon" viewBox="0 0 16 14" width="16" height="14" aria-hidden="true">${rects}</svg>`;
 }
 
-function renderDiffStatSpan(
+/** A commit's changed lines, or nothing while they are not known. */
+export function renderDiffStat(
   commit: GitCommitNode,
   mode: "Size" | "Numbers",
   limits: DiffSizeLimits

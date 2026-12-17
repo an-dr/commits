@@ -11,8 +11,13 @@ import { buildWebviewHtml, WebviewHtmlConfig } from "@/extension/webviewHtml";
 
 /**
  * jsdom has no layout engine and so no ResizeObserver; the view observes panel
- * sizes to lay itself out, which a test without layout never needs to see.
+ * sizes to lay itself out, which a test without layout never needs to see. The
+ * same goes for the rows in sight.
  */
+globalThis.IntersectionObserver ??= class {
+  observe() {}
+  disconnect() {}
+} as never;
 if (typeof globalThis.ResizeObserver === "undefined") {
   globalThis.ResizeObserver = class {
     observe() {}

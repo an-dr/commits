@@ -139,6 +139,8 @@ export interface LocalizedStrings {
   readonly findNoMatches: string;
   readonly findMatchCount: string;
   readonly loadMore: string;
+  readonly loadCommitsFailed: string;
+  readonly loadCommitsRetry: string;
   readonly showAll: string;
   readonly filterPlaceholder: string;
   readonly noResultsFound: string;
