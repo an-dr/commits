@@ -1,4 +1,4 @@
-//! Review files under `.tmp-code-review/reviews/` in a repository (ADR-018).
+//! Review files under `.commits/reviews/` in a repository (ADR-021).
 //!
 //! The host stores and lists the files as opaque text; the page parses them.
 //! Every write replaces the file atomically, so a crash never leaves half a
@@ -10,10 +10,14 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+/// Everything Commits keeps in a repository, ignored by Git.
+const FOLDER: &str = ".commits";
+/// Where Commits up to 2.6 kept the same files.
+const OLD_FOLDER: &str = ".tmp-code-review";
 /// Folder of the review files, relative to the repository root.
-const REVIEW_DIR: &str = ".tmp-code-review/reviews";
+const REVIEW_DIR: &str = ".commits/reviews";
 /// Folder of exported Markdown, relative to the repository root.
-const EXPORT_DIR: &str = ".tmp-code-review/exports";
+const EXPORT_DIR: &str = ".commits/exports";
 /// The agent to-do file, written at the repository root.
 const AGENT_TODO_FILE: &str = "tmp-code-review-latest.md";
 /// The page's guide for agents, kept next to the reviews it explains.
@@ -24,6 +28,7 @@ pub fn handle(repo: &str, message: &Value) -> Value {
     let request_id = message.get("requestId").cloned().unwrap_or(Value::Null);
     let op = message.get("op").and_then(Value::as_str).unwrap_or("");
     let root = Path::new(repo);
+    move_old_folder(root);
     let result = match op {
         "list" => list(root).map(|files| json!({ "files": files })),
         "write" => match (id_of(message), message.get("content").and_then(Value::as_str)) {
@@ -118,7 +123,7 @@ fn export(root: &Path, name: &str, content: &str) -> Result<String, String> {
     let path = if name == AGENT_TODO_FILE {
         root.join(AGENT_TODO_FILE)
     } else if name == AGENT_GUIDE_FILE {
-        ensure_dir(root, ".tmp-code-review")?.join(AGENT_GUIDE_FILE)
+        ensure_dir(root, FOLDER)?.join(AGENT_GUIDE_FILE)
     } else {
         let stem = name.strip_suffix(".md").unwrap_or(name);
         if !is_safe_name(stem) {
@@ -131,15 +136,53 @@ fn export(root: &Path, name: &str, content: &str) -> Result<String, String> {
 }
 
 /// Creates `relative` under `root`, with a `.gitignore` of `*` in
-/// `.tmp-code-review`, so nothing in it is ever committed.
+/// `.commits`, so nothing in it is ever committed.
 fn ensure_dir(root: &Path, relative: &str) -> Result<PathBuf, String> {
     let dir = root.join(relative);
     fs::create_dir_all(&dir).map_err(|e| format!("Unable to create {}: {e}", dir.display()))?;
-    let ignore = root.join(".tmp-code-review").join(".gitignore");
+    let ignore = root.join(FOLDER).join(".gitignore");
     if !ignore.exists() {
         atomic_write(&ignore, "*\n")?;
     }
     Ok(dir)
+}
+
+/// Moves what an older Commits left, file by file. A file that is already in
+/// the new place, or that cannot be moved, stays where it was: a review is
+/// never overwritten or lost.
+fn move_old_folder(root: &Path) {
+    let old = root.join(OLD_FOLDER);
+    if !old.is_dir() {
+        return;
+    }
+    for relative in ["reviews", "exports"] {
+        let Ok(entries) = fs::read_dir(old.join(relative)) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let Ok(dir) = ensure_dir(root, &format!("{FOLDER}/{relative}")) else {
+                return;
+            };
+            let target = dir.join(entry.file_name());
+            if !target.exists() {
+                let _ = fs::rename(entry.path(), target);
+            }
+        }
+        // Fails while something is left in it.
+        let _ = fs::remove_dir(old.join(relative));
+    }
+    let guide = root.join(FOLDER).join(AGENT_GUIDE_FILE);
+    if root.join(FOLDER).is_dir() && !guide.exists() {
+        let _ = fs::rename(old.join(AGENT_GUIDE_FILE), guide);
+    }
+    let only_ours = fs::read_dir(&old).is_ok_and(|mut entries| {
+        entries.all(|entry| {
+            entry.is_ok_and(|e| e.file_name() == ".gitignore" || e.file_name() == AGENT_GUIDE_FILE)
+        })
+    });
+    if only_ours {
+        let _ = fs::remove_dir_all(&old);
+    }
 }
 
 fn atomic_write(path: &Path, content: &str) -> Result<(), String> {
@@ -178,11 +221,33 @@ mod tests {
         let written = call(&root, json!({ "op": "write", "id": "r-1", "content": "{}", "requestId": 2 }));
         assert_eq!(written["error"], Value::Null);
         assert_eq!(written["requestId"], json!(2));
-        assert_eq!(fs::read_to_string(root.join(".tmp-code-review/.gitignore")).unwrap(), "*\n");
+        assert_eq!(fs::read_to_string(root.join(".commits/.gitignore")).unwrap(), "*\n");
         let listed = call(&root, json!({ "op": "list" }));
         assert_eq!(listed["files"], json!([{ "id": "r-1", "content": "{}" }]));
         call(&root, json!({ "op": "delete", "id": "r-1" }));
         assert_eq!(call(&root, json!({ "op": "list" }))["files"], json!([]));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn moves_the_reviews_of_an_older_version_without_overwriting() {
+        let root = temp_repo("move");
+        let old = root.join(OLD_FOLDER);
+        fs::create_dir_all(old.join("reviews")).unwrap();
+        fs::write(old.join(".gitignore"), "*\n").unwrap();
+        fs::write(old.join(AGENT_GUIDE_FILE), "old guide").unwrap();
+        fs::write(old.join("reviews/r-1.json"), "1").unwrap();
+        let listed = call(&root, json!({ "op": "list" }));
+        assert_eq!(listed["files"], json!([{ "id": "r-1", "content": "1" }]));
+        assert!(!old.exists());
+        assert_eq!(fs::read_to_string(root.join(".commits/AGENTS.md")).unwrap(), "old guide");
+        assert_eq!(fs::read_to_string(root.join(".commits/.gitignore")).unwrap(), "*\n");
+
+        fs::create_dir_all(old.join("reviews")).unwrap();
+        fs::write(old.join("reviews/r-1.json"), "other").unwrap();
+        let listed = call(&root, json!({ "op": "list" }));
+        assert_eq!(listed["files"], json!([{ "id": "r-1", "content": "1" }]));
+        assert_eq!(fs::read_to_string(old.join("reviews/r-1.json")).unwrap(), "other");
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -200,8 +265,8 @@ mod tests {
     fn writes_the_agent_guide_into_the_review_folder() {
         let root = temp_repo("guide");
         call(&root, json!({ "op": "export", "fileName": AGENT_GUIDE_FILE, "content": "guide" }));
-        assert_eq!(fs::read_to_string(root.join(".tmp-code-review/AGENTS.md")).unwrap(), "guide");
-        assert_eq!(fs::read_to_string(root.join(".tmp-code-review/.gitignore")).unwrap(), "*
+        assert_eq!(fs::read_to_string(root.join(".commits/AGENTS.md")).unwrap(), "guide");
+        assert_eq!(fs::read_to_string(root.join(".commits/.gitignore")).unwrap(), "*
 ");
         let _ = fs::remove_dir_all(&root);
     }

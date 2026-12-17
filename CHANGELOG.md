@@ -6,6 +6,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ### Changed
 
+- Reviews are in `.commits/reviews/` of the repository instead of `.tmp-code-review/reviews/`. Commits moves the existing ones when it opens the repository; an older version does not find them afterwards. Nothing in the folder is committed.
 - The guide for coding agents in the review folder tells them to resolve each comment themselves as soon as they fixed it, and to check that before reporting the work as done.
 
 ### Fixed
