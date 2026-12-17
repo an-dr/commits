@@ -11,6 +11,7 @@
     "./main": "./src/main.ts",
     "./observers/urlEvents": "./src/observers/urlEvents.ts",
     "./reviews/reviewHost": "./src/reviews/reviewHost.ts",
+    "./reviews/reviewList": "./src/reviews/reviewList.ts",
     "./toolbar": "./src/toolbar.ts"
   }
 }

@@ -8,7 +8,7 @@ import * as client from "@an-dr/commits-core-ui-widgets/review/reviewClient";
 import { ReviewView, type ReviewViewOptions } from "@an-dr/commits-core-ui-widgets/review/reviewView";
 import { sendMessage } from "@an-dr/commits-core-ui-widgets/utils/host";
 
-let inPage: { view: ReviewView; root: HTMLElement; onClosed: () => void; closeTimer: number | null } | null = null;
+let inPage: { id: string; view: ReviewView; root: HTMLElement; onClosed: () => void; closeTimer: number | null } | null = null;
 let authorCache: { repo: string; name: Promise<string> } | null = null;
 
 /** Git `user.name` of `repo`, asked once per repository. */
@@ -22,6 +22,8 @@ export function authorOf(repo: string): Promise<string> {
 export interface OpenReviewOptions {
   /** Called after each saved change and when the view closes, so the graph refreshes its marks. */
   onChanged: () => void;
+  /** Shows the menu of reviews under `anchor`, to go to another one. */
+  onShowReviews: (anchor: HTMLElement) => void;
   /** False for a review not stored yet; see ReviewViewOptions.saved. */
   saved?: boolean;
   /** Adds the follow-up banner; see `followUp.ts`. */
@@ -40,11 +42,12 @@ export async function openReview(repo: string, review: Review, readOnly: boolean
     author,
     saved: options.saved,
     onBack: () => closeInPageReview(),
+    onShowReviews: options.onShowReviews,
     onSaved: () => options.onChanged(),
     ...options.decorate
   });
-  inPage = { view, root, onClosed: options.onChanged, closeTimer: null };
-  sendMessage({ command: "reviewOpen", open: true });
+  inPage = { id: review.id, view, root, onClosed: options.onChanged, closeTimer: null };
+  sendMessage({ command: "viewOpen", view: "review", open: true });
   root.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && (e.target as HTMLElement).tagName !== "TEXTAREA") closeInPageReview();
   });
@@ -53,6 +56,11 @@ export async function openReview(repo: string, review: Review, readOnly: boolean
 /** True while the Review view covers the graph. */
 export function isInPageReviewOpen(): boolean {
   return inPage !== null && inPage.closeTimer === null;
+}
+
+/** The review the Review view shows, or null. */
+export function openReviewId(): string | null {
+  return isInPageReviewOpen() ? inPage!.id : null;
 }
 
 export function closeInPageReview(immediate = false): void {
@@ -69,7 +77,7 @@ export function closeInPageReview(immediate = false): void {
     current.view.dispose();
     current.root.remove();
     document.body.classList.remove("reviewOpen");
-    sendMessage({ command: "reviewOpen", open: false });
+    sendMessage({ command: "viewOpen", view: "review", open: false });
     current.onClosed();
   };
   const reducedMotion =

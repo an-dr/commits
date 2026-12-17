@@ -53,6 +53,8 @@ export interface ReviewViewOptions {
   author: string;
   /** The Back button: returns to the graph. */
   onBack: () => void;
+  /** Shows the menu of reviews under `anchor`, to go to another one. */
+  onShowReviews: (anchor: HTMLElement) => void;
   /** Called after every saved change, so the graph can refresh its marks. */
   onSaved?: (review: Review) => void;
   /**
@@ -283,6 +285,9 @@ export class ReviewView {
     switch (data.action) {
       case "back":
         this.options.onBack();
+        break;
+      case "reviews":
+        this.options.onShowReviews(action);
         break;
       case "tab":
         this.tab = data.tab === "all" ? "all" : data.tab === "comments" ? "comments" : "changes";
@@ -664,6 +669,7 @@ export class ReviewView {
     return (
       '<div class="diffHeader reviewHeader">' +
       `<button class="reviewIconText" data-action="back" title="${escapeHtml(l10n.reviewBack)}">${toolbarIcons.arrowLeft}${escapeHtml(l10n.reviewBack)}</button>` +
+      `<button class="reviewIconText" data-action="reviews" aria-haspopup="menu" aria-expanded="false" title="${escapeHtml(l10n.reviewsGoTo)}">${toolbarIcons.review}<span class="reviewWideOnly">${escapeHtml(l10n.reviewsTitle)}</span>${toolbarIcons.chevronDown}</button>` +
       `<button class="${this.sidebarMode === "pinned" ? "active" : ""}" data-action="sidebar" title="${escapeHtml(sidebarTitle(this.sidebarMode))}">${SIDEBAR_ICONS[this.sidebarMode]}</button>` +
       `<span class="reviewTitle" title="${escapeHtml((target.diff === "merge" ? l10n.reviewMergeDiff : l10n.reviewFullDiff) + " · " + short(target.base) + ".." + short(target.head))}">${title}</span>` +
       '<span class="reviewSpacer"></span>' +
@@ -808,7 +814,7 @@ export class ReviewView {
       '<div class="diffHeader">' +
       `<span class="diffFilename" title="${escapeHtml(file.path)}">${escapeHtml(file.path)}</span>` +
       (isChanged ? "" : `<span class="reviewTag">${escapeHtml(l10n.reviewUnchangedFile)}</span>`) +
-      (change === undefined || change.additions === null || change.deletions === null
+      (typeof change?.additions !== "number" || typeof change.deletions !== "number"
         ? ""
         : `<span class="diffStats"><span class="changesFileAdd">+${change.additions}</span><span class="changesFileDel">&minus;${change.deletions}</span></span>`) +
       '<span class="diffControls">' +

@@ -3794,44 +3794,140 @@ body.newGraphVisual .gitRef.tag > .gitRefName:first-child {
 }
 
 /* Reviews list and graph marks */
-.reviewListBody {
-  flex: 1;
-  overflow: auto;
-  padding: 12px 16px;
+/* A window over the graph or a review, framed like the desktop app's own. */
+.reviewList {
+  width: min(820px, calc(100vw - 48px));
+  max-width: none;
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 8px;
+  outline: none;
+  background: var(--vscode-editorWidget-background);
+  color: var(--vscode-foreground);
+  box-shadow: 0 18px 60px var(--vscode-widget-shadow);
+  font-size: 13px;
 }
-.reviewTable {
-  width: 100%;
-  border-collapse: collapse;
+.reviewList[open] {
+  display: flex;
+  flex-direction: column;
+  animation: reviewListIn 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.reviewTable th {
-  text-align: left;
-  font-weight: normal;
-  opacity: 0.7;
-  padding: 4px 8px;
+.reviewList::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.reviewList.closing,
+.reviewList.closing::backdrop {
+  opacity: 0;
+  transition: opacity 130ms ease;
+}
+@keyframes reviewListIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reviewList[open] {
+    animation: none;
+  }
+}
+.reviewList > header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px;
   border-bottom: 1px solid var(--vscode-widget-border);
 }
-.reviewTable td {
-  padding: 5px 8px;
-  border-bottom: 1px solid var(--vscode-widget-border);
+.reviewList h1 {
+  margin: 0;
+  font-size: 20px;
 }
-.reviewTable tr[data-review] {
+.reviewListClose {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 24px;
   cursor: pointer;
 }
-.reviewTable tr[data-review]:hover {
+.reviewListBody {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.reviewList .progressCard:first-child {
+  margin-top: 0;
+}
+.reviewRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -8px;
+  padding: 7px 8px;
+  border-radius: 6px;
+}
+.reviewList .reviewRows li + li {
+  margin-top: 2px;
+}
+.reviewRow[data-review] {
+  cursor: pointer;
+}
+.reviewRow[data-review]:hover {
   background: var(--vscode-list-hoverBackground);
 }
-.reviewRowActions {
+.reviewRow > svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  opacity: 0.62;
+}
+.reviewRowMain {
+  flex: 1;
+  min-width: 0;
+}
+.reviewRowName {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   text-align: right;
 }
 .reviewRowActions .reviewButton {
-  margin-left: 4px;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+}
+.reviewRowActions svg {
+  width: 14px;
+  height: 14px;
+}
+.reviewRowActions [data-armed] {
+  border-color: var(--vscode-editorError-foreground);
+  color: var(--vscode-editorError-foreground);
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  .reviewRowUpdated {
+    display: none;
+  }
 }
 .reviewDim {
   opacity: 0.65;
 }
 .reviewListNote {
-  margin-top: 16px;
+  margin: 16px 0 0;
   font-size: 11px;
 }
 .reviewDialogNote {
@@ -3936,7 +4032,39 @@ body:has(> .reviewView) #dialog.active {
 .reviewStartDialog .dropdown {
   margin: 0;
   min-width: 0;
+  cursor: pointer;
 }
+.reviewRowDetails {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: color-mix(in srgb, var(--vscode-foreground) 70%, transparent);
+}
+.reviewRowDetails .reviewChip {
+  margin: 0;
+}
+.reviewRowDetails .reviewTag {
+  border-radius: 8px;
+  padding: 0 6px;
+  line-height: 15px;
+}
+.reviewRowUpdated {
+  flex: none;
+  min-width: 84px;
+  font-size: 11.5px;
+}
+  opacity: 0.7;
+}
+.reviewRowActions {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  /* Room for "Reopen" and "Confirm", so that a question moves nothing. */
+  min-width: 134px;
 .reviewStartDialog .dropdownCurrentValue {
   overflow: hidden;
   text-overflow: ellipsis;

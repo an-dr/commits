@@ -9,6 +9,7 @@
 ### Changed
 
 - Reviews are in `.commits/reviews/` of the repository instead of `.tmp-code-review/reviews/`. Commits moves the existing ones when it opens the repository; an older version does not find them afterwards. Nothing in the folder is committed.
+- All reviews, open and closed, are in a window over the graph or the open review, instead of on a page of their own. Deleting one asks on the button itself: it turns into **Confirm** until it loses the focus. **Reviews** in the header of an open review shows the menu of open reviews, to go from one to another
 - A review opens in the Commits tab in place of the graph, with a **Back** button, instead of in an editor tab of its own. It stays open, with any half-typed comment, while you look at other editors
 - The guide for coding agents in the review folder tells them to resolve each comment themselves as soon as they fixed it, and to check that before reporting the work as done
 

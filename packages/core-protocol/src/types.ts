@@ -329,11 +329,28 @@ export type ResponseRunTool = {
   status: string | null;
 };
 
+/** A view that covers the graph until the reader goes back. */
+export type CoveringView = "review" | "reviews" | "progress";
+
 /**
- * Sent when a review opens over the graph and when the graph is back. A host
- * that rebuilds a hidden page, the VS Code extension, then keeps it.
+ * Sent when a view opens over the graph and when it closes. A host that
+ * rebuilds a hidden page, the VS Code extension, then keeps it.
  */
+export type RequestViewOpen = { command: "viewOpen"; view: CoveringView; open: boolean };
+/** The VS Code extension still listens for this until it follows viewOpen. */
 export type RequestReviewOpen = { command: "reviewOpen"; open: boolean };
+
+/** A view over the graph that is asked for outside the page that shows it. */
+export type AskedView =
+  | { readonly view: "review"; readonly review: string }
+  | { readonly view: "reviews" | "progress" };
+
+/**
+ * A page without these views, the sidebar of the VS Code extension, asks the
+ * host to show one in the Commits tab; the host passes it on to that page.
+ */
+export type RequestShowView = { command: "showView" } & AskedView;
+export type ResponseShowView = { command: "showView" } & AskedView;
 
 /** Sent to every surface after a review file was written or deleted, so marks refresh. */
 export type ResponseReviewsChanged = { command: "reviewsChanged" };
@@ -348,7 +365,9 @@ export type ResponseAgentProgress = {
 export type RequestMessage =
   | RequestAgentProgress
   | RequestRepoInProgress
+  | RequestViewOpen
   | RequestReviewOpen
+  | RequestShowView
   | RequestSubmoduleStatus
   | RequestSubmoduleUpdate
   | RequestInProgressAction
@@ -395,4 +414,5 @@ export type ResponseMessage =
   | ResponseRemoteOperation
   | ResponsePullBranch
   | ResponseDeleteRemoteBranch
-  | ResponseReviewsChanged;
+  | ResponseReviewsChanged
+  | ResponseShowView;
