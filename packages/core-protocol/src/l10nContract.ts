@@ -297,7 +297,7 @@ export interface LocalizedStrings {
   readonly pruneBranchesError: string;
   readonly activityReady: string;
   readonly activityReadyAfter: string;
-  readonly activityClickToRefresh: string;
+  readonly activityRightClickToRefresh: string;
   readonly activityLoadingRepos: string;
   readonly activityLoadingBranches: string;
   readonly activityLoadingCommits: string;
@@ -382,6 +382,12 @@ export interface LocalizedStrings {
   readonly reviewUnchangedLines: string;
   readonly reviewVerdict: string;
   readonly reviewsTitle: string;
+  readonly reviewsGoTo: string;
+  readonly reviewsAll: string;
+  readonly reviewsUnresolved: string;
+  readonly reviewsStatusOpen: string;
+  readonly reviewsStatusCalm: string;
+  readonly reviewsNoneOpen: string;
   readonly reviewBase: string;
   readonly reviewDiff: string;
   readonly reviewClose: string;
@@ -393,6 +399,7 @@ export interface LocalizedStrings {
   readonly reviewComments: string;
   readonly reviewDeleteConfirm: string;
   readonly reviewFilterAll: string;
+  readonly reviewDeleteConfirmHint: string;
   readonly reviewFilterClosed: string;
   readonly reviewFilterOpen: string;
   readonly reviewFollowUpTag: string;
@@ -446,6 +453,7 @@ export interface LocalizedStrings {
   readonly reviewTextSmaller: string;
   readonly reviewTextLarger: string;
   readonly reviewWrapLines: string;
+  readonly agentStatusOpen: string;
   readonly progressTitle: string;
   readonly progressAgent: string;
   readonly progressWorking: string;

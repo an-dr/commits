@@ -42,6 +42,14 @@ function observeRefreshShortcut(view: GitGraphView) {
 }
 
 // Excludes `grid`: `renderGraph()` recomputes its y/offsetY from live
+/** The refresh chord as the user would press it, or null without one. */
+function refreshShortcut(): string | null {
+  if (refreshShortcutKey === null) {
+    return null;
+  }
+  return `${navigator.platform.startsWith("Mac") ? "Cmd" : "Ctrl"}+${refreshShortcutKey.toUpperCase()}`;
+}
+
 // DOM measurements on every render, so a config update must leave whatever
 // is already on `this.config.grid` alone rather than resetting it to a
 // stale default between updateConfig() and the next render pass.
@@ -87,7 +95,7 @@ let gitGraph!: GitGraphView;
 export function startCommitsView() {
   // Before the view is built, so the loads its constructor starts are the
   // first thing the activity light reports rather than the first it misses.
-  initActivityIndicator(() => gitGraph?.refresh(true));
+  initActivityIndicator({ onRefresh: () => gitGraph?.refresh(true), shortcut: refreshShortcut });
   gitGraph = new GitGraphView(
     viewState.repos,
     viewState.lastActiveRepo,
