@@ -30,8 +30,6 @@ export type GitLogEntry = {
   email: string;
   date: number;
   message: string;
-  additions?: number;
-  deletions?: number;
 };
 
 export type GitFileChange = {

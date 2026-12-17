@@ -251,7 +251,17 @@ window.addEventListener("message", (event) => {
       gitGraph.renderFullDiff(msg);
       break;
     case "loadCommits":
-      gitGraph.loadCommits(msg.commits, msg.head, msg.moreCommitsAvailable, msg.hard);
+      if (msg.error !== undefined) {
+        gitGraph.commitsFailed(msg.error, msg.hard);
+      } else {
+        gitGraph.loadCommits(msg.commits, msg.head, msg.moreCommitsAvailable, msg.hard);
+      }
+      break;
+    case "commitStats":
+      gitGraph.receiveCommitStats(msg);
+      break;
+    case "remoteTags":
+      gitGraph.receiveRemoteTags(msg.repo, msg.tags);
       break;
     case "loadRepos":
       gitGraph.loadRepos(msg.repos, msg.lastActiveRepo);

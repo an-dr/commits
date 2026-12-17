@@ -196,6 +196,8 @@
   "No matches": "No matches",
   "{0} of {1}": "{0} of {1}",
   "Load More Commits": "Load More Commits",
+  "The commits could not be loaded": "The commits could not be loaded",
+  "Try Again": "Try Again",
   "Show All": "Show All",
   "Filter {0}...": "Filter {0}...",
   "No results found.": "No results found.",

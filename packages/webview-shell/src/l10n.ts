@@ -146,6 +146,8 @@ export function createLocalizedStrings(t: Translate): LocalizedStrings {
     findNoMatches: t("No matches"),
     findMatchCount: t("{0} of {1}"),
     loadMore: t("Load More Commits"),
+    loadCommitsFailed: t("The commits could not be loaded"),
+    loadCommitsRetry: t("Try Again"),
     showAll: t("Show All"),
     filterPlaceholder: t("Filter {0}..."),
     noResultsFound: t("No results found."),
