@@ -1,3 +1,4 @@
+import { readAgentReport, type AgentReport } from "@an-dr/commits-core-protocol/agentReport";
 import type { RequestMessage, ResponseMessage } from "@an-dr/commits-core-protocol/types";
 
 import "@an-dr/commits-webview-shell/assets/main.css";
@@ -6,11 +7,13 @@ import { createLocalizedStrings } from "@an-dr/commits-webview-shell/l10n";
 import { buildGraphShell } from "@an-dr/commits-webview-shell/shell";
 import { commitsIconLarge, commitsIconSmall } from "@an-dr/commits-webview-shell";
 import { DEFAULT_SETTINGS, type SettingsDocument } from "./settings-schema";
+import type { AiAnswer } from "@an-dr/commits-core-protocol/aiSetup";
 import { toolbarIcons } from "@an-dr/commits-core-ui-widgets/utils/icons";
 import "./standalone-theme.css";
 import "./integration.css";
 import { ChangelogDialog } from "./changelog";
 import { CredentialPrompts, credentialPromptHost } from "./credential-prompts";
+import { InstallationDialog, type InstallationRequest, type InstallStatus } from "./installation";
 import { createViewState } from "./settings";
 import { SettingsEditor } from "./settings-editor";
 import { createAppearanceController } from "./themes";
@@ -31,11 +34,9 @@ type StandaloneMessage =
         | "standaloneCloneCommitsRepo"
         | "standaloneOpenCommitsRepo"
         | "standaloneOpenCommitsRepoFolder"
-        | "standaloneStartUpdate"
-        | "standaloneInstall"
-        | "standaloneRegister"
-        | "standaloneUnregister";
+        | "standaloneStartUpdate";
     }
+  | InstallationRequest
   | { command: "standaloneOpenRepository"; path: string }
   | { command: "credentialResponse"; id: string; value: string }
   | { command: "githubSignIn"; id: string }
@@ -50,6 +51,7 @@ interface StandaloneResponse {
     | "standaloneCommitsRepoStatus"
     | "standaloneUpdateStatus"
     | "standaloneInstallStatus"
+    | "standaloneAiResult"
     | "standaloneCredentialPrompt"
     | "githubSignIn";
   recent?: readonly string[];
@@ -64,8 +66,10 @@ interface StandaloneResponse {
   available?: boolean;
   version?: string;
   ready?: boolean;
-  status?: "hidden" | "ready" | "staged" | "done";
-  registration?: "none" | "registered" | "unregistered";
+  status?: InstallStatus;
+  registration?: "registered" | "unregistered";
+  /** `standaloneAiResult` only. */
+  result?: AiAnswer;
   /** `githubSignIn` only: the askpass prompt this sign-in is answering. */
   promptId?: string;
   signInStatus?: "code" | "done" | "error";
@@ -92,6 +96,15 @@ async function boot(): Promise<void> {
   }
   document.body.classList.add("hasStandaloneTitlebar");
   wireTitlebar();
+  let agentReport: AgentReport = { files: {} };
+  const installationDialog = new InstallationDialog(post, () => {
+    const { progress, error } = readAgentReport(agentReport, new Date());
+    return error !== undefined || (progress !== null && progress !== undefined && !progress.stale);
+  });
+  document.getElementById("standaloneMenuInstall")!.addEventListener("click", () => {
+    document.getElementById("standaloneHelpMenuList")!.hidden = true;
+    installationDialog.open();
+  });
 
   let settingsSettled = false;
   let resolveSettings = (_settings: SettingsDocument): void => undefined;
@@ -143,7 +156,14 @@ async function boot(): Promise<void> {
       } else if (data.command === "standaloneUpdateStatus") {
         updateUpdateStatus(data.available === true, data.version ?? "", data.ready === true, data.message ?? "");
       } else if (data.command === "standaloneInstallStatus") {
-        updateInstallStatus(data.status ?? "hidden", data.registration ?? "none", data.version ?? "", data.message ?? "");
+        updateInstallStatus(
+          installationDialog, data.status ?? "hidden", data.registration === "registered",
+          data.version ?? "", data.message ?? "",
+        );
+      } else if (data.command === "standaloneAiResult") {
+        installationDialog.receive(data.requestId ?? 0, data.result ?? {});
+      } else if (data.command === "agentProgress") {
+        agentReport = data.report;
       } else if (data.command === "standaloneCredentialPrompt") {
         credentialPrompts.receive(data.id ?? "", data.message ?? "");
       } else if (data.command === "githubSignIn") {
@@ -236,8 +256,7 @@ function titlebarHtml(): string {
           <li><button type="button" id="standaloneMenuOpenCommitsRepo" disabled>Open Commits Repo</button></li>
           <li><button type="button" id="standaloneMenuOpenCommitsRepoFolder" disabled>Open Commits Repo Folder</button></li>
           <li class="standaloneMenuSeparator" role="separator"></li>
-          <li><button type="button" id="standaloneMenuInstall" hidden>Install and register</button></li>
-          <li><button type="button" id="standaloneMenuRegister" hidden></button></li>
+          <li><button type="button" id="standaloneMenuInstall" hidden></button></li>
           <li><button type="button" id="standaloneMenuUpdate" hidden></button></li>
           <li class="standaloneMenuSeparator" role="separator"></li>
           <li><button type="button" id="standaloneTitlebarVscodeMarketplace">VS Code Extension</button></li>
@@ -590,15 +609,6 @@ function wireAppMenu(): void {
     setMenuOpen(false);
     post({ command: "standaloneStartUpdate" });
   });
-  document.getElementById("standaloneMenuInstall")!.addEventListener("click", () => {
-    setMenuOpen(false);
-    post({ command: "standaloneInstall" });
-  });
-  document.getElementById("standaloneMenuRegister")!.addEventListener("click", (event) => {
-    setMenuOpen(false);
-    const registered = (event.currentTarget as HTMLElement).dataset.registered === "true";
-    post({ command: registered ? "standaloneUnregister" : "standaloneRegister" });
-  });
   document.addEventListener("click", () => setMenuOpen(false));
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") setMenuOpen(false);
@@ -639,36 +649,24 @@ function updateUpdateStatus(available: boolean, version: string, ready: boolean,
 }
 
 /**
- * Shows the Install entry once boot determines this run is not the one
- * installed at the canonical location, and reports transient feedback about
- * an install attempt. `staged` (an existing launcher will apply this on its
- * next start) switches the label to prompting a restart, the same as the
- * Update entry once its download is staged. `done` (placed directly at the
- * install location -- nothing was installed there before, so nothing is
- * pending) hides the entry again: there is nothing further this run can do.
- *
- * The Register entry shows only in the installed run, offering whichever of
- * register and unregister the current registration calls for.
+ * Shows the entry that opens the Install window, once the host has said
+ * whether this run is the installed copy, and passes the news on to it.
  */
 function updateInstallStatus(
-  status: "hidden" | "ready" | "staged" | "done",
-  registration: "none" | "registered" | "unregistered",
+  dialog: InstallationDialog,
+  status: InstallStatus,
+  registered: boolean,
   version: string,
   message: string,
 ): void {
   const button = document.getElementById("standaloneMenuInstall") as HTMLButtonElement | null;
   if (button) {
-    button.hidden = status === "hidden" || status === "done";
-    button.textContent = status === "staged" ? "Restart to install" : "Install and register";
-  }
-  const registerButton = document.getElementById("standaloneMenuRegister") as HTMLButtonElement | null;
-  if (registerButton) {
-    registerButton.hidden = registration === "none";
-    registerButton.dataset.registered = String(registration === "registered");
-    registerButton.textContent = registration === "registered" ? "Unregister from system" : "Register with system";
+    button.hidden = status === "hidden";
+    button.textContent = status === "ready" ? "Install…" : "Installation…";
   }
   const versionLabel = document.getElementById("standaloneMenuVersion");
   if (versionLabel && version) versionLabel.textContent = `Version ${version}`;
+  dialog.update(status, registered, version, message);
   showMenuStatus(message);
 }
 

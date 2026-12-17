@@ -9,6 +9,7 @@
     "./age": "./src/age.ts",
     "./agentProgress": "./src/agentProgress.ts",
     "./agentReport": "./src/agentReport.ts",
+    "./aiSetup": "./src/aiSetup.ts",
     "./git": "./src/git.ts",
     "./git/git.types": "./src/git/git.types.ts",
     "./host/port": "./src/host/port.ts",

@@ -1,3 +1,4 @@
+import type { AgentReport } from "./agentReport";
 import type {
   RepoInProgressState,
   ActionRequest,
@@ -337,7 +338,15 @@ export type RequestReviewOpen = { command: "reviewOpen"; open: boolean };
 /** Sent to every surface after a review file was written or deleted, so marks refresh. */
 export type ResponseReviewsChanged = { command: "reviewsChanged" };
 
+/** Asks what an AI agent reports in the open repository. The host also sends the answer whenever it changes. */
+export type RequestAgentProgress = { command: "agentProgress" };
+export type ResponseAgentProgress = {
+  command: "agentProgress";
+  report: AgentReport;
+};
+
 export type RequestMessage =
+  | RequestAgentProgress
   | RequestRepoInProgress
   | RequestReviewOpen
   | RequestSubmoduleStatus
@@ -369,6 +378,7 @@ export type ResponseInProgressAction = {
 };
 
 export type ResponseMessage =
+  | ResponseAgentProgress
   | ResponseRepoInProgress
   | ResponseSubmoduleStatus
   | ResponseSubmoduleUpdate
