@@ -6,6 +6,7 @@
   "license": "MIT",
   "type": "commonjs",
   "exports": {
+    "./agentProgress": "./src/agentProgress.ts",
     "./branchSelection": "./src/branchSelection.ts",
     "./commitSelection": "./src/commitSelection.ts",
     "./main": "./src/main.ts",

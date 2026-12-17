@@ -174,6 +174,12 @@ export class Toolbar {
       this.applyLayout();
     };
     new ResizeObserver(sync).observe(this.controls);
+    // The pill's width comes from its content alone, so fitting the row around
+    // it cannot start a loop either.
+    const pill = document.getElementById("statusPill");
+    if (pill !== null) {
+      new ResizeObserver(() => this.applyLayout()).observe(pill);
+    }
   }
 
   /** Installs the button set, replacing any previous one. */
@@ -248,6 +254,25 @@ export class Toolbar {
     if (this.isOverflowing() && input !== null && input !== undefined && input.value === "") {
       this.filter?.classList.add(OVERFLOW_HIDDEN);
     }
+    this.centreFilter();
+  }
+
+  /**
+   * Keeps the filter box in the middle of the bar, whatever stands on either
+   * side: the spacer on the narrower side starts out wider by the difference.
+   * Spacers give way first, so in a narrow bar the box moves instead.
+   */
+  private centreFilter() {
+    const before = document.getElementById("controlsSpacerBefore");
+    const after = document.getElementById("controlsSpacerAfter");
+    if (before === null || after === null) {
+      return;
+    }
+    const bar = this.controls.getBoundingClientRect();
+    const takenBefore = before.getBoundingClientRect().left - bar.left;
+    const takenAfter = bar.right - after.getBoundingClientRect().right;
+    before.style.flexBasis = `${Math.max(0, takenAfter - takenBefore)}px`;
+    after.style.flexBasis = `${Math.max(0, takenBefore - takenAfter)}px`;
   }
 
   /** Everything currently folded away, in toolbar order. */

@@ -673,7 +673,7 @@ export class ReviewView {
       `<button class="${this.sidebarMode === "pinned" ? "active" : ""}" data-action="sidebar" title="${escapeHtml(sidebarTitle(this.sidebarMode))}">${SIDEBAR_ICONS[this.sidebarMode]}</button>` +
       `<span class="reviewTitle" title="${escapeHtml((target.diff === "merge" ? l10n.reviewMergeDiff : l10n.reviewFullDiff) + " · " + short(target.base) + ".." + short(target.head))}">${title}</span>` +
       '<span class="reviewSpacer"></span>' +
-      `<span class="reviewDim">${reviewed}/${total} ${escapeHtml(l10n.reviewFilesReviewed)}</span>` +
+      `<span class="reviewDim reviewWideOnly">${reviewed}/${total} ${escapeHtml(l10n.reviewFilesReviewed)}</span>` +
       `<select class="reviewSelect" data-role="verdict" title="${escapeHtml(l10n.reviewVerdict)}" ${this.readOnly ? "disabled" : ""}>` +
       verdicts.map((v) => `<option value="${v}" ${v === verdict ? "selected" : ""}>${escapeHtml(verdictText(v))}</option>`).join("") +
       "</select>" +

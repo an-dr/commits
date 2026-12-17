@@ -4,15 +4,11 @@
  * The shared graph (packages/core), its shell (packages/webview-shell), and
  * this app's own page (main.ts) render these elements; integration.ts finds
  * them here and nowhere else. Renaming one of them in those packages breaks
- * the health button, the source sections, or navigation without a type
- * error, so webview-contract.test.ts checks every entry against the code that
+ * the source sections or navigation without a type error, so
+ * webview-contract.test.ts checks every entry against the code that
  * renders it.
  */
 export const WEBVIEW = {
-  /** Toolbar the health button and selector sections are added to. */
-  controlsId: "controls",
-  /** Activity line the health button sits beside. */
-  activityStatusId: "activityStatus",
   /** Scrolling graph view, reset to the top for `--show graph`. */
   viewId: "view",
   /** The uncommitted-changes row, and commit rows keyed by `data-hash`. */

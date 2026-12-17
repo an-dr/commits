@@ -141,6 +141,8 @@ function applyTheme(theme: ThemePreset): void {
     "--vscode-menu-selectionForeground": colours.selectionText,
     "--vscode-focusBorder": colours.accent,
     "--vscode-button-background": colours.accent,
+    // Says "working" whatever the accent is, so it is never taken for a warning.
+    "--vscode-charts-blue": theme.mode === "light" ? "#1f6fc9" : "#6ba2f2",
     "--vscode-gitDecoration-addedResourceForeground": colours.positive,
     "--vscode-gitDecoration-deletedResourceForeground": colours.negative,
     "--vscode-gitDecoration-modifiedResourceForeground": colours.warning,
