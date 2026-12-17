@@ -87,10 +87,10 @@ type QueryPayloads = {
     };
   };
   /**
-   * Review files under `.tmp-code-review/reviews/`, stored as opaque text and
+   * Review files under `.commits/reviews/`, stored as opaque text and
    * parsed by the page (ADR-019). `requestId` is echoed back, so the page can
    * match each answer to its request. `export` writes the agent to-do at the
-   * repository root and any other Markdown under `.tmp-code-review/exports/`.
+   * repository root and any other Markdown under `.commits/exports/`.
    */
   reviewStore: {
     request: { repo: string; requestId: number } & (

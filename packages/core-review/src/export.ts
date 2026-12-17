@@ -64,7 +64,7 @@ export const AGENT_TODO_FILE = "tmp-code-review-latest.md";
 
 /** The guide for agents, kept in the review folder; the hosts write it under this name. */
 export const AGENT_GUIDE_FILE = "AGENTS.md";
-export const REVIEW_GUIDE_PATH = ".tmp-code-review/" + AGENT_GUIDE_FILE;
+export const REVIEW_GUIDE_PATH = ".commits/" + AGENT_GUIDE_FILE;
 
 /**
  * Instructions for a coding agent that finds the review folder: what the

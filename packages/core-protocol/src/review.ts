@@ -1,5 +1,5 @@
 /**
- * The review model: what one review file under `.tmp-code-review/reviews/`
+ * The review model: what one review file under `.commits/reviews/`
  * holds. A review is a snapshot of the changes between two fixed commits
  * (ADR-018); the base and head never change after it is created.
  *
@@ -11,7 +11,7 @@
 export const REVIEW_SCHEMA_VERSION = 1;
 
 /** The folder, relative to the repository root, that holds review files. */
-export const REVIEW_STORE_DIR = ".tmp-code-review/reviews";
+export const REVIEW_STORE_DIR = ".commits/reviews";
 
 /** What the reviewer created the review from; the commits are fixed either way. */
 export type ReviewTargetKind = "branch" | "commit" | "range";

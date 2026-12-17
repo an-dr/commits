@@ -1,5 +1,7 @@
 # ADR-018: Reviews are snapshots with follow-ups
 
+Superseded by [ADR-021](ADR-021-keep-repository-data-in-the-commits-folder.md) for the folder the reviews are in.
+
 ## Problem
 
 A reviewer comments on a branch, and the author then pushes fixes, rebases, or force-pushes. A review that follows the branch has to decide after every change which comments still point at the right lines, and once a rebase removes the commits it was made on, it has nothing to compare against. Reviewers also need to keep several reviews and return to them, while the an-dr-code-review extension stores exactly one review per repository.

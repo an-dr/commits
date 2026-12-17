@@ -436,7 +436,7 @@
   "Start a review of branch {0}": "Start a review of branch {0}",
   "Review This Commit": "Review This Commit",
   "Review Changes Between Selected Commits": "Review Changes Between Selected Commits",
-  "Reviews are stored in .tmp-code-review in the repository and are never committed.": "Reviews are stored in .tmp-code-review in the repository and are never committed.",
+  "Reviews are stored in .commits in the repository and are never committed.": "Reviews are stored in .commits in the repository and are never committed.",
   "Target": "Target",
   "Unable to start the review": "Unable to start the review",
   "Unreadable review files": "Unreadable review files",

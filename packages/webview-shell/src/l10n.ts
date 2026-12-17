@@ -444,7 +444,7 @@ export function createLocalizedStrings(t: Translate): LocalizedStrings {
     reviewStartBranchTitle: t("Start a review of branch {0}"),
     reviewStartCommit: t("Review This Commit"),
     reviewStartRange: t("Review Changes Between Selected Commits"),
-    reviewStorageNote: t("Reviews are stored in .tmp-code-review in the repository and are never committed."),
+    reviewStorageNote: t("Reviews are stored in .commits in the repository and are never committed."),
     reviewTarget: t("Target"),
     reviewUnableToStart: t("Unable to start the review"),
     reviewUnreadable: t("Unreadable review files"),

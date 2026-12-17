@@ -35,13 +35,33 @@ describe("reviewStore", () => {
       error: null
     });
     expect((await reviewStore(dir, 2, { op: "write", id: "r-1", content: "{}" })).error).toBeNull();
-    expect(fs.readFileSync(path.join(dir, ".tmp-code-review/.gitignore"), "utf8")).toBe("*\n");
+    expect(fs.readFileSync(path.join(dir, ".commits/.gitignore"), "utf8")).toBe("*\n");
     expect((await reviewStore(dir, 3, { op: "list" })).files).toEqual([
       { id: "r-1", content: "{}" }
     ]);
     await reviewStore(dir, 4, { op: "delete", id: "r-1" });
     expect((await reviewStore(dir, 5, { op: "list" })).files).toEqual([]);
     expect(cp.execFileSync("git", ["status", "--porcelain"], { cwd: dir }).toString()).toBe("");
+  });
+
+  it("moves the reviews of an older version without overwriting", async () => {
+    const dir = repo();
+    const old = path.join(dir, ".tmp-code-review");
+    const oldReview = path.join(old, "reviews/r-1.json");
+    fs.mkdirSync(path.dirname(oldReview), { recursive: true });
+    fs.writeFileSync(path.join(old, ".gitignore"), "*\n");
+    fs.writeFileSync(path.join(old, "AGENTS.md"), "old guide");
+    fs.writeFileSync(oldReview, "1");
+    const files = [{ id: "r-1", content: "1" }];
+    expect((await reviewStore(dir, 1, { op: "list" })).files).toEqual(files);
+    expect(fs.existsSync(old)).toBe(false);
+    expect(fs.readFileSync(path.join(dir, ".commits/AGENTS.md"), "utf8")).toBe("old guide");
+    expect(cp.execFileSync("git", ["status", "--porcelain"], { cwd: dir }).toString()).toBe("");
+
+    fs.mkdirSync(path.dirname(oldReview), { recursive: true });
+    fs.writeFileSync(oldReview, "other");
+    expect((await reviewStore(dir, 2, { op: "list" })).files).toEqual(files);
+    expect(fs.readFileSync(oldReview, "utf8")).toBe("other");
   });
 
   it("refuses names that leave the folder", async () => {

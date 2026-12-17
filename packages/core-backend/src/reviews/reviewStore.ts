@@ -3,7 +3,7 @@
  * contract in Rust (`apps/commits/host/src/backend/review_store.rs`). Files are
  * opaque text here and parsed by the page (ADR-019).
  */
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, readdir, readFile, rename, rm, rmdir, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 import type { QueryResult } from "@an-dr/commits-core-protocol/git";
 import type { StoredReviewFile } from "@an-dr/commits-core-protocol/review";
@@ -14,8 +14,12 @@ type Request =
   | { op: "delete"; id: string }
   | { op: "export"; fileName: string; content: string };
 
-const REVIEW_DIR = ".tmp-code-review/reviews";
-const EXPORT_DIR = ".tmp-code-review/exports";
+/** Everything Commits keeps in a repository, ignored by Git (ADR-021). */
+const FOLDER = ".commits";
+/** Where Commits up to 2.6 kept the same files. */
+const OLD_FOLDER = ".tmp-code-review";
+const REVIEW_DIR = ".commits/reviews";
+const EXPORT_DIR = ".commits/exports";
 const AGENT_TODO_FILE = "tmp-code-review-latest.md";
 /** The page's guide for agents, kept next to the reviews it explains. */
 const AGENT_GUIDE_FILE = "AGENTS.md";
@@ -28,6 +32,7 @@ export async function reviewStore(
 ): Promise<QueryResult<"reviewStore">> {
   const answer = { requestId, op: request.op };
   try {
+    await moveOldFolder(repo);
     switch (request.op) {
       case "list":
         return { ...answer, files: await list(repo), error: null };
@@ -44,7 +49,7 @@ export async function reviewStore(
         if (request.fileName === AGENT_TODO_FILE) {
           target = path.join(repo, AGENT_TODO_FILE);
         } else if (request.fileName === AGENT_GUIDE_FILE) {
-          target = path.join(await ensureDir(repo, ".tmp-code-review"), AGENT_GUIDE_FILE);
+          target = path.join(await ensureDir(repo, FOLDER), AGENT_GUIDE_FILE);
         } else {
           const stem = request.fileName.replace(/\.md$/, "");
           assertSafe(stem);
@@ -80,14 +85,46 @@ function assertSafe(name: string): void {
   if (!SAFE_NAME.test(name)) throw new Error(`'${name}' is not a valid review file name.`);
 }
 
-/** Creates the folder, with a `.gitignore` of `*` in `.tmp-code-review` so nothing in it is committed. */
+/** Creates the folder, with a `.gitignore` of `*` in `.commits` so nothing in it is committed. */
 async function ensureDir(repo: string, relative: string): Promise<string> {
   const dir = path.join(repo, relative);
   await mkdir(dir, { recursive: true });
-  await writeFile(path.join(repo, ".tmp-code-review", ".gitignore"), "*\n", { flag: "wx" }).catch((error) => {
+  await writeFile(path.join(repo, FOLDER, ".gitignore"), "*\n", { flag: "wx" }).catch((error) => {
     if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
   });
   return dir;
+}
+
+/**
+ * Moves what an older Commits left, file by file. A file that is already in the
+ * new place, or that cannot be moved, stays where it was: a review is never
+ * overwritten or lost.
+ */
+async function moveOldFolder(repo: string): Promise<void> {
+  const old = path.join(repo, OLD_FOLDER);
+  if (!(await exists(old))) return;
+  for (const relative of ["reviews", "exports"]) {
+    const names = await readdir(path.join(old, relative)).catch(() => [] as string[]);
+    for (const name of names) {
+      const target = path.join(await ensureDir(repo, `${FOLDER}/${relative}`), name);
+      if (!(await exists(target))) await rename(path.join(old, relative, name), target).catch(() => undefined);
+    }
+    // Fails while something is left in it.
+    await rmdir(path.join(old, relative)).catch(() => undefined);
+  }
+  const guide = path.join(repo, FOLDER, AGENT_GUIDE_FILE);
+  if (!(await exists(guide))) await rename(path.join(old, AGENT_GUIDE_FILE), guide).catch(() => undefined);
+  const left = await readdir(old).catch(() => [OLD_FOLDER]);
+  if (left.every((name) => name === ".gitignore" || name === AGENT_GUIDE_FILE)) {
+    await rm(old, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+async function exists(target: string): Promise<boolean> {
+  return access(target).then(
+    () => true,
+    () => false
+  );
 }
 
 async function atomicWrite(target: string, content: string): Promise<void> {
