@@ -48,9 +48,30 @@ describe("commitStats", () => {
     expect(await commitStats(client, hashes)).toEqual({ [hashes[1]]: [1, 0] });
 
     git(["remote", "set-url", "origin", `${url}-gone`], partial);
-    expect(await commitStats(client, hashes, true)).toEqual({ [hashes[1]]: [1, 0] });
+    expect(await commitStats(client, hashes, true)).toEqual({
+      [hashes[1]]: [1, 0]
+    });
     git(["remote", "set-url", "origin", url], partial);
     expect(await commitStats(client, hashes, true)).toEqual(complete);
     expect(await commitStats(client, hashes)).toEqual(complete);
+  });
+
+  it("finds the missing files with a Git that stops at the first one", async () => {
+    const url = pathToFileURL(repo).href;
+    git(["clone", "--filter=blob:none", "--no-checkout", url, "older"], root);
+    const older = path.join(root, "older");
+    git(["cat-file", "-e", "HEAD^:f"], older);
+    const client = gitClientFactory(older, "git");
+    // Git before 2.44 exits at a missing file instead of naming it.
+    const stopping = {
+      ...client,
+      pipe: (args: readonly string[], input: string, extra?: Readonly<Record<string, string>>) =>
+        args[0] === "cat-file"
+          ? Promise.reject(new Error("git cat-file exited with 128"))
+          : client.pipe(args, input, extra)
+    };
+    expect(await commitStats(stopping, hashes)).toEqual({
+      [hashes[1]]: [1, 0]
+    });
   });
 });

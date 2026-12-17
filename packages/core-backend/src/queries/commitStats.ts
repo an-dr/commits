@@ -30,8 +30,19 @@ export async function commitStats(
       const files = parseCommitFiles(await log(["--raw", "--no-abbrev", "--no-renames"], commits));
       const all = [...new Set([...files.values()].flat())];
       const findMissing = async () => {
-        const check = await client.pipe(["cat-file", "--batch-check"], all.join("\n"), NO_DOWNLOADS);
-        return new Set([...check.matchAll(/^(\w+) missing\r?$/gm)].map(([, id]) => id));
+        const check = await client
+          .pipe(["cat-file", "--batch-check"], all.join("\n"), NO_DOWNLOADS)
+          .catch(() => null);
+        if (check !== null) {
+          return new Set([...check.matchAll(/^(\w+) missing\r?$/gm)].map(([, id]) => id));
+        }
+        // Git before 2.44 stops at the first missing file instead of naming it,
+        // so ask instead for every object that is here.
+        const listing = await git
+          .raw(["cat-file", "--batch-check=%(objectname)", "--batch-all-objects"])
+          .catch(() => "");
+        const here = new Set(listing.split(/\r?\n/));
+        return new Set(all.filter((id) => !here.has(id)));
       };
       let missing = await findMissing();
       const remote = /^remote\.(.+)\.promisor /m.exec(partial)?.[1];
