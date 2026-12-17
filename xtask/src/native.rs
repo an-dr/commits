@@ -77,13 +77,6 @@ pub fn doctor() -> Result {
             None => missing.push(format!("{tool} missing: {hint}")),
         }
     }
-    // Optional: only agent debugging over the control channel needs it.
-    match process::find("bones-cli") {
-        Some(path) => println!("bones-cli: {}", path.display()),
-        None => println!(
-            "bones-cli (optional, for agent debugging): cargo install --locked --path vendor/bones/crates/bones-cli"
-        ),
-    }
     if cfg!(target_os = "linux") {
         println!(
             "Linux development libraries: see ci/Dockerfile and CONTRIBUTING.md#native-linux-build"
