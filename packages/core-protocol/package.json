@@ -6,6 +6,9 @@
   "license": "MIT",
   "type": "commonjs",
   "exports": {
+    "./age": "./src/age.ts",
+    "./agentProgress": "./src/agentProgress.ts",
+    "./agentReport": "./src/agentReport.ts",
     "./git": "./src/git.ts",
     "./git/git.types": "./src/git/git.types.ts",
     "./host/port": "./src/host/port.ts",
