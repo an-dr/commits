@@ -65,12 +65,6 @@ pub fn run_action(runner: &GitRunner, repo: &str, command: &str, message: &Value
             if files.is_empty() {
                 None
             } else {
-                let mut args = if bool_field("untracked") {
-                    vec!["clean".into(), "--quiet".into(), "--force".into(), "--".into()]
-                } else {
-                    vec!["checkout".into(), "--quiet".into(), "--".into()]
-                };
-                args.extend(files);
                 // The old path of a rename comes back before the new one goes,
                 // so a failure loses nothing.
                 let renamed_from = str_field("renamedFrom");
@@ -82,7 +76,67 @@ pub fn run_action(runner: &GitRunner, repo: &str, command: &str, message: &Value
                         DEFAULT_TIMEOUT_MS,
                     )
                 };
-                restored.or_else(|| run(args, DEFAULT_TIMEOUT_MS))
+                restored.or_else(|| {
+                    if bool_field("untracked") {
+                        let mut args =
+                            vec!["clean".into(), "--quiet".into(), "--force".into(), "--".into()];
+                        args.extend(files);
+                        return run(args, DEFAULT_TIMEOUT_MS);
+                    }
+                    let mut stage_args = vec!["ls-files".into(), "--stage".into(), "--".into()];
+                    stage_args.extend(files.iter().cloned());
+                    let stage_res =
+                        runner.run_simple(repo, stage_args, Vec::new(), DEFAULT_TIMEOUT_MS);
+                    let mut submodules: std::collections::HashSet<String> =
+                        std::collections::HashSet::new();
+                    if stage_res.is_ok() {
+                        let stdout = String::from_utf8_lossy(&stage_res.stdout);
+                        for line in stdout.lines() {
+                            if line.starts_with("160000 ") {
+                                if let Some((_, path)) = line.split_once('\t') {
+                                    submodules.insert(path.to_string());
+                                }
+                            }
+                        }
+                    }
+                    let (sub_files, regular_files): (Vec<String>, Vec<String>) = files
+                        .into_iter()
+                        .partition(|path| submodules.contains(path));
+                    for sub in sub_files {
+                        let status_res = runner.run_simple(
+                            repo,
+                            vec![
+                                "-C".into(),
+                                sub.clone(),
+                                "status".into(),
+                                "--porcelain".into(),
+                            ],
+                            Vec::new(),
+                            DEFAULT_TIMEOUT_MS,
+                        );
+                        if !status_res.is_ok() {
+                            return Some(status_res.error_message());
+                        }
+                        if !String::from_utf8_lossy(&status_res.stdout).trim().is_empty() {
+                            return Some(format!(
+                                "Cannot discard submodule '{sub}' because it has uncommitted changes of its own. Commit, stash, or discard them inside the submodule first."
+                            ));
+                        }
+                        if let Some(err) = run(
+                            vec!["submodule".into(), "update".into(), "--".into(), sub],
+                            LONG_TIMEOUT_MS,
+                        ) {
+                            return Some(err);
+                        }
+                    }
+                    if regular_files.is_empty() {
+                        None
+                    } else {
+                        let mut args = vec!["checkout".into(), "--quiet".into(), "--".into()];
+                        args.extend(regular_files);
+                        run(args, DEFAULT_TIMEOUT_MS)
+                    }
+                })
             }
         }
         "cleanWorkingTree" => {
