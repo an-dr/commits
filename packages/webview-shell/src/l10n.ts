@@ -490,6 +490,8 @@ export function createLocalizedStrings(t: Translate): LocalizedStrings {
     progressWorking: t("Working"),
     progressWaiting: t("Waiting for you"),
     progressStale: t("May have stopped"),
+    progressFinished: t("Finished"),
+    progressLineFinished: t("{0}, finished {1}"),
     progressUnreadable: t("Cannot be read"),
     progressNone: t("No AI agent reports work in this repository."),
     progressDoneWhen: t("Done when"),

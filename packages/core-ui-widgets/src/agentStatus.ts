@@ -8,6 +8,7 @@ import { toolbarIcons } from "./utils/icons";
 
 /** A question and a problem both need someone. */
 const URGENCY: Readonly<Record<AgentProgressTone, string>> = {
+  finished: "stale",
   working: "working",
   stale: "stale",
   waiting: "advisory",

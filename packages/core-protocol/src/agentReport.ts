@@ -1,4 +1,4 @@
-import type { AgentItem, AgentProgress, AgentWork } from "./agentProgress";
+import type { AgentDecision, AgentItem, AgentProgress, AgentWork } from "./agentProgress";
 
 /** The folder in a repository where an agent reports its work. */
 export const REPORT_FOLDER = ".transparent-agent";
@@ -50,14 +50,15 @@ function readWork(text: string, files: AgentReport["files"], now: Date): AgentWo
   // First, since a later format may change every other field.
   const format = file.value("format");
   if (format !== FORMAT) throw new Error(`has format ${JSON.stringify(format)}, and this version reads format ${FORMAT}`);
-  const state = file.oneOf("state", ["working", "waiting"]);
+  const state = file.oneOf("state", ["working", "waiting", "finished"]);
   const updatedAt = file.time("updatedAt") ?? missing("updatedAt");
   return {
     task: file.text("task") ?? missing("task"),
-    doneWhen: file.text("doneWhen"),
+    doneWhen: conditions(file.value("doneWhen")),
     state,
     updatedAt,
     startedAt: file.time("startedAt"),
+    finishedAt: file.time("finishedAt"),
     agent: file.text("agent"),
     plan: file.list("plan", (part) => {
       const fields = new Fields(part);
@@ -65,7 +66,7 @@ function readWork(text: string, files: AgentReport["files"], now: Date): AgentWo
     }),
     step: file.text("step"),
     waitingFor: file.list("waitingFor", textItem),
-    decisions: file.list("decisions", textItem),
+    decisions: file.list("decisions", readDecision),
     extensions: (file.list("extensions", textItem) ?? []).flatMap((name) => readExtension(name, files)),
     stale: state === "working" && now.getTime() - Date.parse(updatedAt) > STALE_AFTER_MS,
   };
@@ -80,6 +81,20 @@ function readExtension(name: string, files: AgentReport["files"]): NonNullable<A
   } catch {
     return [];
   }
+}
+
+/** One line, or a list of them, as formats before and after 0.10.0 write it. */
+function conditions(value: unknown): string[] | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value === "string") return [value];
+  return Array.isArray(value) ? value.map(textItem) : wrong("doneWhen");
+}
+
+/** A plain line, or a line with when and by whom it was decided. */
+function readDecision(item: unknown): AgentDecision {
+  if (typeof item === "string") return { text: item };
+  const fields = new Fields(item);
+  return { text: fields.text("text") ?? missing("text"), at: fields.time("at"), agent: fields.text("agent") };
 }
 
 function readItem(item: unknown): AgentItem {

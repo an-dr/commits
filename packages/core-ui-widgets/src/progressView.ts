@@ -50,7 +50,12 @@ export class ProgressView {
     this.header.replaceChildren(back, element("span", "reviewTitle", l10n.progressTitle));
     if (work === null || unreadable) return;
     const tone = work.stale ? "stale" : work.state;
-    const state = { working: l10n.progressWorking, waiting: l10n.progressWaiting, stale: l10n.progressStale }[tone];
+    const state = {
+      working: l10n.progressWorking,
+      waiting: l10n.progressWaiting,
+      stale: l10n.progressStale,
+      finished: l10n.progressFinished
+    }[tone];
     const tag = element("span", "progressState", state);
     tag.dataset.tone = tone;
     this.header.append(
@@ -74,9 +79,14 @@ export class ProgressView {
 function page(work: AgentWork): HTMLElement {
   const content = element("div", "progressPage");
   content.append(element("h1", "progressTask", work.task));
-  if (work.doneWhen) {
+  const doneWhen = work.doneWhen ?? [];
+  if (doneWhen.length === 1) {
     const goal = element("p", "progressGoal");
-    goal.append(element("span", "progressLabel", l10n.progressDoneWhen), " ", work.doneWhen);
+    goal.append(element("span", "progressLabel", l10n.progressDoneWhen), " ", doneWhen[0]);
+    content.append(goal);
+  } else if (doneWhen.length > 1) {
+    const goal = element("div", "progressGoal");
+    goal.append(element("span", "progressLabel", l10n.progressDoneWhen), list(doneWhen));
     content.append(goal);
   }
   const waitingFor = work.waitingFor ?? [];
@@ -88,7 +98,7 @@ function page(work: AgentWork): HTMLElement {
 
   const plan = planSection(work);
   const side = element("div", "progressSide");
-  if ((work.decisions ?? []).length > 0) side.append(section(l10n.progressDecided, list(work.decisions!)));
+  if ((work.decisions ?? []).length > 0) side.append(section(l10n.progressDecided, decisionList(work.decisions!)));
   for (const extension of work.extensions ?? []) {
     if (extension.items.length > 0) side.append(section(extension.title, extensionLines(extension.items)));
   }
@@ -133,6 +143,19 @@ function planSection(work: AgentWork): HTMLElement | null {
   const card = section(l10n.progressPlan, meter, parts);
   card.querySelector("h2")!.append(element("span", "progressCounter", counter));
   return card;
+}
+
+/** Newest first, each with when and by whom it was decided when the file says so. */
+function decisionList(decisions: NonNullable<AgentWork["decisions"]>): HTMLElement {
+  const items = element("ul", "progressDecisions");
+  for (const decision of [...decisions].reverse()) {
+    const item = element("li", "");
+    const made = [decision.at ? new Date(decision.at).toLocaleString() : "", decision.agent ?? ""].filter(Boolean);
+    if (made.length > 0) item.append(element("span", "progressDecisionMade", made.join(" · ")));
+    item.append(element("span", "progressDecisionText", decision.text));
+    items.append(item);
+  }
+  return items;
 }
 
 function extensionLines(items: Parameters<typeof groupItems>[0]): HTMLElement {

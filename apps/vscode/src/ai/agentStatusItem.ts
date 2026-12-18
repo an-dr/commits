@@ -30,6 +30,7 @@ const NO_REPORT: AgentReport = { files: {} };
 const REFRESH_MS = 60_000;
 
 const ICONS: Readonly<Record<AgentProgressTone, string>> = {
+  finished: "$(check)",
   working: "$(sparkle)",
   stale: "$(history)",
   waiting: "$(sparkle)",

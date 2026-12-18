@@ -460,6 +460,8 @@ export interface LocalizedStrings {
   readonly progressWorking: string;
   readonly progressWaiting: string;
   readonly progressStale: string;
+  readonly progressFinished: string;
+  readonly progressLineFinished: string;
   readonly progressUnreadable: string;
   readonly progressNone: string;
   readonly progressDoneWhen: string;

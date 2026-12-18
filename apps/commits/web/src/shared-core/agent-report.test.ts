@@ -11,6 +11,7 @@ const full = {
   doneWhen: "Every picture is in a folder of its colour",
   state: "waiting",
   startedAt: "2026-12-15T16:02:11.123Z",
+  finishedAt: "2026-12-15T17:00:00Z",
   agent: "Claude Code",
   plan: [
     { name: "Read", state: "done" },
@@ -33,9 +34,27 @@ describe("readAgentReport", () => {
     const files = { "progress.photo-sorter.json": JSON.stringify(sorter), "progress.unlisted.json": '{"title":"No"}' };
     expect(read(full, files).progress).toEqual({
       ...fields,
+      doneWhen: [full.doneWhen],
+      decisions: [{ text: "Copy instead of move" }],
       extensions: [{ name: "photo-sorter", title: "Colours", items: sorter.items }],
       stale: false,
     });
+  });
+
+  it("reads finished work, conditions, and decisions with when and by whom", () => {
+    const decision = { text: "Grey goes with black", at: "2026-12-15T16:30:00Z", agent: "Claude Code" };
+    const finished = {
+      ...minimal,
+      state: "finished",
+      finishedAt: "2026-12-15T17:00:00Z",
+      doneWhen: ["Sorted", "No duplicates"],
+      decisions: ["Copy instead of move", decision],
+    };
+    const work = read(finished, {}, "2026-12-17T00:00:00Z").progress;
+    expect(work?.state).toBe("finished");
+    expect(work?.stale).toBe(false);
+    expect(work?.doneWhen).toEqual(["Sorted", "No duplicates"]);
+    expect(work?.decisions).toEqual([{ text: "Copy instead of move" }, decision]);
   });
 
   it("keeps a long task whole and ignores fields it does not know", () => {
