@@ -151,7 +151,13 @@ function readWork(text: string, files: AgentReport["files"], now: Date): AgentWo
     agent: file.text("agent"),
     plan: file.list("plan", (part) => {
       const fields = new Fields(part);
-      return { name: fields.text("name") ?? missing("name"), state: fields.oneOf("state", ["done", "current", "next"]) };
+      const state = fields.oneOf("state", ["done", "current", "next"]);
+      const status = fields.text("status");
+      return {
+        name: fields.text("name") ?? missing("name"),
+        state,
+        ...(status !== undefined && state !== "done" ? { status } : {})
+      };
     }),
     step: file.text("step"),
     waitingFor: file.list("waitingFor", textItem),

@@ -160,4 +160,20 @@ describe("the AI agent in the main bar", () => {
     followBtn().click();
     expect(followBtn().getAttribute("aria-pressed")).toBe("true");
   });
+
+  it("renders a step status badge on active plan items", () => {
+    controller.receive(
+      reported({
+        ...work,
+        plan: [
+          { name: "Reading", state: "done" },
+          { name: "Sorting", state: "current", status: "Testing" },
+          { name: "Cleaning", state: "next" }
+        ]
+      })
+    );
+    controller.openView();
+    const badges = Array.from(view()!.querySelectorAll<HTMLElement>(".progressPartStatus"));
+    expect(badges.map((b) => b.textContent)).toEqual(["Testing"]);
+  });
 });

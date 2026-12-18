@@ -202,7 +202,12 @@ function planSection(work: AgentWork, following: boolean, onToggleFollow: () => 
     mark.title = names[part.state];
     if (part.state === "done") mark.innerHTML = toolbarIcons.check;
     const text = element("div", "progressPartText");
-    text.append(element("span", "progressPartName", part.name));
+    const head = element("div", "progressPartHead");
+    head.append(element("span", "progressPartName", part.name));
+    if (part.status && part.state !== "done") {
+      head.append(element("span", "progressPartStatus", part.status));
+    }
+    text.append(head);
     if (part.state === "current" && work.step) text.append(element("span", "progressStep", work.step));
     row.append(mark, text);
     parts.append(row);

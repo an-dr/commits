@@ -165,4 +165,20 @@ describe("transparent-agent AGENTS.md instructions", () => {
 
     expect(removeAgentInstructions(setAgentInstructions(null))).toBeNull();
   });
+
+  it("reads optional step status on active plan items and drops it on done items", () => {
+    const parsed = read({
+      ...minimal,
+      plan: [
+        { name: "First", state: "done", status: "Testing" },
+        { name: "Second", state: "current", status: "Implementation" },
+        { name: "Third", state: "next" }
+      ]
+    });
+    expect(parsed.progress?.plan).toEqual([
+      { name: "First", state: "done" },
+      { name: "Second", state: "current", status: "Implementation" },
+      { name: "Third", state: "next" }
+    ]);
+  });
 });

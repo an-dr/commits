@@ -4755,7 +4755,30 @@ div.progressGoal .progressList {
   font-weight: 600;
 }
 .progressPartText {
+  flex: 1 1 auto;
   min-width: 0;
+}
+.progressPartHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.progressPartStatus {
+  flex: 0 0 auto;
+  padding: 0 7px;
+  border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.45));
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.progressPart[data-state="current"] .progressPartStatus {
+  border-color: color-mix(in srgb, var(--git-graph-primary, #6ba2f2) 60%, transparent);
+  background: color-mix(in srgb, var(--git-graph-primary, #6ba2f2) 16%, transparent);
+  opacity: 1;
 }
 .progressStep {
   display: block;

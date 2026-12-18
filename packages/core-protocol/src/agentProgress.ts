@@ -26,7 +26,11 @@ export interface AgentWork {
   readonly startedAt?: string;
   readonly finishedAt?: string;
   readonly agent?: string;
-  readonly plan?: readonly { readonly name: string; readonly state: "done" | "current" | "next" }[];
+  readonly plan?: readonly {
+    readonly name: string;
+    readonly state: "done" | "current" | "next";
+    readonly status?: string;
+  }[];
   readonly step?: string;
   readonly waitingFor?: readonly string[];
   readonly decisions?: readonly AgentDecision[];
