@@ -925,7 +925,12 @@ impl GitGraphBackend {
             }
         };
 
-        let diff = if change_type == "U" {
+        let diff = if change_type == "U"
+            || (!old_blob.0
+                && new_blob.0
+                && diff_res.is_ok()
+                && diff_res.stdout_lossy().is_empty())
+        {
             new_blob
                 .1
                 .as_deref()

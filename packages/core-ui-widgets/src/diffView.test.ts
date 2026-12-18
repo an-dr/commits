@@ -145,3 +145,43 @@ describe("word-level changes", () => {
     expect(html.match(/class="diffWord">[^<]*</g)).toEqual(['class="diffWord">+<', 'class="diffWord">-<']);
   });
 });
+
+describe("single-sided files and side-by-side change blocks", () => {
+  it("renders an added file in one full-width pane even in side-by-side mode", () => {
+    const added = modelFromFullDiff("new.ts", {
+      diff: "@@ -0,0 +1,2 @@\n+const a = 1;\n+const b = 2;\n",
+      oldContent: null,
+      newContent: "const a = 1;\nconst b = 2;\n",
+      oldExists: false,
+      newExists: true
+    })!;
+    const html = renderDiffView(added, newDiffViewState("sideBySide", false));
+    expect(html).toContain('class="diffFullView"');
+    expect(html).not.toContain("diffSbsContainer");
+  });
+
+  it("renders a deleted file in one full-width pane even in side-by-side mode", () => {
+    const deleted = modelFromFullDiff("old.ts", {
+      diff: "@@ -1,2 +0,0 @@\n-const a = 1;\n-const b = 2;\n",
+      oldContent: "const a = 1;\nconst b = 2;\n",
+      newContent: null,
+      oldExists: true,
+      newExists: false
+    })!;
+    const html = renderDiffView(deleted, newDiffViewState("sideBySide", false));
+    expect(html).toContain('class="diffFullView"');
+    expect(html).not.toContain("diffSbsContainer");
+  });
+
+  it("marks purely added blocks in side-by-side mode for change navigation", () => {
+    const model = modelFromFullDiff("a.txt", {
+      diff: "@@ -1,2 +1,3 @@\n one\n+inserted\n two\n",
+      oldContent: "one\ntwo\n",
+      newContent: "one\ninserted\ntwo\n",
+      oldExists: true,
+      newExists: true
+    })!;
+    const html = renderDiffView(model, newDiffViewState("sideBySide", false));
+    expect(html).toContain("diffSbsPlaceholder diffChangedBlock");
+  });
+});

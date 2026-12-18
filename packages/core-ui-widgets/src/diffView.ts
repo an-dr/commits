@@ -246,7 +246,7 @@ function pairRows(rows: readonly (DiffRow | Fold)[]): (SideBySideRow | Fold)[] {
 
 function sideCell(cell: SideBySideCell | null, side: readonly string[] | null, changed: boolean, changedClass: string, nav: string, annotations: DiffAnnotations | null, words: readonly CharRange[] = []): string {
   if (cell === null) {
-    return '<div class="diffSbsRow diffSbsPlaceholder"></div>';
+    return `<div class="diffSbsRow diffSbsPlaceholder${nav}"></div>`;
   }
   const kind = changed ? `diffChanged ${changedClass}${nav}` : "diffContext";
   const num = annotations === null ? `<span class="diffLnOld">${cell.num}</span>` : newNumHtml(cell.num, annotations, "diffLnOld");
@@ -298,7 +298,13 @@ export function renderDiffView(model: DiffModel | null, state: DiffViewState, an
   }
   const sides = { old: highlightLines(model.oldLines, language), new: highlightLines(model.newLines, language) };
   const rows = foldRows(model.rows, state);
-  return '<div class="diffView">' + (state.mode === "sideBySide" ? renderSideBySide(pairRows(rows), sides, annotations) : renderUnified(rows, sides, annotations)) + "</div>";
+  // A file that exists on only one side (added or deleted) has nothing to
+  // compare against; show it in one full-width pane instead of an empty half.
+  const oneSided =
+    model.rows.every((row) => row.kind === "added") ||
+    model.rows.every((row) => row.kind === "removed");
+  const useSplit = state.mode === "sideBySide" && !oneSided;
+  return '<div class="diffView">' + (useSplit ? renderSideBySide(pairRows(rows), sides, annotations) : renderUnified(rows, sides, annotations)) + "</div>";
 }
 
 /**

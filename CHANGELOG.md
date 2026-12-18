@@ -4,6 +4,22 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- The AI part of the status pill shows when Transparent Agent is not initialised in the open repository's `AGENTS.md`, and offers right-click actions to install, update, or delete its instructions according to the repository's state.
+- Right-clicking the status part of the status pill opens a context menu with **Refresh** to reload the repository's state.
+- The plan in the Transparent Agent progress view scrolls within a fixed height and has a **Follow current** toggle button that keeps the current step in view until you scroll the list by hand.
+
+### Changed
+
+- Added and deleted files in Split diff view render in one full-width pane instead of showing an empty half for the missing side.
+
+### Fixed
+
+- Discarding changes on a submodule entry restores the submodule to the commit recorded by the parent repository, and refuses with a clear message if the submodule has uncommitted work of its own.
+- Untracked files show their contents as added lines in the diff panel instead of "This file has no contents to show".
+- Next and previous change navigation buttons in the diff panel scroll to each changed block and keep the counter in sync, in both Unified and Split modes.
+
 ## [3.0.0] - 2026-12-18
 
 ### Added
