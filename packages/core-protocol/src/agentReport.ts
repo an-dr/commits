@@ -6,6 +6,19 @@ export const REPORT_FOLDER = ".transparent-agent";
 /** The id of the temporary section in `AGENTS.md` that says work is running. */
 export const WORK_SECTION = "ai-progress";
 
+/** The id of the permanent section in `AGENTS.md` that tells agents to report progress. */
+export const INSTRUCTIONS_SECTION_ID = "skills-transparent-agent";
+
+/** The body of the permanent transparent-agent section in `AGENTS.md`. */
+export const TRANSPARENT_AGENT_INSTRUCTIONS =
+  "Report work of several steps with the transparent-agent skill.";
+
+/** Whether the repository's `AGENTS.md` has the transparent-agent instructions. */
+export type AgentInstructionsState = "missing" | "current" | "outdated";
+
+/** An action offered from the AI part of the status pill. */
+export type AgentInstructionsAction = "install" | "update" | "delete";
+
 const PROGRESS_FILE = "progress.json";
 const FORMAT = 1;
 
@@ -23,6 +36,82 @@ export interface AgentReport {
   readonly files: Readonly<Record<string, string>>;
   /** Why the folder or a file in it could not be read. */
   readonly error?: string;
+  /** Whether the repository's `AGENTS.md` carries the transparent-agent section. */
+  readonly instructions?: AgentInstructionsState;
+}
+
+const SECTION_BEGIN_PREFIX = `<!-- ai-section:begin id=${INSTRUCTIONS_SECTION_ID} mode=`;
+const SECTION_END_LINE = `<!-- ai-section:end id=${INSTRUCTIONS_SECTION_ID} -->`;
+
+/** Checks whether `agentsMd` has the permanent transparent-agent section and whether it is current. */
+export function inspectAgentInstructions(agentsMd: string | null): AgentInstructionsState {
+  if (agentsMd === null) return "missing";
+  const normalized = agentsMd.replace(/\r\n/g, "\n");
+  const lines = normalized.split("\n");
+  let start = -1;
+  let mode = "";
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trimEnd();
+    if (trimmed.startsWith(SECTION_BEGIN_PREFIX) && trimmed.endsWith(" -->")) {
+      start = i;
+      mode = trimmed.slice(SECTION_BEGIN_PREFIX.length, -4);
+      continue;
+    }
+    if (start >= 0 && trimmed === SECTION_END_LINE) {
+      const body = lines.slice(start + 1, i).join("\n").trim();
+      return mode === "permanent" && body === TRANSPARENT_AGENT_INSTRUCTIONS ? "current" : "outdated";
+    }
+  }
+  return "missing";
+}
+
+/** Inserts or updates the transparent-agent section in `agentsMd`, matching `bones-ai`. */
+export function setAgentInstructions(agentsMd: string | null): string {
+  const existing = agentsMd ?? "";
+  const newline = existing.includes("\r\n") ? "\r\n" : "\n";
+  const rendered =
+    `<!-- ai-section:begin id=${INSTRUCTIONS_SECTION_ID} mode=permanent -->${newline}` +
+    `${TRANSPARENT_AGENT_INSTRUCTIONS}${newline}` +
+    `${SECTION_END_LINE}${newline}`;
+  const range = findSectionRange(existing);
+  if (range !== null) {
+    return existing.slice(0, range.start) + rendered + existing.slice(range.end);
+  }
+  if (existing.length === 0) return rendered;
+  const sep = existing.endsWith("\n") ? newline : `${newline}${newline}`;
+  return existing + sep + rendered;
+}
+
+/** Removes the transparent-agent section from `agentsMd`, or returns `null` when nothing else remains. */
+export function removeAgentInstructions(agentsMd: string | null): string | null {
+  if (agentsMd === null) return null;
+  const range = findSectionRange(agentsMd);
+  if (range === null) return agentsMd;
+  let start = range.start;
+  for (const blank of ["\n\r\n", "\n\n"]) {
+    if (agentsMd.slice(0, start).endsWith(blank)) {
+      start -= blank.length - 1;
+      break;
+    }
+  }
+  const next = agentsMd.slice(0, start) + agentsMd.slice(range.end);
+  return next.trim().length === 0 ? null : next;
+}
+
+function findSectionRange(text: string): { start: number; end: number } | null {
+  let offset = 0;
+  let start = -1;
+  for (const line of text.match(/[^\n]*\n|[^\n]+/g) ?? []) {
+    const lineStart = offset;
+    offset += line.length;
+    const trimmed = line.replace(/\r?\n$/, "");
+    if (start < 0 && trimmed.startsWith(SECTION_BEGIN_PREFIX) && trimmed.endsWith(" -->")) {
+      start = lineStart;
+    } else if (start >= 0 && trimmed === SECTION_END_LINE) {
+      return { start, end: offset };
+    }
+  }
+  return null;
 }
 
 /** Whether `name`, a file in the report folder, belongs to the report. */

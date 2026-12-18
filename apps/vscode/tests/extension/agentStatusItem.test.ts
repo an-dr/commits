@@ -136,7 +136,9 @@ describe("AgentStatusItem", () => {
     await vi.waitFor(() => expect(mock.item.text).toContain("Write the docs"));
     expect(mock.watched).toEqual([
       `${repo("one")}/.transparent-agent/progress*.json`,
-      `${repo("two")}/.transparent-agent/progress*.json`
+      `${repo("one")}/AGENTS.md`,
+      `${repo("two")}/.transparent-agent/progress*.json`,
+      `${repo("two")}/AGENTS.md`
     ]);
   });
 

@@ -32,13 +32,15 @@ const reported = (progress: object): AgentReport => ({
 
 const status = () => document.getElementById("agentStatus") as HTMLButtonElement;
 const view = () => document.querySelector<HTMLElement>(".progressView");
+const menuItems = () =>
+  Array.from(document.querySelectorAll<HTMLElement>("#contextMenu .contextMenuItem"));
 
 describe("the AI agent in the main bar", () => {
   let controller: AgentProgressController;
 
   beforeEach(() => {
     sent.length = 0;
-    document.body.innerHTML = '<button id="agentStatus" hidden></button>';
+    document.body.innerHTML = '<button id="agentStatus" hidden></button><ul id="contextMenu"></ul>';
     setLocalizedStrings(createLocalizedStrings((text) => text));
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     controller = new AgentProgressController();
@@ -114,5 +116,48 @@ describe("the AI agent in the main bar", () => {
     document.removeEventListener("keyup", page);
     expect(view()).toBeNull();
     expect(page).not.toHaveBeenCalled();
+  });
+
+  it("shows uninitialized AI status and offers matching right-click actions", () => {
+    controller.receive({ files: {}, instructions: "missing" });
+    expect(status().hidden).toBe(false);
+    expect(status().dataset.urgency).toBe("uninitialized");
+
+    status().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    expect(menuItems().map((item) => item.textContent)).toEqual([
+      "Install Transparent Agent instructions"
+    ]);
+    menuItems()[0].click();
+    expect(sent.at(-1)).toEqual({ command: "agentInstructions", action: "install" });
+
+    controller.receive({ files: {}, instructions: "outdated" });
+    expect(status().dataset.urgency).toBe("advisory");
+    status().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    expect(menuItems().map((item) => item.textContent)).toEqual([
+      "Update Transparent Agent instructions",
+      "Delete Transparent Agent instructions"
+    ]);
+
+    controller.receive({ files: {}, instructions: "current" });
+    expect(status().dataset.urgency).toBe("normal");
+    status().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    expect(menuItems().map((item) => item.textContent)).toEqual([
+      "Delete Transparent Agent instructions"
+    ]);
+  });
+
+  it("releases the follow toggle on manual scroll and resumes when clicked", () => {
+    controller.receive(reported(work));
+    controller.openView();
+    const followBtn = () => view()!.querySelector<HTMLButtonElement>(".progressFollowBtn")!;
+    const partsList = () => view()!.querySelector<HTMLElement>(".progressParts")!;
+
+    expect(followBtn().getAttribute("aria-pressed")).toBe("true");
+    partsList().scrollTop = 40;
+    partsList().dispatchEvent(new Event("scroll"));
+    expect(followBtn().getAttribute("aria-pressed")).toBe("false");
+
+    followBtn().click();
+    expect(followBtn().getAttribute("aria-pressed")).toBe("true");
   });
 });

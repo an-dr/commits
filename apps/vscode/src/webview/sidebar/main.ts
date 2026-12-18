@@ -118,8 +118,10 @@ async function loadReviews() {
   }
 }
 
-const agentStatus = new AgentStatus(el("agentStatus"), () =>
-  sendMessage({ command: "showView", view: "progress" })
+const agentStatus = new AgentStatus(
+  el("agentStatus"),
+  () => sendMessage({ command: "showView", view: "progress" }),
+  (action) => sendMessage({ command: "agentInstructions", action })
 );
 sendMessage({ command: "agentProgress" });
 
@@ -349,7 +351,7 @@ window.addEventListener("message", (event: MessageEvent<ResponseMessage | HeadSt
   switch (msg.command) {
     case "agentProgress": {
       const now = new Date();
-      agentStatus.render(readAgentReport(msg.report, now), now);
+      agentStatus.render(readAgentReport(msg.report, now), now, msg.report.instructions);
       break;
     }
     case "reviewsChanged":

@@ -1,4 +1,4 @@
-import type { AgentReport } from "./agentReport";
+import type { AgentInstructionsAction, AgentReport } from "./agentReport";
 import type {
   RepoInProgressState,
   ActionRequest,
@@ -345,6 +345,16 @@ export type ResponseAgentProgress = {
   report: AgentReport;
 };
 
+/** Installs, updates, or removes the transparent-agent section in the open repository's AGENTS.md. */
+export type RequestAgentInstructions = {
+  command: "agentInstructions";
+  action: AgentInstructionsAction;
+};
+export type ResponseAgentInstructions = {
+  command: "agentInstructions";
+  status: string | null;
+};
+
 /** A view over the graph that is asked for outside the page that shows it. */
 export type AskedView =
   | { readonly view: "review"; readonly review: string }
@@ -364,6 +374,7 @@ export type RequestMessage =
   | RequestRepoInProgress
   | RequestViewOpen
   | RequestAgentProgress
+  | RequestAgentInstructions
   | RequestShowView
   | RequestSubmoduleStatus
   | RequestSubmoduleUpdate
@@ -412,4 +423,5 @@ export type ResponseMessage =
   | ResponseDeleteRemoteBranch
   | ResponseReviewsChanged
   | ResponseAgentProgress
+  | ResponseAgentInstructions
   | ResponseShowView;

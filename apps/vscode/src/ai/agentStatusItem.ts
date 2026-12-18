@@ -6,9 +6,13 @@ import {
   type AgentProgressTone
 } from "@an-dr/commits-core-protocol/agentProgress";
 import {
+  inspectAgentInstructions,
   isReportFile,
   readAgentReport,
+  removeAgentInstructions,
   REPORT_FOLDER,
+  setAgentInstructions,
+  type AgentInstructionsAction,
   type AgentReport
 } from "@an-dr/commits-core-protocol/agentReport";
 import { createLocalizedStrings } from "@an-dr/commits-webview-shell/l10n";
@@ -47,6 +51,7 @@ export class AgentStatusItem implements vscode.Disposable {
   private readonly subscriptions: Array<{ dispose(): unknown }>;
   private repo: string | null = null;
   private watcher: vscode.FileSystemWatcher | null = null;
+  private agentsWatcher: vscode.FileSystemWatcher | null = null;
   private timer: NodeJS.Timeout | null = null;
   private report = NO_REPORT;
   private sequence = 0;
@@ -98,6 +103,44 @@ export class AgentStatusItem implements vscode.Disposable {
     this.item.show();
   }
 
+  /** Installs, updates, or removes the transparent-agent section in the active repo's AGENTS.md. */
+  public async applyInstructions(action: AgentInstructionsAction): Promise<string | null> {
+    const repo = this.repo;
+    if (repo === null) {
+      return "No repository is open.";
+    }
+    const agentsPath = path.join(repo, "AGENTS.md");
+    try {
+      let existing: string | null = null;
+      try {
+        existing = await fs.readFile(agentsPath, "utf8");
+      } catch (error) {
+        if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) {
+          throw error;
+        }
+      }
+      if (action === "delete") {
+        const next = removeAgentInstructions(existing);
+        if (next === null) {
+          if (existing !== null) {
+            await fs.unlink(agentsPath);
+          }
+        } else if (next !== existing) {
+          await fs.writeFile(agentsPath, next, "utf8");
+        }
+      } else {
+        const next = setAgentInstructions(existing);
+        if (next !== existing) {
+          await fs.writeFile(agentsPath, next, "utf8");
+        }
+      }
+      await this.read();
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  }
+
   private follow(repo: string | null) {
     if (repo === this.repo) {
       return;
@@ -105,6 +148,8 @@ export class AgentStatusItem implements vscode.Disposable {
     this.repo = repo;
     this.watcher?.dispose();
     this.watcher = null;
+    this.agentsWatcher?.dispose();
+    this.agentsWatcher = null;
     this.show(NO_REPORT);
     if (repo === null) {
       return;
@@ -114,6 +159,11 @@ export class AgentStatusItem implements vscode.Disposable {
     this.watcher.onDidCreate(() => void this.read());
     this.watcher.onDidChange(() => void this.read());
     this.watcher.onDidDelete(() => void this.read());
+    const agentsPattern = new vscode.RelativePattern(vscode.Uri.file(repo), "AGENTS.md");
+    this.agentsWatcher = vscode.workspace.createFileSystemWatcher(agentsPattern);
+    this.agentsWatcher.onDidCreate(() => void this.read());
+    this.agentsWatcher.onDidChange(() => void this.read());
+    this.agentsWatcher.onDidDelete(() => void this.read());
     void this.read();
   }
 
@@ -123,7 +173,7 @@ export class AgentStatusItem implements vscode.Disposable {
       return;
     }
     const sequence = ++this.sequence;
-    const report = await readReport(path.join(repo, REPORT_FOLDER));
+    const report = await readReport(repo);
     if (sequence === this.sequence) {
       this.show(report);
     }
@@ -147,19 +197,34 @@ export class AgentStatusItem implements vscode.Disposable {
   }
 }
 
-async function readReport(folder: string): Promise<AgentReport> {
+async function readReport(repo: string): Promise<AgentReport> {
+  const folder = path.join(repo, REPORT_FOLDER);
+  let agentsText: string | null;
+  try {
+    agentsText = await fs.readFile(path.join(repo, "AGENTS.md"), "utf8");
+  } catch {
+    agentsText = null;
+  }
+  const instructions = inspectAgentInstructions(agentsText);
   try {
     const names = (await fs.readdir(folder)).filter(isReportFile);
     const texts = await Promise.all(
       names.map((name) => fs.readFile(path.join(folder, name), "utf8"))
     );
-    return { files: Object.fromEntries(names.map((name, index) => [name, texts[index]])) };
+    return {
+      files: Object.fromEntries(names.map((name, index) => [name, texts[index]])),
+      instructions
+    };
   } catch (error) {
     // No folder, or the work ended while it was read: its removal is reported next.
     const gone = error instanceof Error && "code" in error && error.code === "ENOENT";
     return gone
-      ? NO_REPORT
-      : { files: {}, error: error instanceof Error ? error.message : String(error) };
+      ? { files: {}, instructions }
+      : {
+          files: {},
+          error: error instanceof Error ? error.message : String(error),
+          instructions
+        };
   }
 }
 

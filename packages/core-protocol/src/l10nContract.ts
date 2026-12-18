@@ -455,6 +455,13 @@ export interface LocalizedStrings {
   readonly reviewTextLarger: string;
   readonly reviewWrapLines: string;
   readonly agentStatusOpen: string;
+  readonly agentStatusNotInitialized: string;
+  readonly agentStatusOutdated: string;
+  readonly agentStatusReady: string;
+  readonly agentStatusRightClickHint: string;
+  readonly agentInstructionsInstall: string;
+  readonly agentInstructionsUpdate: string;
+  readonly agentInstructionsDelete: string;
   readonly progressTitle: string;
   readonly progressAgent: string;
   readonly progressWorking: string;
@@ -467,6 +474,8 @@ export interface LocalizedStrings {
   readonly progressDoneWhen: string;
   readonly progressPlan: string;
   readonly progressPartsDone: string;
+  readonly progressFollow: string;
+  readonly progressFollowTitle: string;
   readonly progressDecided: string;
   readonly progressUpdated: string;
   readonly progressPartDone: string;

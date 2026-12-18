@@ -37,7 +37,8 @@ export interface GraphServices {
   avatarManager: AvatarManager;
   repoManager: RepoManager;
   gitStatusMonitor: GitStatusMonitor;
-  agentProgress: Pick<AgentStatusItem, "current" | "onDidChange">;
+  agentProgress: Pick<AgentStatusItem, "current" | "onDidChange"> &
+    Partial<Pick<AgentStatusItem, "applyInstructions">>;
   runRemoteOperation: (operation: "fetch" | "pull" | "push") => Promise<string | null>;
   credentialGit: (repo: string) => SimpleGit;
 }
@@ -214,6 +215,8 @@ export function attachGraphSurface(
         wanted = null;
       }
     },
+    onAgentInstructions: (action) =>
+      services.agentProgress.applyInstructions?.(action) ?? Promise.resolve(null),
     onReviewsChanged: () => {
       for (const listener of reviewChangeListeners) {
         listener(surfaceId);

@@ -202,6 +202,11 @@ window.addEventListener("message", (event) => {
     case "agentProgress":
       agentProgress.receive(msg.report);
       break;
+    case "agentInstructions":
+      if (msg.status !== null) {
+        showErrorDialog(l10n.progressTitle, msg.status, null);
+      }
+      break;
     case "showView":
       showView(msg);
       break;

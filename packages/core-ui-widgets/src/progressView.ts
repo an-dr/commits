@@ -13,8 +13,13 @@ type PartState = NonNullable<AgentWork["plan"]>[number]["state"];
 export class ProgressView {
   private readonly header = element("div", "diffHeader reviewHeader");
   private readonly body = element("div", "progressBody");
-  /** The current part last scrolled to, so that a redraw leaves the reader where they are. */
-  private shownPart: string | null = null;
+  /** While true, the plan list keeps the current step in view as the plan advances. */
+  private following = true;
+  /** Preserved scroll position of the plan list across redraws when not following. */
+  private planScrollTop = 0;
+  /** Guards against treating our own programmatic scrollTop writes as manual user scrolls. */
+  private programmaticScroll = false;
+  private expectedPlanScrollTop = 0;
 
   constructor(
     root: HTMLElement,
@@ -29,15 +34,86 @@ export class ProgressView {
     const work = progress.progress ?? null;
     this.renderHeader(work, progress.error !== undefined, now);
     const scroll = this.body.scrollTop;
+    const prevParts = this.body.querySelector<HTMLElement>(".progressParts");
+    if (prevParts !== null) {
+      this.planScrollTop = prevParts.scrollTop;
+    }
     if (progress.error !== undefined) {
       this.body.replaceChildren(notice(l10n.progressUnreadable, progress.error));
     } else if (work === null) {
       this.body.replaceChildren(notice(l10n.progressNone, ""));
     } else {
-      this.body.replaceChildren(page(work));
+      this.body.replaceChildren(page(work, this.following, () => this.toggleFollow()));
     }
     this.body.scrollTop = scroll;
-    this.followCurrentPart();
+    const parts = this.body.querySelector<HTMLElement>(".progressParts");
+    if (parts !== null) {
+      this.bindPlanScroll(parts);
+      if (this.following) {
+        this.scrollCurrentPartIntoView(parts);
+      } else {
+        this.setPlanScrollTop(parts, this.planScrollTop);
+      }
+    }
+  }
+
+  private toggleFollow(): void {
+    this.following = !this.following;
+    this.syncFollowButton();
+    if (this.following) {
+      const parts = this.body.querySelector<HTMLElement>(".progressParts");
+      if (parts !== null) {
+        this.scrollCurrentPartIntoView(parts);
+      }
+    }
+  }
+
+  private syncFollowButton(): void {
+    const button = this.body.querySelector<HTMLButtonElement>(".progressFollowBtn");
+    if (button === null) return;
+    button.setAttribute("aria-pressed", String(this.following));
+    button.classList.toggle("active", this.following);
+  }
+
+  private bindPlanScroll(parts: HTMLElement): void {
+    parts.addEventListener("scroll", () => {
+      if (this.programmaticScroll && Math.abs(parts.scrollTop - this.expectedPlanScrollTop) <= 1) {
+        this.programmaticScroll = false;
+        return;
+      }
+      this.programmaticScroll = false;
+      this.planScrollTop = parts.scrollTop;
+      if (this.following) {
+        this.following = false;
+        this.syncFollowButton();
+      }
+    });
+  }
+
+  private setPlanScrollTop(parts: HTMLElement, top: number): void {
+    this.programmaticScroll = true;
+    parts.scrollTop = top;
+    this.expectedPlanScrollTop = parts.scrollTop;
+    this.planScrollTop = parts.scrollTop;
+  }
+
+  private scrollCurrentPartIntoView(parts: HTMLElement): void {
+    const current = parts.querySelector<HTMLElement>('.progressPart[data-state="current"]');
+    if (current === null) return;
+    if (parts.clientHeight > 0) {
+      const listRect = parts.getBoundingClientRect();
+      const itemRect = current.getBoundingClientRect();
+      const itemTop = itemRect.top - listRect.top + parts.scrollTop;
+      const itemBottom = itemTop + itemRect.height;
+      const viewTop = parts.scrollTop;
+      const viewBottom = viewTop + parts.clientHeight;
+      if (itemTop < viewTop || itemBottom > viewBottom) {
+        const target = Math.max(0, itemTop - (parts.clientHeight - itemRect.height) / 2);
+        this.setPlanScrollTop(parts, target);
+      }
+    } else {
+      current.scrollIntoView?.({ block: "nearest" });
+    }
   }
 
   private renderHeader(work: AgentWork | null, unreadable: boolean, now: Date): void {
@@ -65,18 +141,9 @@ export class ProgressView {
       element("span", "reviewMeta", l10n.progressUpdated.replace("{0}", () => age(work.updatedAt, now, l10n)))
     );
   }
-
-  private followCurrentPart(): void {
-    const current = this.body.querySelector<HTMLElement>('.progressPart[data-state="current"]');
-    const name = current?.textContent ?? null;
-    // An open question is above the plan, and matters more than the place in it.
-    const asked = this.body.querySelector(".progressQuestions") !== null;
-    if (!asked && name !== null && name !== this.shownPart) current!.scrollIntoView?.({ block: "nearest" });
-    this.shownPart = name;
-  }
 }
 
-function page(work: AgentWork): HTMLElement {
+function page(work: AgentWork, following: boolean, onToggleFollow: () => void): HTMLElement {
   const content = element("div", "progressPage");
   content.append(element("h1", "progressTask", work.task));
   const doneWhen = work.doneWhen ?? [];
@@ -96,7 +163,7 @@ function page(work: AgentWork): HTMLElement {
     content.append(card);
   }
 
-  const plan = planSection(work);
+  const plan = planSection(work, following, onToggleFollow);
   const side = element("div", "progressSide");
   if ((work.decisions ?? []).length > 0) side.append(section(l10n.progressDecided, decisionList(work.decisions!)));
   for (const extension of work.extensions ?? []) {
@@ -110,7 +177,7 @@ function page(work: AgentWork): HTMLElement {
 }
 
 /** The plan as one line from what is done to what comes, with the current step in place. */
-function planSection(work: AgentWork): HTMLElement | null {
+function planSection(work: AgentWork, following: boolean, onToggleFollow: () => void): HTMLElement | null {
   const plan = work.plan ?? [];
   if (plan.length === 0) return work.step ? section(l10n.progressPartCurrent, element("p", "", work.step)) : null;
   const done = plan.filter((part) => part.state === "done").length;
@@ -141,7 +208,15 @@ function planSection(work: AgentWork): HTMLElement | null {
     parts.append(row);
   }
   const card = section(l10n.progressPlan, meter, parts);
-  card.querySelector("h2")!.append(element("span", "progressCounter", counter));
+  const tools = element("span", "progressPlanTools");
+  const follow = element("button", following ? "progressFollowBtn active" : "progressFollowBtn", l10n.progressFollow);
+  follow.type = "button";
+  follow.dataset.action = "follow";
+  follow.title = l10n.progressFollowTitle;
+  follow.setAttribute("aria-pressed", String(following));
+  follow.addEventListener("click", onToggleFollow);
+  tools.append(follow, element("span", "progressCounter", counter));
+  card.querySelector("h2")!.append(tools);
   return card;
 }
 

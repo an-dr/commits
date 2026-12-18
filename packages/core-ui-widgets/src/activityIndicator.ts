@@ -1,7 +1,9 @@
 import type { RequestMessage, ResponseMessage } from "@an-dr/commits-core-protocol/types";
 import type { LocalizedStrings } from "@an-dr/commits-core-protocol/l10nContract";
 import { observeMessagesSent } from "./utils/host";
+import { showContextMenu } from "./contextMenu";
 import { l10n } from "./strings";
+import { escapeHtml } from "./utils/html";
 import { toolbarIcons } from "./utils/icons";
 
 /**
@@ -261,7 +263,15 @@ function bindClicks() {
   // The keyboard's menu key arrives here too.
   element.addEventListener("contextmenu", (event) => {
     event.preventDefault();
-    options?.onRefresh();
+    if (document.getElementById("contextMenu") !== null) {
+      showContextMenu(
+        event,
+        [{ title: escapeHtml(l10n.refresh), onClick: () => options?.onRefresh() }],
+        element
+      );
+    } else {
+      options?.onRefresh();
+    }
   });
 }
 

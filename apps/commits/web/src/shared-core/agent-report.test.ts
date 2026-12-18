@@ -2,7 +2,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { isReportFile, readAgentReport } from "@an-dr/commits-core-protocol/agentReport";
+import {
+  inspectAgentInstructions,
+  isReportFile,
+  readAgentReport,
+  removeAgentInstructions,
+  setAgentInstructions
+} from "@an-dr/commits-core-protocol/agentReport";
 
 const updatedAt = "2026-12-15T16:20:00Z";
 const minimal = { format: 1, task: "Sort the wallpapers", state: "working", updatedAt };
@@ -135,5 +141,28 @@ describe("isReportFile", () => {
   it("takes the progress file and its extensions only", () => {
     const names = ["progress.json", "progress.photo-sorter.json", "progress.json.tmp", "notes.json", "progress.md"];
     expect(names.filter(isReportFile)).toEqual(["progress.json", "progress.photo-sorter.json"]);
+  });
+});
+
+describe("transparent-agent AGENTS.md instructions", () => {
+  it("detects missing, current, and outdated sections and updates or removes them cleanly", () => {
+    expect(inspectAgentInstructions(null)).toBe("missing");
+    expect(inspectAgentInstructions("# Project\n")).toBe("missing");
+
+    const installed = setAgentInstructions("# Project\n");
+    expect(inspectAgentInstructions(installed)).toBe("current");
+    expect(installed).toContain("# Project");
+
+    const outdated = installed.replace("Report work of several steps", "Old instructions");
+    expect(inspectAgentInstructions(outdated)).toBe("outdated");
+
+    const updated = setAgentInstructions(outdated);
+    expect(inspectAgentInstructions(updated)).toBe("current");
+
+    const removed = removeAgentInstructions(updated);
+    expect(removed).toBe("# Project\n");
+    expect(inspectAgentInstructions(removed)).toBe("missing");
+
+    expect(removeAgentInstructions(setAgentInstructions(null))).toBeNull();
   });
 });
