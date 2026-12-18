@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-18
+
 ### Added
 
 - In the unified and side-by-side diff, the words that differ inside a changed line are marked, in the Commits tab and the review view
@@ -242,7 +244,8 @@ progress in `docs/roadmap/compatibility/transition-plan.md`.
 
 Initial release
 
-[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v4.4.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v5.0.0...HEAD
+[5.0.0]: https://github.com/an-dr/commits/releases/tag/vscode-v5.0.0
 [4.4.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.4.0
 [4.3.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.3.0
 [4.2.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.2.0

@@ -638,7 +638,7 @@ dependencies = [
 
 [[package]]
 name = "commits-app"
-version = "2.6.0"
+version = "3.0.0"
 dependencies = [
  "bones-execs",
  "bones-kernel",
