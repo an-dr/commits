@@ -32,6 +32,9 @@ export async function unstageFiles(
  * Restores files from the index, so anything already staged survives; an
  * untracked file has no earlier version, so it is removed instead. The old path
  * of a rename comes back before the new one goes, so a failure loses nothing.
+ * A submodule entry (gitlink, mode 160000) is restored with `submodule update`
+ * when clean, and refused with a clear message when it has uncommitted work of
+ * its own.
  */
 export async function discardFiles(
   git: SimpleGit,
@@ -40,8 +43,36 @@ export async function discardFiles(
   if (input.renamedFrom !== undefined) {
     await git.raw(["checkout", "--quiet", "--", ...filesOf([input.renamedFrom])]);
   }
-  const command = input.untracked ? ["clean", "--quiet", "--force"] : ["checkout", "--quiet"];
-  await git.raw([...command, "--", ...filesOf(input.files)]);
+  const files = filesOf(input.files);
+  if (input.untracked) {
+    await git.raw(["clean", "--quiet", "--force", "--", ...files]);
+    return;
+  }
+  const submodules = await submodulePaths(git, files);
+  const regular = files.filter((file) => !submodules.has(file));
+  for (const sub of files.filter((file) => submodules.has(file))) {
+    const dirty = (await git.raw(["-C", sub, "status", "--porcelain"])).trim();
+    if (dirty !== "") {
+      throw new Error(
+        `Cannot discard submodule '${sub}' because it has uncommitted changes of its own. Commit, stash, or discard them inside the submodule first.`
+      );
+    }
+    await git.raw(["submodule", "update", "--", sub]);
+  }
+  if (regular.length > 0) {
+    await git.raw(["checkout", "--quiet", "--", ...regular]);
+  }
+}
+
+async function submodulePaths(git: SimpleGit, files: readonly string[]): Promise<Set<string>> {
+  const out = await git.raw(["ls-files", "--stage", "-z", "--", ...files]);
+  const found = new Set<string>();
+  for (const entry of out.split("\0")) {
+    if (!entry.startsWith("160000 ")) continue;
+    const tab = entry.indexOf("\t");
+    if (tab >= 0) found.add(entry.slice(tab + 1));
+  }
+  return found;
 }
 
 /**

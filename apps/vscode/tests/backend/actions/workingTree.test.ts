@@ -197,3 +197,47 @@ describe("a rename in the working tree", () => {
     expect(fs.readFileSync(path.join(repo, "old.txt"), "utf8")).toBe(body);
   });
 });
+
+function gitOut(cwd: string, args: string[]) {
+  return cp.execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+}
+
+describe("discardFiles for a submodule", () => {
+  let parent: string;
+  let subSource: string;
+  let recordedSha: string;
+
+  beforeEach(() => {
+    subSource = makeRepo();
+    git(["commit", "--allow-empty", "-m", "sub initial"], subSource);
+    recordedSha = gitOut(subSource, ["rev-parse", "HEAD"]);
+    git(["commit", "--allow-empty", "-m", "sub second"], subSource);
+
+    parent = makeRepo();
+    git(["-c", "protocol.file.allow=always", "submodule", "add", subSource, "sub"], parent);
+    git(["-C", "sub", "checkout", recordedSha], parent);
+    git(["add", "sub"], parent);
+    git(["commit", "-m", "pin submodule"], parent);
+  });
+
+  afterEach(() => {
+    fs.rmSync(parent, { recursive: true, force: true });
+    fs.rmSync(subSource, { recursive: true, force: true });
+  });
+
+  it("restores a clean modified submodule to the recorded commit", async () => {
+    const secondSha = gitOut(subSource, ["rev-parse", "HEAD"]);
+    git(["-C", "sub", "checkout", secondSha], parent);
+    expect(gitOut(parent, ["-C", "sub", "rev-parse", "HEAD"])).toBe(secondSha);
+
+    await discardFiles(simpleGit(parent), { files: ["sub"], untracked: false });
+    expect(gitOut(parent, ["-C", "sub", "rev-parse", "HEAD"])).toBe(recordedSha);
+  });
+
+  it("refuses to discard a submodule that has uncommitted work of its own", async () => {
+    fs.writeFileSync(path.join(parent, "sub", "dirty.txt"), "work in progress\n");
+    await expect(
+      discardFiles(simpleGit(parent), { files: ["sub"], untracked: false })
+    ).rejects.toThrow(/uncommitted changes of its own/i);
+  });
+});
