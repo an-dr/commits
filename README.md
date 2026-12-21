@@ -1,21 +1,21 @@
 # Commits
 
-A standalone, **AI-ready** desktop Git client for exploring and working with repositories on Windows and Linux: it teaches your AI coding tools to handle its code reviews, and shows what an agent is doing in your repository. Commits is a native app powered by [bones](vendor/bones/README.md).
+A standalone, **AI-friendly** desktop Git client for exploring and working with repositories on Windows and Linux: it teaches your AI coding tools to handle its code reviews, and shows what an agent is doing in your repository. Commits is a native app powered by [bones](vendor/bones/README.md).
 
 [![Build](https://github.com/an-dr/commits/actions/workflows/build.yml/badge.svg)](https://github.com/an-dr/commits/actions/workflows/build.yml) [![Latest release](https://img.shields.io/github/v/release/an-dr/commits)](https://github.com/an-dr/commits/releases/latest) [![MIT license](https://img.shields.io/github/license/an-dr/commits)](LICENSE) [![Powered by bones](https://img.shields.io/badge/powered%20by-bones-e8e2d4?labelColor=2b2b2b)](https://github.com/an-dr/bones) [![AI Level 3](https://ai-level.dev/badge/standard/3.svg)](https://ai-level.dev/level-3) [![Supports Transparent Agent](https://img.shields.io/badge/supports-transparent_agent-2f7fd6?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTggMGwxLjkgNi4xTDE2IDhsLTYuMSAxLjlMOCAxNmwtMS45LTYuMUwwIDhsNi4xLTEuOXoiLz48L3N2Zz4%3D)](https://github.com/an-dr/transparent-agent)
 
 ![Commits browsing the VS Code repository with branches, a commit graph, and changed files](docs/README/screenshot.png)
 
-## AI ready
+## Works with AI agents
 
 Commits works with the AI coding tools you already use: Claude Code, Codex, GitHub Copilot CLI, Antigravity, and DeepSeek Harness. It calls no language model itself and needs no account or key.
 
 - **Agents that know your reviews.** Ask your agent to fix a code review, and it resolves each comment with a reply that says what changed. Or have it write the review, and decide on each finding in Commits. The verdict stays yours.
 - **Set up by the installer.** The Install window finds the AI tools on your computer and adds the skills to the ones you tick. Updating Commits updates the skills, and one you edited is kept.
 - **You see what the agent does.** A star in the main bar shows how far the agent is in its plan: blue while it works, amber when it has a question or a problem. A click opens the progress view: what is done, what happens now, what comes next, and what the agent decided on its own. Any agent can report this way, through the open [Transparent Agent](vendor/transparent-agent/README.md) standard.
-- **One workspace, nothing else.** The [VS Code extension](apps/vscode/README.md#ai-ready) puts the skills into the workspace and its `AGENTS.md`, and leaves the rest of the computer alone.
+- **One workspace, nothing else.** The [VS Code extension](apps/vscode/README.md#works-with-ai-agents) puts the skills into the workspace and its `AGENTS.md`, and leaves the rest of the computer alone.
 
-![The progress view of Commits: Claude Code waits for an answer; the plan shows what is done, the current step, and what comes next, beside a decision](docs/README/ai-progress.png)
+![The progress view of Commits showing an agent working through a plan with a Follow current toggle, step status badges, dated decisions, and an extension workflow](docs/README/ai-progress-flow.png)
 
 [What you can do with it](docs/use-cases/ai.md) · [The skills](assets/agent-plugins/README.md)
 
@@ -38,7 +38,7 @@ The release ZIP contains the app payload. To install the app for your user accou
 
 ## Features
 
-- Review changes with comments on the lines, alone or with [an AI agent](#ai-ready); see [reviews](docs/use-cases/reviews.md).
+- Review changes with comments on the lines, alone or with [an AI agent](#works-with-ai-agents); see [reviews](docs/use-cases/reviews.md).
 - Browse commit history and switch between repositories.
 - Inspect commits, changed files, and diffs with syntax highlighting; see [commit details](docs/commit-details.md).
 - Commit or amend with a chosen author from the details area under the files.

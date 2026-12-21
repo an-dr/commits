@@ -48,7 +48,7 @@ Commits teaches AI coding tools how to work with it, and shows what an agent is 
 - **Actor**: Developer.
 - **Goal**: follow running work without reading the agent's chat.
 - **Flow**: open the repository in Commits or VS Code while an agent that follows the [Transparent Agent standard](../../vendor/transparent-agent/README.md) works in it; click the status to open the progress view: the task and when it is done, both in full, the questions, what is done, what happens now, what comes next, and what the agent decided. Back returns to the graph.
-- **Success**: a star in the status pill of the main bar shows how far the plan is: blue while the agent works, amber when it has a question or a problem, faded when it went silent. The sidebar of the VS Code extension has the same pill, where a click on the star opens the progress view in the Commits tab, and the status bar of VS Code also names the agent and the current part. The progress view follows the work while it is open. The star disappears when the work ends.
+- **Success**: a star in the status pill of the main bar shows how far the plan is: blue while the agent works, amber when it has a question or a problem, faded when it went silent or finished. When no work is running, the star reflects whether Commits AI instructions are present and current in the repository's `AGENTS.md`, with right-click actions to install, update, or remove them. The sidebar of the VS Code extension has the same pill, where a click on the star opens the progress view in the Commits tab, and the status bar of VS Code also names the agent and the current part. The progress view follows the work while it is open.
 
 ### UC-AI-07: Have an agent fix the comments of a review
 

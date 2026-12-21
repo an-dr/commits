@@ -1,13 +1,13 @@
 <div align="center">
   <samp>
     <h1>Commits – Git Graph for Visual Studio Code</h1>
-    <h3>An AI-ready Git graph with visual history, branch actions, code reviews, and repository controls.</h3>
+    <h3>An AI-friendly Git graph with visual history, branch actions, code reviews, and repository controls.</h3>
   </samp>
 </div>
 
 ![Commits graph in a VS Code editor tab, with branches, the commit graph, and changed files](docs/README/screenshot.png)
 
-## AI ready
+## Works with AI agents
 
 Let the AI agents you already use work with your code reviews, and see what they are doing. The extension calls no language model and needs no account or key.
 
