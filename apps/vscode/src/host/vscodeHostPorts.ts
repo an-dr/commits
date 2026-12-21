@@ -57,7 +57,10 @@ export const vscodeWatcherPort: WatcherPort = {
     const watchers: vscode.FileSystemWatcher[] = [];
     const normalizedRepo = repoPath.replace(/\\/g, "/").replace(/\/+$/, "");
 
-    const bind = (watcher: vscode.FileSystemWatcher, mapPath: (uri: vscode.Uri) => string | null) => {
+    const bind = (
+      watcher: vscode.FileSystemWatcher,
+      mapPath: (uri: vscode.Uri) => string | null
+    ) => {
       const report = (uri: vscode.Uri) => {
         const mapped = mapPath(uri);
         if (mapped !== null) {
@@ -72,7 +75,9 @@ export const vscodeWatcherPort: WatcherPort = {
 
     // Working tree watcher using RelativePattern so external/multi-root paths work reliably.
     bind(
-      vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(repoPath), "**")),
+      vscode.workspace.createFileSystemWatcher(
+        new vscode.RelativePattern(vscode.Uri.file(repoPath), "**")
+      ),
       (uri) => getPathFromUri(uri)
     );
 
@@ -82,7 +87,9 @@ export const vscodeWatcherPort: WatcherPort = {
       const metaPrefix = `${metaDir.replace(/\\/g, "/").replace(/\/+$/, "")}/`;
       const metaPrefixLower = metaPrefix.toLowerCase();
       bind(
-        vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(metaDir), "**")),
+        vscode.workspace.createFileSystemWatcher(
+          new vscode.RelativePattern(vscode.Uri.file(metaDir), "**")
+        ),
         (uri) => {
           const full = getPathFromUri(uri);
           if (!full.toLowerCase().startsWith(metaPrefixLower)) {

@@ -140,7 +140,9 @@ describe("the reviews in the status pill", () => {
   it("offers Show all reviews and confirmed Remove all reviews on right-click", () => {
     status.render([review("1", "o"), review("2", "r")], false);
     button().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
-    const ctxItems = Array.from(document.querySelectorAll<HTMLElement>("#contextMenu .contextMenuItem"));
+    const ctxItems = Array.from(
+      document.querySelectorAll<HTMLElement>("#contextMenu .contextMenuItem")
+    );
     expect(ctxItems.map((el) => el.textContent)).toEqual([
       "Show all reviews...",
       "Remove all reviews..."
