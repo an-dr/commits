@@ -1,8 +1,42 @@
 import { age } from "./age";
 import type { LocalizedStrings } from "./l10nContract";
 
-/** One line of an extension. Those with the same label belong together. */
-export type AgentItem = string | { readonly label: string; readonly text: string };
+/** A choice the agent made on its own; when and by whom, when the file says so. */
+export interface AgentDecision {
+  readonly text: string;
+  readonly at?: string;
+  readonly agent?: string;
+}
+
+/** One step of a work plan or an extension flow. */
+export interface AgentStep {
+  readonly name: string;
+  readonly state: "done" | "current" | "next";
+  readonly status?: string;
+}
+
+/** A workflow or lifecycle pipeline shown inside an extension. */
+export interface AgentFlowItem {
+  readonly kind: "flow";
+  readonly label?: string;
+  readonly steps: readonly AgentStep[];
+}
+
+/** A progress counter shown inside an extension. */
+export interface AgentProgressItem {
+  readonly kind: "progress";
+  readonly label?: string;
+  readonly done: number;
+  readonly total: number;
+  readonly text?: string;
+}
+
+/** One entry of an extension: a plain line, a labelled line, a flow, or a progress counter. */
+export type AgentItem =
+  | string
+  | { readonly label: string; readonly text: string }
+  | AgentFlowItem
+  | AgentProgressItem;
 
 /**
  * What an AI agent reports about its work in a repository, by the Transparent
@@ -11,15 +45,18 @@ export type AgentItem = string | { readonly label: string; readonly text: string
  */
 export interface AgentWork {
   readonly task: string;
-  readonly doneWhen?: string;
-  readonly state: "working" | "waiting";
+  /** What will be true at the end, one condition each. */
+  readonly doneWhen?: readonly string[];
+  /** Finished work is kept for the person to read until they agree to remove it. */
+  readonly state: "working" | "waiting" | "finished";
   readonly updatedAt: string;
   readonly startedAt?: string;
+  readonly finishedAt?: string;
   readonly agent?: string;
-  readonly plan?: readonly { readonly name: string; readonly state: "done" | "current" | "next" }[];
+  readonly plan?: readonly AgentStep[];
   readonly step?: string;
   readonly waitingFor?: readonly string[];
-  readonly decisions?: readonly string[];
+  readonly decisions?: readonly AgentDecision[];
   /** What the agent's workflow or tools add, each under a heading of its own. */
   readonly extensions?: readonly { readonly name: string; readonly title: string; readonly items: readonly AgentItem[] }[];
   /** Not updated lately, so the agent may have stopped. */
@@ -33,7 +70,7 @@ export interface AgentProgress {
 }
 
 /** How much attention the status asks for, rising. */
-export type AgentProgressTone = "working" | "stale" | "waiting" | "unreadable";
+export type AgentProgressTone = "finished" | "working" | "stale" | "waiting" | "unreadable";
 
 export interface AgentProgressView {
   readonly tone: AgentProgressTone;
@@ -58,10 +95,15 @@ export function viewAgentProgress(progress: AgentProgress, now: Date, l10n: Loca
   const work = progress.progress;
   if (work === undefined || work === null) return null;
   const waitingFor = work.waitingFor ?? [];
-  const updated = age(work.updatedAt, now, l10n);
+  const updated = age(work.state === "finished" ? (work.finishedAt ?? work.updatedAt) : work.updatedAt, now, l10n);
   const tone = work.stale ? "stale" : work.state;
   const doing = `${work.agent || l10n.progressAgent}: ${currentPart(work) || work.task}`;
-  const line = { working: "{0}", waiting: l10n.progressLineWaiting, stale: l10n.progressLineStale }[tone];
+  const line = {
+    working: "{0}",
+    waiting: l10n.progressLineWaiting,
+    stale: l10n.progressLineStale,
+    finished: l10n.progressLineFinished
+  }[tone];
   const details = [
     { name: l10n.progressWaiting, value: waitingFor.join("\n") },
     { name: l10n.progressPartCurrent, value: work.step ?? "" },
@@ -86,10 +128,11 @@ export interface AgentItemGroup {
   readonly texts: readonly string[];
 }
 
-/** Puts neighbouring items with the same label together, in their order. */
+/** Puts neighbouring text items with the same label together, in their order. Structured `flow` and `progress` items are skipped. */
 export function groupItems(items: readonly AgentItem[]): AgentItemGroup[] {
   const groups: { label: string | null; texts: string[] }[] = [];
   for (const item of items) {
+    if (typeof item !== "string" && "kind" in item) continue;
     const label = typeof item === "string" ? null : item.label;
     const text = typeof item === "string" ? item : item.text;
     const last = groups.at(-1);

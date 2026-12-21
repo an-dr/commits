@@ -697,6 +697,9 @@ body.fullDiffPanelHidden #fullDiffPanel {
   font-family: var(--vscode-editor-font-family, monospace);
   font-size: calc(var(--vscode-editor-font-size, 12px) * var(--review-diff-scale, 1));
 }
+#fullDiffContent > .diffView {
+  height: 100%;
+}
 #fullDiffContent .diffRow,
 #fullDiffContent .diffSbsRow {
   font-family: var(--vscode-editor-font-family, monospace);
@@ -2116,6 +2119,12 @@ body.vscode-light .gitRef {
 }
 .statusPart[data-urgency="normal"] svg {
   opacity: 0.62;
+}
+.statusPart[data-urgency="uninitialized"] svg {
+  opacity: 0.32;
+}
+.statusPart[data-urgency="uninitialized"]:hover svg {
+  opacity: 0.72;
 }
 .statusPart[data-urgency="stale"] {
   opacity: 0.5;
@@ -4602,11 +4611,39 @@ body:has(> .reviewView) #dialog.active {
 }
 .progressCard h2 {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin: 0 0 8px;
   font-size: 13px;
   font-weight: 600;
+}
+.progressPlanTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.progressFollowBtn {
+  padding: 1px 8px;
+  border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.45));
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+  opacity: 0.78;
+  cursor: pointer;
+}
+.progressFollowBtn:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+}
+.progressFollowBtn.active {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--git-graph-primary, #6ba2f2) 60%, transparent);
+  background: color-mix(in srgb, var(--git-graph-primary, #6ba2f2) 18%, transparent);
 }
 .progressCounter {
   font-weight: 400;
@@ -4624,6 +4661,26 @@ body:has(> .reviewView) #dialog.active {
 .progressList li + li,
 .progressGroups > .progressLabel ~ .progressLabel {
   margin-top: 6px;
+}
+div.progressGoal .progressList {
+  margin-top: 4px;
+  padding-left: 18px;
+  list-style: disc;
+}
+.progressDecisions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.progressDecisions li + li {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--vscode-widget-border);
+}
+.progressDecisionMade {
+  display: block;
+  font-size: 11px;
+  opacity: 0.7;
 }
 .progressNotice {
   padding: 60px 24px;
@@ -4652,8 +4709,10 @@ body:has(> .reviewView) #dialog.active {
 /* The plan is drawn as the graph draws a branch: a line through its marks. */
 .progressParts {
   margin: 0;
-  padding: 0;
+  padding: 0 4px 0 0;
   list-style: none;
+  max-height: 290px;
+  overflow-y: auto;
 }
 .progressPart {
   position: relative;
@@ -4696,10 +4755,67 @@ body:has(> .reviewView) #dialog.active {
   font-weight: 600;
 }
 .progressPartText {
+  flex: 1 1 auto;
   min-width: 0;
+}
+.progressPartHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.progressPartStatus {
+  flex: 0 0 auto;
+  padding: 0 7px;
+  border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.45));
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.progressPart[data-state="current"] .progressPartStatus {
+  border-color: color-mix(in srgb, var(--git-graph-primary, #6ba2f2) 60%, transparent);
+  background: color-mix(in srgb, var(--git-graph-primary, #6ba2f2) 16%, transparent);
+  opacity: 1;
 }
 .progressStep {
   display: block;
   margin-top: 2px;
   opacity: 0.8;
+}
+.progressExtBlock + .progressExtBlock,
+.progressExtBlock + .progressLabel,
+.progressList + .progressExtBlock {
+  margin-top: 10px;
+}
+.progressFlow {
+  max-height: none;
+  overflow: visible;
+  padding-right: 0;
+}
+.progressBarRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.progressBarTrack {
+  flex: 1 1 auto;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+}
+.progressBarFill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--git-graph-primary, #6ba2f2);
+}
+.progressBarMeta {
+  flex: 0 0 auto;
+  font-size: 11px;
+  opacity: 0.8;
+  white-space: nowrap;
 }
