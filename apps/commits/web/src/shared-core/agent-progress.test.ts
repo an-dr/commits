@@ -47,8 +47,8 @@ describe("viewAgentProgress", () => {
     const more: AgentWork = {
       ...work,
       step: "Comparing colours",
-      doneWhen: "Every folder has one colour",
-      decisions: ["Copy instead of move"],
+      doneWhen: ["Every folder has one colour"],
+      decisions: [{ text: "Copy instead of move" }],
       extensions: [{ name: "photo-sorter", title: "Colours", items: ["By hue"] }],
     };
     expect(viewAgentProgress({ progress: more }, now, l10n)?.details).toEqual([

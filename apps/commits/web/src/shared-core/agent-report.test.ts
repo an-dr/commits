@@ -2,7 +2,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { isReportFile, readAgentReport } from "@an-dr/commits-core-protocol/agentReport";
+import {
+  inspectAgentInstructions,
+  isReportFile,
+  readAgentReport,
+  removeAgentInstructions,
+  setAgentInstructions
+} from "@an-dr/commits-core-protocol/agentReport";
 
 const updatedAt = "2026-12-15T16:20:00Z";
 const minimal = { format: 1, task: "Sort the wallpapers", state: "working", updatedAt };
@@ -11,6 +17,7 @@ const full = {
   doneWhen: "Every picture is in a folder of its colour",
   state: "waiting",
   startedAt: "2026-12-15T16:02:11.123Z",
+  finishedAt: "2026-12-15T17:00:00Z",
   agent: "Claude Code",
   plan: [
     { name: "Read", state: "done" },
@@ -33,9 +40,27 @@ describe("readAgentReport", () => {
     const files = { "progress.photo-sorter.json": JSON.stringify(sorter), "progress.unlisted.json": '{"title":"No"}' };
     expect(read(full, files).progress).toEqual({
       ...fields,
+      doneWhen: [full.doneWhen],
+      decisions: [{ text: "Copy instead of move" }],
       extensions: [{ name: "photo-sorter", title: "Colours", items: sorter.items }],
       stale: false,
     });
+  });
+
+  it("reads finished work, conditions, and decisions with when and by whom", () => {
+    const decision = { text: "Grey goes with black", at: "2026-12-15T16:30:00Z", agent: "Claude Code" };
+    const finished = {
+      ...minimal,
+      state: "finished",
+      finishedAt: "2026-12-15T17:00:00Z",
+      doneWhen: ["Sorted", "No duplicates"],
+      decisions: ["Copy instead of move", decision],
+    };
+    const work = read(finished, {}, "2026-12-17T00:00:00Z").progress;
+    expect(work?.state).toBe("finished");
+    expect(work?.stale).toBe(false);
+    expect(work?.doneWhen).toEqual(["Sorted", "No duplicates"]);
+    expect(work?.decisions).toEqual([{ text: "Copy instead of move" }, decision]);
   });
 
   it("keeps a long task whole and ignores fields it does not know", () => {
@@ -116,5 +141,86 @@ describe("isReportFile", () => {
   it("takes the progress file and its extensions only", () => {
     const names = ["progress.json", "progress.photo-sorter.json", "progress.json.tmp", "notes.json", "progress.md"];
     expect(names.filter(isReportFile)).toEqual(["progress.json", "progress.photo-sorter.json"]);
+  });
+});
+
+describe("transparent-agent AGENTS.md instructions", () => {
+  it("detects missing, current, and outdated sections and updates or removes them cleanly", () => {
+    expect(inspectAgentInstructions(null)).toBe("missing");
+    expect(inspectAgentInstructions("# Project\n")).toBe("missing");
+
+    const installed = setAgentInstructions("# Project\n");
+    expect(inspectAgentInstructions(installed)).toBe("current");
+    expect(installed).toContain("# Project");
+
+    const outdated = installed.replace("Report work of several steps", "Old instructions");
+    expect(inspectAgentInstructions(outdated)).toBe("outdated");
+
+    const updated = setAgentInstructions(outdated);
+    expect(inspectAgentInstructions(updated)).toBe("current");
+
+    const removed = removeAgentInstructions(updated);
+    expect(removed).toBe("# Project\n");
+    expect(inspectAgentInstructions(removed)).toBe("missing");
+
+    expect(removeAgentInstructions(setAgentInstructions(null))).toBeNull();
+  });
+
+  it("reads optional step status on active plan items and drops it on done items", () => {
+    const parsed = read({
+      ...minimal,
+      plan: [
+        { name: "First", state: "done", status: "Testing" },
+        { name: "Second", state: "current", status: "Implementation" },
+        { name: "Third", state: "next" }
+      ]
+    });
+    expect(parsed.progress?.plan).toEqual([
+      { name: "First", state: "done" },
+      { name: "Second", state: "current", status: "Implementation" },
+      { name: "Third", state: "next" }
+    ]);
+  });
+
+  it("reads flow and progress typed items in extensions", () => {
+    const ext = {
+      title: "an-dr agents",
+      items: [
+        {
+          kind: "flow",
+          label: "Spec",
+          steps: [
+            { name: "Request", state: "done" },
+            { name: "Plan", state: "current", status: "Waiting" },
+            { name: "Build", state: "next" }
+          ]
+        },
+        { kind: "progress", label: "Build iterations", done: 1, total: 3, text: "core" },
+        { label: "Page", text: "tmp-agent-progress.html" }
+      ]
+    };
+    const parsed = read({ ...minimal, extensions: ["an-dr-agents"] }, { "progress.an-dr-agents.json": JSON.stringify(ext) });
+    expect(parsed.progress?.extensions).toEqual([{ name: "an-dr-agents", title: "an-dr agents", items: ext.items }]);
+  });
+
+  it("preserves CRLF line endings and handles trailing spaces on AGENTS.md section markers", async () => {
+    const {
+      inspectAgentInstructions,
+      removeAgentInstructions,
+      setAgentInstructions
+    } = await import("@an-dr/commits-core-protocol/agentReport");
+
+    const crlf = "# Project\r\n\r\nNotes.\r\n";
+    const installed = setAgentInstructions(crlf);
+    expect(installed).not.toMatch(/(?<!\r)\n/);
+    expect(inspectAgentInstructions(installed)).toBe("current");
+
+    const withTrailingSpaces =
+      "<!-- ai-section:begin id=commits mode=permanent -->   \nOld body\n<!-- ai-section:end id=commits -->  \n";
+    expect(inspectAgentInstructions(withTrailingSpaces)).toBe("outdated");
+    const updated = setAgentInstructions(withTrailingSpaces);
+    expect(updated.match(/ai-section:begin/g)?.length).toBe(1);
+    expect(inspectAgentInstructions(updated)).toBe("current");
+    expect(removeAgentInstructions(withTrailingSpaces)).toBeNull();
   });
 });
