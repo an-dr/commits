@@ -6,9 +6,13 @@ import {
   type AgentProgressTone
 } from "@an-dr/commits-core-protocol/agentProgress";
 import {
+  inspectAgentInstructions,
   isReportFile,
   readAgentReport,
+  removeAgentInstructions,
   REPORT_FOLDER,
+  setAgentInstructions,
+  type AgentInstructionsAction,
   type AgentReport
 } from "@an-dr/commits-core-protocol/agentReport";
 import { createLocalizedStrings } from "@an-dr/commits-webview-shell/l10n";
@@ -21,15 +25,20 @@ import type { GitStatusMonitor } from "@/gitStatusMonitor";
 /** Opens the progress view in the Commits tab. */
 export const SHOW_PROGRESS_COMMAND = "statusBar.agentProgress";
 
-/** Where an agent reports its work, extensions included. */
-const REPORT_FILES = `${REPORT_FOLDER}/progress*.json`;
-
 const NO_REPORT: AgentReport = { files: {} };
 
-/** While work runs, it is read again this often, to notice that it went stale. */
+/**
+ * Polled instead of watched with `createFileSystemWatcher`: on Windows, a
+ * watcher scoped to `.transparent-agent/...` opens a directory handle on
+ * `.transparent-agent` itself, blocking deletion (`EBUSY`) when clearing work.
+ */
+const POLL_MS = 1_500;
+
+/** While work runs, the status bar updates this often even if the file is unchanged, to catch staleness. */
 const REFRESH_MS = 60_000;
 
 const ICONS: Readonly<Record<AgentProgressTone, string>> = {
+  finished: "$(check)",
   working: "$(sparkle)",
   stale: "$(history)",
   waiting: "$(sparkle)",
@@ -45,16 +54,20 @@ export class AgentStatusItem implements vscode.Disposable {
   private readonly item: vscode.StatusBarItem;
   private readonly subscriptions: Array<{ dispose(): unknown }>;
   private repo: string | null = null;
-  private watcher: vscode.FileSystemWatcher | null = null;
+  private pollTimer: NodeJS.Timeout | null = null;
   private timer: NodeJS.Timeout | null = null;
   private report = NO_REPORT;
-  private sequence = 0;
+  private generation = 0;
+  private inFlightRead: Promise<void> | null = null;
+  private readRequestedAgain = false;
+  private instructionsQueue: Promise<unknown> = Promise.resolve();
   private readonly listeners = new Set<() => void>();
   private readonly strings = createLocalizedStrings(vscode.l10n.t);
 
   constructor(
     monitor: Pick<GitStatusMonitor, "getStatus" | "onDidChangeStatus">,
-    private readonly config: Pick<Config, "showStatusBarItem">
+    private readonly config: Pick<Config, "showStatusBarItem">,
+    private readonly pollMs = POLL_MS
   ) {
     this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 99999);
     this.item.name = `${EXTENSION_NAME}: ${vscode.l10n.t("AI Agent")}`;
@@ -97,69 +110,194 @@ export class AgentStatusItem implements vscode.Disposable {
     this.item.show();
   }
 
+  /** Installs, updates, or removes the Commits AI instructions section in the active repo's AGENTS.md. */
+  public applyInstructions(action: AgentInstructionsAction): Promise<string | null> {
+    const run = this.instructionsQueue.then(() => this.applyInstructionsNow(action));
+    this.instructionsQueue = run.catch(() => undefined);
+    return run;
+  }
+
+  private async applyInstructionsNow(action: AgentInstructionsAction): Promise<string | null> {
+    const repo = this.repo;
+    if (repo === null) {
+      return "No repository is open.";
+    }
+    const agentsPath = path.join(repo, "AGENTS.md");
+    try {
+      let existing: string | null = null;
+      try {
+        existing = await fs.readFile(agentsPath, "utf8");
+      } catch (error) {
+        if (!isEnoent(error)) {
+          throw error;
+        }
+      }
+      if (action === "delete") {
+        const next = removeAgentInstructions(existing);
+        if (next === null) {
+          if (existing !== null) {
+            try {
+              await fs.unlink(agentsPath);
+            } catch (error) {
+              if (!isEnoent(error)) {
+                throw error;
+              }
+            }
+          }
+        } else if (next !== existing) {
+          await fs.writeFile(agentsPath, next, "utf8");
+        }
+      } else {
+        const next = setAgentInstructions(existing);
+        if (next !== existing) {
+          await fs.writeFile(agentsPath, next, "utf8");
+        }
+      }
+      await this.read();
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  }
+
   private follow(repo: string | null) {
     if (repo === this.repo) {
       return;
     }
+    this.generation++;
     this.repo = repo;
-    this.watcher?.dispose();
-    this.watcher = null;
+    if (this.pollTimer !== null) {
+      clearTimeout(this.pollTimer);
+      this.pollTimer = null;
+    }
     this.show(NO_REPORT);
     if (repo === null) {
       return;
     }
-    const pattern = new vscode.RelativePattern(vscode.Uri.file(repo), REPORT_FILES);
-    this.watcher = vscode.workspace.createFileSystemWatcher(pattern);
-    this.watcher.onDidCreate(() => void this.read());
-    this.watcher.onDidChange(() => void this.read());
-    this.watcher.onDidDelete(() => void this.read());
-    void this.read();
+    void this.poll(this.generation);
   }
 
-  private async read() {
+  private async poll(generation: number): Promise<void> {
+    await this.read();
+    if (generation !== this.generation || this.repo === null) {
+      return;
+    }
+    this.pollTimer = setTimeout(() => void this.poll(generation), this.pollMs);
+  }
+
+  private async read(): Promise<void> {
+    if (this.inFlightRead !== null) {
+      this.readRequestedAgain = true;
+      await this.inFlightRead;
+      return;
+    }
+    const run = this.drainReads();
+    this.inFlightRead = run;
+    try {
+      await run;
+    } finally {
+      if (this.inFlightRead === run) {
+        this.inFlightRead = null;
+      }
+    }
+  }
+
+  private async drainReads(): Promise<void> {
+    this.readRequestedAgain = false;
     const repo = this.repo;
+    const generation = this.generation;
     if (repo === null) {
       return;
     }
-    const sequence = ++this.sequence;
-    const report = await readReport(path.join(repo, REPORT_FOLDER));
-    if (sequence === this.sequence) {
+    const report = await readReport(repo);
+    if (generation === this.generation && !sameReport(this.report, report)) {
       this.show(report);
+    }
+    if (this.readRequestedAgain && this.repo !== null) {
+      await this.drainReads();
     }
   }
 
   private show(report: AgentReport) {
-    // Whatever is being read is older than this.
-    this.sequence++;
     this.report = report;
-    if (this.timer !== null) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
-    if (Object.keys(report.files).length > 0) {
-      this.timer = setTimeout(() => void this.read(), REFRESH_MS);
-    }
+    this.armRefreshTimer();
     this.refresh();
     for (const listener of this.listeners) {
       listener();
     }
   }
+
+  private armRefreshTimer() {
+    if (this.timer !== null) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    if (Object.keys(this.report.files).length > 0 && this.repo !== null) {
+      const generation = this.generation;
+      this.timer = setTimeout(() => {
+        if (generation !== this.generation || this.repo === null) {
+          return;
+        }
+        this.refresh();
+        this.armRefreshTimer();
+      }, REFRESH_MS);
+    }
+  }
 }
 
-async function readReport(folder: string): Promise<AgentReport> {
+function isEnoent(error: unknown): boolean {
+  return error instanceof Error && "code" in error && error.code === "ENOENT";
+}
+
+async function readReport(repo: string): Promise<AgentReport> {
+  const folder = path.join(repo, REPORT_FOLDER);
+  let agentsText: string | null;
+  try {
+    agentsText = await fs.readFile(path.join(repo, "AGENTS.md"), "utf8");
+  } catch {
+    agentsText = null;
+  }
+  const instructions = inspectAgentInstructions(agentsText);
   try {
     const names = (await fs.readdir(folder)).filter(isReportFile);
-    const texts = await Promise.all(
-      names.map((name) => fs.readFile(path.join(folder, name), "utf8"))
+    const entries = await Promise.all(
+      names.map(async (name): Promise<[string, string] | null> => {
+        try {
+          return [name, await fs.readFile(path.join(folder, name), "utf8")];
+        } catch (error) {
+          if (isEnoent(error)) {
+            return null;
+          }
+          throw error;
+        }
+      })
     );
-    return { files: Object.fromEntries(names.map((name, index) => [name, texts[index]])) };
+    return {
+      files: Object.fromEntries(entries.filter((entry): entry is [string, string] => entry !== null)),
+      instructions
+    };
   } catch (error) {
     // No folder, or the work ended while it was read: its removal is reported next.
-    const gone = error instanceof Error && "code" in error && error.code === "ENOENT";
-    return gone
-      ? NO_REPORT
-      : { files: {}, error: error instanceof Error ? error.message : String(error) };
+    return isEnoent(error)
+      ? { files: {}, instructions }
+      : {
+          files: {},
+          error: error instanceof Error ? error.message : String(error),
+          instructions
+        };
   }
+}
+
+function sameReport(a: AgentReport, b: AgentReport): boolean {
+  if (a.error !== b.error || a.instructions !== b.instructions) {
+    return false;
+  }
+  const aKeys = Object.keys(a.files);
+  const bKeys = Object.keys(b.files);
+  if (aKeys.length !== bKeys.length) {
+    return false;
+  }
+  return aKeys.every((key) => a.files[key] === b.files[key]);
 }
 
 function detailText(details: readonly { readonly name: string; readonly value: string }[]): string {

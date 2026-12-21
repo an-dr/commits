@@ -79,7 +79,11 @@ describe("AgentStatusItem", () => {
         return { dispose: () => true };
       }
     };
-    item = new AgentStatusItem(monitor as never, { showStatusBarItem: () => showStatusBarItem });
+    item = new AgentStatusItem(
+      monitor as never,
+      { showStatusBarItem: () => showStatusBarItem },
+      25
+    );
     return { select: (name: string) => listeners[0]({ repo: repo(name) }) };
   }
 
@@ -97,19 +101,17 @@ describe("AgentStatusItem", () => {
     fs.rmSync(root, { recursive: true, force: true });
   });
 
-  it("is absent until an agent reports, and again once it finished", async () => {
+  it("is absent until an agent reports, and again once its folder is removed", async () => {
     setUp();
     expect(mock.shown).toBe(false);
 
     report("one", work);
-    mock.changed();
     await vi.waitFor(() => expect(mock.shown).toBe(true));
     expect(mock.item.text).toBe("$(sparkle) Codex: Fix the review");
     expect(mock.item.backgroundColor).toBeUndefined();
     expect(item!.current().files["progress.json"]).toBe(JSON.stringify(work));
 
-    fs.rmSync(file("one"));
-    mock.changed();
+    fs.rmSync(path.dirname(file("one")), { recursive: true, force: true });
     await vi.waitFor(() => expect(mock.shown).toBe(false));
   });
 
@@ -134,10 +136,8 @@ describe("AgentStatusItem", () => {
     expect(mock.shown).toBe(false);
     select("two");
     await vi.waitFor(() => expect(mock.item.text).toContain("Write the docs"));
-    expect(mock.watched).toEqual([
-      `${repo("one")}/.transparent-agent/progress*.json`,
-      `${repo("two")}/.transparent-agent/progress*.json`
-    ]);
+    // Polling avoids holding a Windows directory handle on `.transparent-agent`.
+    expect(mock.watched).toEqual([]);
   });
 
   it("stays hidden when the status bar items are turned off", async () => {
@@ -145,5 +145,31 @@ describe("AgentStatusItem", () => {
     setUp(false);
     await vi.waitFor(() => expect(item!.current().files["progress.json"]).toBeDefined());
     expect(mock.shown).toBe(false);
+  });
+
+  it("installs, updates, and deletes AGENTS.md instructions and serializes concurrent calls", async () => {
+    fs.mkdirSync(repo("one"), { recursive: true });
+    setUp();
+    await vi.waitFor(() => expect(item!.current().instructions).toBe("missing"));
+
+    expect(await item!.applyInstructions("install")).toBeNull();
+    expect(item!.current().instructions).toBe("current");
+    const agentsPath = path.join(repo("one"), "AGENTS.md");
+    expect(fs.existsSync(agentsPath)).toBe(true);
+
+    // Overlapping delete then install must serialize so the final state is installed.
+    const [delErr, instErr] = await Promise.all([
+      item!.applyInstructions("delete"),
+      item!.applyInstructions("install")
+    ]);
+    expect(delErr).toBeNull();
+    expect(instErr).toBeNull();
+    expect(item!.current().instructions).toBe("current");
+    expect(fs.existsSync(agentsPath)).toBe(true);
+
+    // Deleting when nothing else remains unlinks AGENTS.md.
+    expect(await item!.applyInstructions("delete")).toBeNull();
+    expect(item!.current().instructions).toBe("missing");
+    expect(fs.existsSync(agentsPath)).toBe(false);
   });
 });

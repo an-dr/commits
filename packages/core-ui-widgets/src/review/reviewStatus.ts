@@ -1,8 +1,11 @@
 import type { Review } from "@an-dr/commits-core-protocol/review";
+import { showContextMenu } from "../contextMenu";
+import { showConfirmationDialog } from "../dialog";
 import { l10n } from "../strings";
 import { escapeHtml } from "../utils/html";
 import { toolbarIcons } from "../utils/icons";
 import { addOutsideClickListener } from "../utils/outsideClick";
+import type { ContextMenuElement } from "../webviewTypes";
 
 import { byAttention, commentsHtml, unresolvedCount } from "./reviewSummary";
 
@@ -17,15 +20,19 @@ export interface ReviewStatusActions {
   open(review: Review): void;
   /** Shows the full list, closed reviews included. */
   showAll(): void;
+  /** Removes every writable review in the open repository (called after user confirmation). */
+  removeAll(): void;
 }
 
 /**
  * The reviews part of the status pill. Amber with the number of unresolved
  * comments in open reviews, grey without a number when there are none, absent
- * in a repository without reviews. A click lists the open reviews.
+ * in a repository without reviews. A click lists the open reviews; right-click
+ * offers showing or removing all reviews.
  */
 export class ReviewStatus {
   private reviews: Review[] = [];
+  private removableCount = 0;
   private menu: { root: HTMLElement; anchor: HTMLElement; stop: () => void } | null = null;
 
   constructor(
@@ -33,6 +40,7 @@ export class ReviewStatus {
     private readonly actions: ReviewStatusActions
   ) {
     this.button.addEventListener("click", () => this.toggleMenu(this.button));
+    this.button.addEventListener("contextmenu", (event) => this.onContextMenu(event));
   }
 
   /** Opens the menu under `anchor`, which can also be a button outside the pill, or closes it. */
@@ -45,7 +53,8 @@ export class ReviewStatus {
   }
 
   /** `unreadable`: there are also reviews that cannot be read, which the full list names. */
-  public render(reviews: readonly Review[], unreadable: boolean): void {
+  public render(reviews: readonly Review[], unreadable: boolean, writableCount = reviews.length): void {
+    this.removableCount = writableCount;
     this.reviews = reviews.filter((review) => review.closed === undefined).sort(byAttention);
     this.button.hidden = reviews.length === 0 && !unreadable;
     const unresolved = this.reviews.reduce((sum, review) => sum + unresolvedCount(review), 0);
@@ -64,6 +73,29 @@ export class ReviewStatus {
     } else if (this.menu !== null) {
       this.fillMenu(this.menu.root);
     }
+  }
+
+  private onContextMenu(event: MouseEvent): void {
+    if (document.getElementById("contextMenu") === null) {
+      return;
+    }
+    this.closeMenu();
+    const menuItems: ContextMenuElement[] = [
+      { title: escapeHtml(l10n.reviewsShowAll), onClick: () => this.actions.showAll() }
+    ];
+    if (this.removableCount > 0) {
+      const count = this.removableCount;
+      menuItems.push({
+        title: escapeHtml(l10n.reviewsRemoveAll),
+        onClick: () =>
+          showConfirmationDialog(
+            l10n.reviewsRemoveAllConfirm.replace("{0}", String(count)),
+            () => this.actions.removeAll(),
+            null
+          )
+      });
+    }
+    showContextMenu(event, menuItems, this.button);
   }
 
   private openMenu(anchor: HTMLElement): void {

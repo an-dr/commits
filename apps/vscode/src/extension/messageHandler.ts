@@ -45,6 +45,7 @@ import { workingTreeChanges } from "@an-dr/commits-core-backend/queries/workingT
 import { reviewGit } from "@an-dr/commits-core-backend/reviews/reviewGit";
 import { reviewStore } from "@an-dr/commits-core-backend/reviews/reviewStore";
 import { abbrevCommit } from "@an-dr/commits-core-backend/utils/string";
+import type { AgentInstructionsAction } from "@an-dr/commits-core-protocol/agentReport";
 import type { RepoInProgressType } from "@an-dr/commits-core-protocol/git";
 import { GitFileChangeType } from "@an-dr/commits-core-protocol/git";
 import type {
@@ -143,6 +144,8 @@ export function registerMessageHandlers(
     onShowView?: (asked: AskedView) => void;
     /** Called when the page asks what an AI agent reports. */
     onAgentProgressAsked?: () => void;
+    /** Called when the page asks to install, update, or remove Commits AI instructions. */
+    onAgentInstructions?: (action: AgentInstructionsAction) => Promise<string | null>;
     /** Called after a review file was written or deleted, so other surfaces refresh their marks. */
     onReviewsChanged?: () => void;
     /** Test seam for the non-interactive Git operation runner. */
@@ -354,6 +357,11 @@ export function registerMessageHandlers(
 
   bridge.onMessage("agentProgress", () => {
     deps.onAgentProgressAsked?.();
+  });
+
+  bridge.onMessage("agentInstructions", async (msg) => {
+    const status = (await deps.onAgentInstructions?.(msg.action)) ?? null;
+    bridge.post({ command: "agentInstructions", status });
   });
 
   bridge.onMessage("reviewGit", async (msg) => {

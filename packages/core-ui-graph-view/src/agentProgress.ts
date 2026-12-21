@@ -17,7 +17,11 @@ export class AgentProgressController {
   private open: { view: ProgressView; root: HTMLElement; returnTo: Element | null } | null = null;
 
   constructor() {
-    this.status = new AgentStatus(document.getElementById("agentStatus")!, () => this.openView());
+    this.status = new AgentStatus(
+      document.getElementById("agentStatus")!,
+      () => this.openView(),
+      (action) => sendMessage({ command: "agentInstructions", action })
+    );
     sendMessage({ command: "agentProgress" });
   }
 
@@ -31,7 +35,7 @@ export class AgentProgressController {
     const now = new Date();
     const progress = readAgentReport(this.report, now);
     this.timer = progress.progress ? window.setTimeout(() => this.render(), REFRESH_MS) : null;
-    this.status.render(progress, now);
+    this.status.render(progress, now, this.report.instructions);
     this.open?.view.render(progress, now);
   }
 
