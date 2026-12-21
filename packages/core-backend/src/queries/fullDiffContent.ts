@@ -170,10 +170,17 @@ export async function fullDiffContent(
         ? "HEAD"
         : await resolveParent(git, input.fromHash)
       : input.fromHash;
-  const [diff, endpoints] = await Promise.all([
+  const [rawDiff, endpoints] = await Promise.all([
     readFileDiff(git, input, oldRevision),
     readEndpoints(git, input, oldRevision)
   ]);
+  const diff =
+    !endpoints.oldFile.exists &&
+    endpoints.newFile.exists &&
+    endpoints.newFile.content !== null &&
+    (rawDiff === null || rawDiff === "")
+      ? additionDiff(input.newFilePath, endpoints.newFile.content)
+      : rawDiff;
   return {
     diff,
     oldContent: endpoints.oldFile.content,
@@ -181,4 +188,30 @@ export async function fullDiffContent(
     oldExists: endpoints.oldFile.exists,
     newExists: endpoints.newFile.exists
   };
+}
+
+/** Synthesizes a unified diff for an untracked file that Git itself does not diff. */
+function additionDiff(filePath: string, content: string): string {
+  if (content === "") {
+    return "";
+  }
+  const normalized = content.replace(/\r\n?/g, "\n");
+  const lines = normalized.split("\n");
+  const endsWithNewline = lines[lines.length - 1] === "";
+  if (endsWithNewline) {
+    lines.pop();
+  }
+  const out = [
+    `diff --git a/${filePath} b/${filePath}`,
+    "new file mode 100644",
+    "--- /dev/null",
+    `+++ b/${filePath}`,
+    `@@ -0,0 +1,${lines.length} @@`,
+    ...lines.map((line) => `+${line}`)
+  ];
+  if (!endsWithNewline) {
+    out.push("\\ No newline at end of file");
+  }
+  out.push("");
+  return out.join("\n");
 }
