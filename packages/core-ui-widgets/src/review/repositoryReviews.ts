@@ -53,6 +53,18 @@ export class RepositoryReviews {
     return this.readOnly.has(review.id);
   }
 
+  public writableCount(): number {
+    return this.reviews.filter((review) => !this.isReadOnly(review)).length;
+  }
+
+  /** Deletes every writable review in `repo` sequentially. */
+  public async deleteAllWritable(repo: string): Promise<void> {
+    const targets = this.reviews.filter((review) => !this.isReadOnly(review));
+    for (const review of targets) {
+      await client.deleteReview(repo, review.id);
+    }
+  }
+
   public isOutdated(review: Review): boolean {
     const { branch } = review.target;
     return isOutdated(review, branch === undefined ? undefined : { head: this.headOf(branch), mergedIntoBase: false });

@@ -63,7 +63,8 @@ export class ReviewsController {
       describe: (review) => describeReview(review, this.stored.isOutdated(review)),
       isOpen: (review) => review.id === openReviewId(),
       open: (review) => void this.open(review),
-      showAll: () => this.list.show()
+      showAll: () => this.list.show(),
+      removeAll: () => void this.removeAll()
     });
     const ctx = { now: () => new Date(), author: "" };
     const save = (review: Review) =>
@@ -91,6 +92,25 @@ export class ReviewsController {
     });
   }
 
+  /** Deletes every writable review in the current repository and refreshes the pill and marks. */
+  private async removeAll(): Promise<void> {
+    const repo = this.source.repo();
+    if (repo === null) {
+      return;
+    }
+    try {
+      await this.stored.deleteAllWritable(repo);
+    } catch (error) {
+      showErrorDialog(
+        l10n.reviewsRemoveAll,
+        error instanceof Error ? error.message : String(error),
+        null
+      );
+    } finally {
+      await this.refresh();
+    }
+  }
+
   public all(): readonly Review[] {
     return this.stored.reviews;
   }
@@ -112,7 +132,7 @@ export class ReviewsController {
     this.observe();
     this.decorate();
     this.list.render();
-    this.status.render(this.stored.reviews, this.stored.unreadable.length > 0);
+    this.status.render(this.stored.reviews, this.stored.unreadable.length > 0, this.stored.writableCount());
   }
 
   /** Opens the review with this id, for a reader who picked it outside the page. */

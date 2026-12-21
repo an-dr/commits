@@ -10,6 +10,7 @@ import { AgentStatus } from "@an-dr/commits-core-ui-widgets/agentStatus";
 import { ChangesCard, changeIndexMessage } from "@an-dr/commits-core-ui-widgets/changesCard";
 import type { CommitDraft } from "@an-dr/commits-core-ui-widgets/changesPanelRender";
 import { closeOverlay, CommitComposer } from "@an-dr/commits-core-ui-widgets/commitComposer";
+import { hideContextMenuIfOpen } from "@an-dr/commits-core-ui-widgets/contextMenu";
 import { showConfirmationDialog, showErrorDialog } from "@an-dr/commits-core-ui-widgets/dialog";
 import { Dropdown } from "@an-dr/commits-core-ui-widgets/dropdown";
 import type { FileLayout } from "@an-dr/commits-core-ui-widgets/fileTree";
@@ -109,17 +110,38 @@ const reviewStatus = new ReviewStatus(el("reviewStatus"), {
   describe: (review) => describeReview(review, reviews.isOutdated(review)),
   isOpen: () => false,
   open: (review) => sendMessage({ command: "showView", view: "review", review: review.id }),
-  showAll: () => sendMessage({ command: "showView", view: "reviews" })
+  showAll: () => sendMessage({ command: "showView", view: "reviews" }),
+  removeAll: () => void removeAllReviews()
 });
 
-async function loadReviews() {
-  if (await reviews.load(currentRepo)) {
-    reviewStatus.render(reviews.reviews, reviews.unreadable.length > 0);
+async function removeAllReviews() {
+  const repo = currentRepo;
+  if (repo === null) {
+    return;
+  }
+  try {
+    await reviews.deleteAllWritable(repo);
+  } catch (error) {
+    showErrorDialog(
+      l10n.reviewsRemoveAll,
+      error instanceof Error ? error.message : String(error),
+      null
+    );
+  } finally {
+    await loadReviews();
   }
 }
 
-const agentStatus = new AgentStatus(el("agentStatus"), () =>
-  sendMessage({ command: "showView", view: "progress" })
+async function loadReviews() {
+  if (await reviews.load(currentRepo)) {
+    reviewStatus.render(reviews.reviews, reviews.unreadable.length > 0, reviews.writableCount());
+  }
+}
+
+const agentStatus = new AgentStatus(
+  el("agentStatus"),
+  () => sendMessage({ command: "showView", view: "progress" }),
+  (action) => sendMessage({ command: "agentInstructions", action })
 );
 sendMessage({ command: "agentProgress" });
 
@@ -317,8 +339,9 @@ const composer = new CommitComposer(
   state.amend
 );
 
-// The author window is the only overlay here; a backdrop click or Escape closes it.
+// Dismiss context menus and the author overlay on outside click, leave, right-click, or Escape.
 document.addEventListener("click", (e) => {
+  hideContextMenuIfOpen();
   if (
     (e.target as HTMLElement).id === "ncdOverlay" ||
     (e.target as Element).closest?.("[data-ncd-action=closeModal]")
@@ -326,8 +349,15 @@ document.addEventListener("click", (e) => {
     closeOverlay();
   }
 });
+document.addEventListener("mouseleave", hideContextMenuIfOpen);
+document.addEventListener("contextmenu", (e) => {
+  if (!e.defaultPrevented) {
+    hideContextMenuIfOpen();
+  }
+});
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
+    hideContextMenuIfOpen();
     closeOverlay();
   }
 });
@@ -349,9 +379,14 @@ window.addEventListener("message", (event: MessageEvent<ResponseMessage | HeadSt
   switch (msg.command) {
     case "agentProgress": {
       const now = new Date();
-      agentStatus.render(readAgentReport(msg.report, now), now);
+      agentStatus.render(readAgentReport(msg.report, now), now, msg.report.instructions);
       break;
     }
+    case "agentInstructions":
+      if (msg.status !== null) {
+        showErrorDialog(l10n.progressTitle, msg.status, null);
+      }
+      break;
     case "reviewsChanged":
       void loadReviews();
       break;

@@ -404,6 +404,30 @@ impl CommitsCore {
                 }));
             }
             "agentProgress" => self.send_agent_report(),
+            "agentInstructions" => {
+                let action = message
+                    .get("action")
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                let status = match self.current_repository.clone() {
+                    Some(repo) => {
+                        let root = Path::new(&repo);
+                        match agent_report::apply_instructions(root, action) {
+                            Ok(()) => {
+                                self.agent_report = agent_report::read(root);
+                                self.send_agent_report();
+                                None
+                            }
+                            Err(error) => Some(error),
+                        }
+                    }
+                    None => Some("No repository is open.".into()),
+                };
+                self.send_page(json!({
+                    "command": "agentInstructions",
+                    "status": status,
+                }));
+            }
             "standaloneViewReady" => {
                 self.refresh_health();
                 self.send_sources();

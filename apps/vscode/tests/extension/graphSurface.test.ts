@@ -31,7 +31,11 @@ function createTab(...page: [kind?: "sidebar", onShowView?: () => void]) {
       getStatus: () => ({ repo }),
       onDidChangeStatus: () => disposable
     },
-    agentProgress: { current: () => ({ files: {} }), onDidChange: () => disposable }
+    agentProgress: {
+      current: () => ({ files: {} }),
+      onDidChange: () => disposable,
+      applyInstructions: async () => null
+    }
   } as unknown as GraphServices;
   const surface = attachGraphSurface(
     {

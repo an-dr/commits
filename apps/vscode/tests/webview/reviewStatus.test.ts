@@ -29,17 +29,20 @@ const press = (key: string) =>
 describe("the reviews in the status pill", () => {
   const open = vi.fn();
   const showAll = vi.fn();
+  const removeAll = vi.fn();
   let status: ReviewStatus;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    document.body.innerHTML = '<button id="reviewStatus" hidden></button><p id="elsewhere"></p>';
+    document.body.innerHTML =
+      '<button id="reviewStatus" hidden></button><p id="elsewhere"></p><ul id="contextMenu"></ul><div id="dialogBacking"></div><div id="dialog"></div>';
     setLocalizedStrings(createLocalizedStrings((text) => text));
     status = new ReviewStatus(button(), {
       describe: ({ id }) => ({ name: `Review ${id}`, details: "<i>Commit</i>" }),
       isOpen: ({ id }) => id === "2",
       open,
-      showAll
+      showAll,
+      removeAll
     });
   });
 
@@ -132,5 +135,40 @@ describe("the reviews in the status pill", () => {
     expect(document.activeElement).toBe(menuItems()[1]);
     status.render([], false);
     expect(menu()).toBeNull();
+  });
+
+  it("offers Show all reviews and confirmed Remove all reviews on right-click", () => {
+    status.render([review("1", "o"), review("2", "r")], false);
+    button().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    const ctxItems = Array.from(document.querySelectorAll<HTMLElement>("#contextMenu .contextMenuItem"));
+    expect(ctxItems.map((el) => el.textContent)).toEqual([
+      "Show all reviews...",
+      "Remove all reviews..."
+    ]);
+
+    ctxItems[0].click();
+    expect(showAll).toHaveBeenCalledOnce();
+
+    button().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    document.querySelectorAll<HTMLElement>("#contextMenu .contextMenuItem")[1].click();
+    expect(removeAll).not.toHaveBeenCalled();
+    expect(document.getElementById("dialog")!.textContent).toContain("Remove all 2 review(s)");
+    document.getElementById("dialogAction")!.click();
+    expect(removeAll).toHaveBeenCalledOnce();
+  });
+
+  it("hides Remove all when no reviews are writable and uses the writable count", () => {
+    status.render([review("1", "o"), review("2", "r")], false, 0);
+    button().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    expect(
+      Array.from(document.querySelectorAll<HTMLElement>("#contextMenu .contextMenuItem")).map(
+        (el) => el.textContent
+      )
+    ).toEqual(["Show all reviews..."]);
+
+    status.render([review("1", "o"), review("2", "r")], false, 1);
+    button().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    document.querySelectorAll<HTMLElement>("#contextMenu .contextMenuItem")[1].click();
+    expect(document.getElementById("dialog")!.textContent).toContain("Remove all 1 review(s)");
   });
 });

@@ -14,9 +14,10 @@ function getMenu(): HTMLElement {
 
 /** Opens the menu at the pointer, flipping it when it would leave the viewport. */
 export function showContextMenu(e: MouseEvent, items: ContextMenuElement[], source: HTMLElement) {
-  // Suppress the host's native context menu. Required in browser-based VS Code
-  // (vscode.dev / Codespaces), where it would otherwise render on top of ours.
+  // Suppress the host's native context menu and keep the event from bubbling
+  // to document-level dismiss handlers that would close the menu right away.
   e.preventDefault();
+  e.stopPropagation();
 
   const menu = getMenu();
   let html = "";
