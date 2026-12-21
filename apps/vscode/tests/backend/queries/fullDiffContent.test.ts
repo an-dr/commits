@@ -135,4 +135,23 @@ describe("fullDiffContent", () => {
     expect(result.newExists).toBe(false);
     expect(result.diff).toBe("");
   });
+
+  it("synthesizes an addition diff for an untracked file", async () => {
+    fs.writeFileSync(path.join(repo, "untracked.md"), "line 1\nline 2\n");
+    const result = await fullDiffContent(simpleGit(repo), {
+      repo,
+      fromHash: UNCOMMITTED,
+      toHash: UNCOMMITTED,
+      oldFilePath: "untracked.md",
+      newFilePath: "untracked.md",
+      type: "A",
+      staged: false
+    });
+
+    expect(result.oldExists).toBe(false);
+    expect(result.newExists).toBe(true);
+    expect(result.diff).toContain("@@ -0,0 +1,2 @@");
+    expect(result.diff).toContain("+line 1");
+    expect(result.diff).toContain("+line 2");
+  });
 });

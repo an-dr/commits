@@ -64,6 +64,8 @@ export class FullDiffPanel {
   private changes: HTMLElement[] = [];
   private changeIndex = 0;
   private scrollListenerElem: HTMLElement | null = null;
+  private programmaticScroll = false;
+  private expectedScrollTop = 0;
   private readonly onScroll = () => this.syncChangeIndexToScroll();
   /** Folds the reader expanded in the shared diff, for the file now open. */
   private expanded = new Set<number>();
@@ -304,12 +306,29 @@ export class FullDiffPanel {
     this.updateCounter();
   }
 
+  /** Measures `el`'s vertical offset inside `scroller`, regardless of `offsetParent`. */
+  private offsetInScroller(el: HTMLElement, scroller: HTMLElement): number {
+    const scrollerTop = scroller.getBoundingClientRect().top;
+    const elTop = el.getBoundingClientRect().top;
+    // Headless DOM tests stub `offsetTop` without layout geometry (all rects are 0).
+    if (scrollerTop === 0 && elTop === 0 && el.offsetTop !== 0) {
+      return el.offsetTop;
+    }
+    return elTop - scrollerTop + scroller.scrollTop;
+  }
+
   /** Reports the change the view is currently showing, as the user scrolls. */
   private syncChangeIndexToScroll() {
-    const scrollTop = this.getScrollElem().scrollTop + NAV_MARGIN;
+    const scroller = this.getScrollElem();
+    if (this.programmaticScroll && Math.abs(scroller.scrollTop - this.expectedScrollTop) <= 1) {
+      this.programmaticScroll = false;
+      return;
+    }
+    this.programmaticScroll = false;
+    const scrollTop = scroller.scrollTop + NAV_MARGIN;
     let current = 0;
     for (let i = 0; i < this.changes.length; i++) {
-      if (this.changes[i].offsetTop > scrollTop) {
+      if (this.offsetInScroller(this.changes[i], scroller) > scrollTop) {
         break;
       }
       current = i;
@@ -322,8 +341,12 @@ export class FullDiffPanel {
     if (this.changes.length === 0) {
       return;
     }
+    const scroller = this.getScrollElem();
     this.changeIndex = clamp(this.changeIndex + delta, 0, this.changes.length - 1);
-    this.getScrollElem().scrollTop = this.changes[this.changeIndex].offsetTop - NAV_MARGIN;
+    const target = Math.max(0, this.offsetInScroller(this.changes[this.changeIndex], scroller) - NAV_MARGIN);
+    this.programmaticScroll = true;
+    scroller.scrollTop = target;
+    this.expectedScrollTop = scroller.scrollTop;
     this.updateCounter();
   }
 
