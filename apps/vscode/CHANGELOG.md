@@ -19,6 +19,7 @@
 - Untracked files show their contents as added lines in the diff panel instead of "This file has no contents to show"
 - Next and previous change navigation buttons in the diff panel scroll to each changed block and keep the counter in sync, in both Unified and Split modes
 - Polling `.transparent-agent` instead of watching it with `createFileSystemWatcher` prevents Windows from holding a directory lock (`EBUSY`) when deleting `.transparent-agent`
+- Repository file watching now resolves external Git metadata directories for submodules and linked worktrees (`gitdir:` and `commondir`), uses `RelativePattern`, and watches `packed-refs` and in-progress operation markers so external Git updates reliably refresh the extension
 
 ## [5.0.0] - 2026-12-18
 

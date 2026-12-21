@@ -1,7 +1,7 @@
 import type { Disposable, WatcherPort } from "@an-dr/commits-core-protocol/host/port";
 
 const fileChangeRegex =
-  /(^\.git\/(config|index|HEAD|refs\/stash|refs\/heads\/.*|refs\/remotes\/.*|refs\/tags\/.*)$)|(^(?!\.git).*$)|(^\.git[^/]+$)/;
+  /(^\.git\/(config|index|HEAD|packed-refs|FETCH_HEAD|ORIG_HEAD|MERGE_HEAD|REBASE_HEAD|CHERRY_PICK_HEAD|REVERT_HEAD|BISECT_LOG|rebase-merge\/.*|rebase-apply\/.*|refs\/stash|refs\/heads\/.*|refs\/remotes\/.*|refs\/tags\/.*)$)|(^(?!\.git).*$)|(^\.git[^/]+$)/;
 
 export class RepoFileWatcher {
   private repo: string | null = null;
@@ -22,11 +22,15 @@ export class RepoFileWatcher {
       this.stop();
     }
 
-    this.repo = repo;
+    this.repo = repo.replace(/\\/g, "/").replace(/\/+$/, "");
     this.subscription = this.watcher.watch(repo, (changedPath) => this.refresh(changedPath));
   }
 
   public stop() {
+    if (this.refreshTimeout !== null) {
+      clearTimeout(this.refreshTimeout);
+      this.refreshTimeout = null;
+    }
     if (this.subscription !== null) {
       this.subscription.dispose();
       this.subscription = null;
@@ -42,11 +46,19 @@ export class RepoFileWatcher {
     this.resumeAt = new Date().getTime() + 1500;
   }
 
-  private async refresh(changedPath: string) {
-    if (this.muted) {
+  private refresh(changedPath: string) {
+    if (this.muted || this.repo === null) {
       return;
     }
-    if (!changedPath.replace(this.repo + "/", "").match(fileChangeRegex)) {
+    const relPath = relativeRepoPath(this.repo, changedPath);
+    if (relPath === null) {
+      return;
+    }
+    // Ignore transient Git lock files inside `.git/`; the final rename triggers the real update.
+    if (relPath.startsWith(".git/") && relPath.endsWith(".lock")) {
+      return;
+    }
+    if (!fileChangeRegex.test(relPath)) {
       return;
     }
     if (new Date().getTime() < this.resumeAt) {
@@ -57,7 +69,20 @@ export class RepoFileWatcher {
       clearTimeout(this.refreshTimeout);
     }
     this.refreshTimeout = setTimeout(() => {
+      this.refreshTimeout = null;
       this.repoChangeCallback();
     }, 750);
   }
+}
+
+function relativeRepoPath(repo: string, changedPath: string): string | null {
+  const normalized = changedPath.replace(/\\/g, "/");
+  const prefix = `${repo}/`;
+  if (normalized.startsWith(prefix)) {
+    return normalized.slice(prefix.length);
+  }
+  if (normalized.toLowerCase().startsWith(prefix.toLowerCase())) {
+    return normalized.slice(prefix.length);
+  }
+  return null;
 }
