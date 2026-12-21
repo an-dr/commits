@@ -8,7 +8,7 @@ the bones `CommitsModule` backend, speaks to the operating system, and runs Git
 and repository work on background threads. `web` is the page and speaks to the
 DOM. `scripts` builds the web bundle and `page.html`.
 
-The app is AI ready: its Install window adds skills to the user's AI coding tools, and the status pill in its main bar shows what an agent reports about its work in the open repository. [The AI use cases](../../docs/use-cases/ai.md) say what users reach with it, and the [architecture](../../docs/architecture.md#ai-support) which part does what.
+The app is AI-friendly: its Install window adds skills to the user's AI coding tools, and the status pill in its main bar shows what an agent reports about its work in the open repository. [The AI use cases](../../docs/use-cases/ai.md) say what users reach with it, and the [architecture](../../docs/architecture.md#ai-support) which part does what.
 
 The File menu opens the repository selector, which lists recently opened
 repositories. Settings opens the extension-compatible editor backed by

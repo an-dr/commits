@@ -1,5 +1,5 @@
 {
-  "description": "An AI-ready Git graph with visual history, branch actions, code reviews, and devcontainer support.",
+  "description": "An AI-friendly Git graph with visual history, branch actions, code reviews, and devcontainer support.",
   "command.view": "View Git Graph (git log)",
   "command.openInTab": "Open in Editor Tab",
   "command.addGitRepository": "Add Git Repository...",
