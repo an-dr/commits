@@ -273,7 +273,9 @@ async function readReport(repo: string): Promise<AgentReport> {
       })
     );
     return {
-      files: Object.fromEntries(entries.filter((entry): entry is [string, string] => entry !== null)),
+      files: Object.fromEntries(
+        entries.filter((entry): entry is [string, string] => entry !== null)
+      ),
       instructions
     };
   } catch (error) {

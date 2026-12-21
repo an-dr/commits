@@ -199,7 +199,9 @@ describe("the AI agent in the main bar", () => {
       }
     });
     controller.openView();
-    const flowSteps = Array.from(view()!.querySelectorAll<HTMLElement>(".progressFlow .progressPart"));
+    const flowSteps = Array.from(
+      view()!.querySelectorAll<HTMLElement>(".progressFlow .progressPart")
+    );
     expect(flowSteps.map((s) => s.dataset.state)).toEqual(["done", "current", "next"]);
     expect(view()!.querySelector(".progressBarMeta")!.textContent).toBe("1/3 · core");
   });
