@@ -4,6 +4,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-21
+
 ### Added
 
 - The AI part of the status pill shows when Commits AI instructions (`transparent-agent` and `.commits` reviews) are missing or outdated in the open repository's `AGENTS.md`, and offers right-click actions to install, update, or uninstall them according to the repository's state.
@@ -411,7 +413,8 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - The first standalone build: the shared repository graph and commit table in a bones window, native Git, file-backed settings and state, repository discovery, and credential prompts.
 
-[Unreleased]: https://github.com/an-dr/commits/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/an-dr/commits/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/an-dr/commits/compare/v2.6.0...v3.0.0
 [2.6.0]: https://github.com/an-dr/commits/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/an-dr/commits/compare/v2.4.0...v2.5.0

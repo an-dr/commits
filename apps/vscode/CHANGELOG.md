@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-21
+
 ### Added
 
 - The AI part of the status pill shows when Commits AI instructions (`transparent-agent` and `.commits` reviews) are missing or outdated in the open repository's `AGENTS.md`, and offers right-click actions to install, update, or uninstall them according to the repository's state
@@ -263,7 +265,8 @@ progress in `docs/roadmap/compatibility/transition-plan.md`.
 
 Initial release
 
-[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v5.0.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v5.1.0...HEAD
+[5.1.0]: https://github.com/an-dr/commits/releases/tag/vscode-v5.1.0
 [5.0.0]: https://github.com/an-dr/commits/releases/tag/vscode-v5.0.0
 [4.4.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.4.0
 [4.3.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.3.0
