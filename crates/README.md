@@ -6,7 +6,7 @@ The Git logic both products share, and native modules the desktop app needs and 
 
 `crates/core` holds what the desktop app and the VS Code extension must do the same way ([ADR-028](../docs/developer-guide/architecture/adr/ADR-028-keep-the-git-logic-in-one-rust-core.md)). It is compiled for WebAssembly too, so it touches nothing itself: no process, file, thread, clock, or network, and no dependency that needs one. The logic moves here in the steps of the [roadmap](../docs/developer-guide/roadmap.md).
 
-`crates/core-wasm` wraps it for the extension: one function that takes a request as JSON and returns the reply. `cargo xtask dist --part core` compiles it to `dist/core/commits_core.wasm`, and `packages/core-backend/src/core.ts` loads that file. A new function needs a line in both.
+`crates/core-wasm` wraps it for the extension: `call` answers at once, and `start` and `resume` run an operation that needs Git or a file. All three exchange JSON. `cargo xtask dist --part core` compiles it to `dist/core/commits_core.wasm`, and `packages/core-backend/src/core.ts` loads that file. A new operation is a variant of `Operation` in `crates/core/src/operation.rs` and a function in `packages/core-backend/src/coreHost.ts`.
 
 ## The native modules
 

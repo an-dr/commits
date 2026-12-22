@@ -16,10 +16,6 @@ function filesOf(files: readonly string[]): string[] {
   return named;
 }
 
-export async function stageFiles(git: SimpleGit, input: ActionPayload<"stageFiles">): Promise<void> {
-  await git.raw(["add", "--", ...filesOf(input.files)]);
-}
-
 /** `reset` leaves the working tree untouched, which is what unstaging means. */
 export async function unstageFiles(
   git: SimpleGit,

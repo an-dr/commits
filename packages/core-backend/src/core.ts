@@ -1,4 +1,6 @@
-import type { SubmoduleView, GitWorkingTreeChange } from "@an-dr/commits-core-protocol/models";
+import type { SubmoduleView } from "@an-dr/commits-core-protocol/models";
+
+import type { GitCommand, GitOutput } from "./gitClient";
 
 /**
  * The shared Rust core, compiled to WebAssembly: the Git logic the desktop app
@@ -15,7 +17,16 @@ interface CoreExports {
   memory: { buffer: ArrayBuffer };
   allocate(length: number): number;
   call(request: number, length: number): bigint;
+  start(operation: number, length: number): bigint;
+  resume(answers: number, length: number): bigint;
 }
+
+/** What the core asks its host for while an operation runs. `crates/core/src/system.rs` */
+export type CoreRequest = ({ kind: "git" } & GitCommand) | { kind: "copyIndex"; gitDir: string };
+
+export type CoreAnswer = ({ kind: "git" } & GitOutput) | { kind: "copyIndex"; path: string | null };
+
+type Step = { requests: [id: number, request: CoreRequest][] } | { done: unknown };
 
 /** The effective commit identity and the config level each part came from. */
 export interface AuthorIdentity {
@@ -34,8 +45,11 @@ export function setCoreFile(read: () => Uint8Array): void {
   compiled = null;
 }
 
-/** Runs one call in an instance of its own, so a failed one leaves nothing behind. */
-function call<T>(request: { name: string } & Record<string, string>): T {
+/**
+ * An instance of the core, for one call or operation, so that a failed one
+ * leaves nothing behind. `name` is what an error names.
+ */
+function instantiate(name: string) {
   if (compiled === null) {
     if (readFile === null) {
       throw new Error("The Commits core is used before setCoreFile");
@@ -54,18 +68,44 @@ function call<T>(request: { name: string } & Record<string, string>): T {
   });
   const core = instance.exports as CoreExports;
 
-  const input = new TextEncoder().encode(JSON.stringify(request));
-  const address = core.allocate(input.length);
-  new Uint8Array(core.memory.buffer, address, input.length).set(input);
-  let reply: bigint;
-  try {
-    reply = core.call(address, input.length);
-  } catch (cause: unknown) {
-    throw new Error(`Commits core, ${request.name}: ${failure ?? String(cause)}`, { cause });
+  return (entry: "call" | "start" | "resume", request: unknown): unknown => {
+    const input = new TextEncoder().encode(JSON.stringify(request));
+    let reply: bigint;
+    try {
+      const address = core.allocate(input.length);
+      new Uint8Array(core.memory.buffer, address, input.length).set(input);
+      reply = core[entry](address, input.length);
+    } catch (cause: unknown) {
+      throw new Error(`Commits core, ${name}: ${failure ?? String(cause)}`, { cause });
+    }
+    return JSON.parse(
+      text(Number(BigInt.asUintN(32, reply)), Number(BigInt.asUintN(32, reply >> BigInt(32))))
+    );
+  };
+}
+
+function call<T>(request: { name: string } & Record<string, string>): T {
+  return instantiate(request.name)("call", request) as T;
+}
+
+/**
+ * Runs an operation of the core to its end. `carryOut` does what the core asks
+ * for and never fails: what went wrong is part of its answer. Requests that the
+ * core makes together run at the same time.
+ */
+export async function runInCore<T>(
+  operation: { name: string } & Record<string, unknown>,
+  carryOut: (request: CoreRequest) => Promise<CoreAnswer>
+): Promise<T> {
+  const enter = instantiate(operation.name);
+  let step = enter("start", operation) as Step;
+  while ("requests" in step) {
+    const answers = await Promise.all(
+      step.requests.map(async ([id, request]) => [id, await carryOut(request)])
+    );
+    step = enter("resume", answers) as Step;
   }
-  return JSON.parse(
-    text(Number(BigInt.asUintN(32, reply)), Number(BigInt.asUintN(32, reply >> BigInt(32))))
-  ) as T;
+  return step.done as T;
 }
 
 /** Upstream of each local branch that has one, keyed by branch name. */
@@ -87,15 +127,3 @@ export const parseAuthorIdentity = (output: string) =>
 /** The `git config` calls that write an identity at one level. */
 export const authorIdentityArgs = (user: string, email: string, scope: "local" | "global") =>
   call<string[][]>({ name: "authorIdentityArgs", user, email, scope });
-
-/**
- * Reads `status --porcelain=v2 -z` with the `diff --numstat -z` listings of
- * both sides of the index. `renames` is the listing that pairs unstaged
- * deletions with untracked files, or empty.
- */
-export const parseWorkingTreeChanges = (listings: {
-  status: string;
-  staged: string;
-  unstaged: string;
-  renames: string;
-}) => call<GitWorkingTreeChange[]>({ name: "parseWorkingTreeChanges", ...listings });

@@ -11,10 +11,10 @@ use commits_git::GitRunner;
 use serde::Serialize;
 use serde_json::{json, Value};
 
-use commits_core::git_parsers::{
-    parse_author_identity, parse_numstat_counts, parse_remotes, parse_upstreams,
-    join_unstaged_renames, parse_working_tree_changes, GitWorkingTreeChange,
-};
+use commits_core::git_parsers::{parse_author_identity, parse_remotes, parse_upstreams};
+use commits_core::operation::Operation;
+
+use super::core_host::run_operation;
 
 pub const MAX_LOADED_COMMITS: usize = 2_000;
 /// Compares a merge with its first parent only. With `-m`, a merge that changes
@@ -30,8 +30,6 @@ const DOWNLOAD_TIMEOUT_MS: u32 = 300_000;
 const HISTORY_TIMEOUT_MS: u32 = 60_000;
 /// Keeps a command line within what Windows takes.
 const MAX_STATS_COMMITS: usize = 200;
-/// Beyond this many untracked files, looking for renames would cost more than it tells.
-const MAX_RENAME_CANDIDATES: usize = 1000;
 const MAX_PROJECTIONS_PER_REPO: usize = 24;
 
 #[derive(Debug, Clone, Serialize)]
@@ -508,97 +506,9 @@ impl GitGraphBackend {
         if repo.is_empty() {
             return json!({ "command": "workingTreeChanges", "changes": [], "error": "No repository is open." });
         }
-        let status = self.run_read(
-            repo,
-            vec![
-                "status".into(),
-                "--porcelain=v2".into(),
-                "-z".into(),
-                "--untracked-files=all".into(),
-            ],
-        );
-        if !status.is_ok() {
-            return json!({
-                "command": "workingTreeChanges",
-                "changes": [],
-                "error": first_line_error(&status, "Unable to read the working tree.")
-            });
-        }
-        let staged = self.run_read(
-            repo,
-            vec![
-                "diff".into(),
-                "--numstat".into(),
-                "--find-renames".into(),
-                "-z".into(),
-                "--cached".into(),
-            ],
-        );
-        let unstaged = self.run_read(
-            repo,
-            vec![
-                "diff".into(),
-                "--numstat".into(),
-                "--find-renames".into(),
-                "-z".into(),
-            ],
-        );
-        let changes = parse_working_tree_changes(
-            &status.stdout_lossy(),
-            &parse_numstat_counts(&success_text(&staged)),
-            &parse_numstat_counts(&success_text(&unstaged)),
-        );
-        let renames = self.unstaged_renames(repo, &changes).unwrap_or_default();
-        let changes = join_unstaged_renames(changes, &renames);
-        json!({ "command": "workingTreeChanges", "changes": changes, "error": null })
-    }
-
-    /// The renames among unstaged deletions and untracked files, as a numstat
-    /// listing. Git compares only files its index knows, so the untracked ones
-    /// are added to a copy of the index; the repository's own index is never
-    /// written. Any failure means no renames, which leaves the two rows Git
-    /// reported.
-    fn unstaged_renames(&self, repo: &str, changes: &[GitWorkingTreeChange]) -> Option<String> {
-        let untracked: Vec<&str> = changes
-            .iter()
-            .filter(|c| c.status == "U")
-            .map(|c| c.path.as_str())
-            .collect();
-        let deleted = changes.iter().any(|c| !c.staged && c.status == "D");
-        if !deleted || untracked.is_empty() || untracked.len() > MAX_RENAME_CANDIDATES {
-            return None;
-        }
-        let git_dir = self.run_read(repo, vec!["rev-parse".into(), "--absolute-git-dir".into()]);
-        if !git_dir.is_ok() {
-            return None;
-        }
-        let scratch = tempfile::Builder::new().prefix("commits-index-").tempdir().ok()?;
-        let index = scratch.path().join("index");
-        let paths = scratch.path().join("paths");
-        std::fs::copy(Path::new(git_dir.stdout_lossy().trim()).join("index"), &index).ok()?;
-        std::fs::write(&paths, untracked.join("\0")).ok()?;
-        let run = |args: Vec<String>| {
-            let env = vec![
-                ("GIT_OPTIONAL_LOCKS".into(), "0".into()),
-                ("GIT_INDEX_FILE".into(), index.to_string_lossy().into_owned()),
-            ];
-            let result = self.runner.run_simple(repo, args, env, READ_TIMEOUT_MS);
-            result.is_ok().then(|| result.stdout_lossy().to_string())
-        };
-        run(vec![
-            "--literal-pathspecs".into(),
-            "add".into(),
-            "--intent-to-add".into(),
-            format!("--pathspec-from-file={}", paths.display()),
-            "--pathspec-file-nul".into(),
-        ])?;
-        run(vec![
-            "diff".into(),
-            "--numstat".into(),
-            "--find-renames".into(),
-            "--diff-filter=R".into(),
-            "-z".into(),
-        ])
+        let mut reply = run_operation(&self.runner, repo, Operation::WorkingTreeChanges);
+        reply["command"] = json!("workingTreeChanges");
+        reply
     }
 
     pub fn load_author_identity(&self, repo: &str) -> Value {
