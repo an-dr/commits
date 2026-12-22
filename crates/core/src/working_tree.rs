@@ -1,4 +1,4 @@
-//! The working tree: what has changed, and staging it.
+//! What has changed in the working tree.
 
 use std::collections::BTreeMap;
 
@@ -11,21 +11,8 @@ use crate::system::{GitCommand, System};
 
 /// A large repository on a slow disk takes this long to read, a healthy one does not.
 const READ_TIMEOUT_MS: u32 = 60_000;
-/// Staging writes the content of every file, and stopping it can leave a lock behind.
-const STAGE_TIMEOUT_MS: u32 = 120_000;
 /// Beyond this many untracked files, looking for renames would cost more than it tells.
 const MAX_RENAME_CANDIDATES: usize = 1000;
-
-/// Stages whole files. The reply is the error to show, or null.
-pub async fn stage_files(system: System, files: Vec<String>) -> Value {
-    let mut args = strings(&["add", "--"]);
-    args.extend(files.into_iter().filter(|file| !file.is_empty()));
-    if args.len() == 2 {
-        return json!("Nothing to do.");
-    }
-    let command = GitCommand { args, timeout_ms: STAGE_TIMEOUT_MS, ..Default::default() };
-    json!(system.git(command).await.text().err())
-}
 
 /// Staged and unstaged entries of the working tree, with their line counts.
 pub async fn working_tree_changes(system: System) -> Value {
@@ -108,8 +95,10 @@ mod tests {
     }
 
     fn answer(request: &Request, git: &[(&str, Result<&str, &str>)], index: Option<&str>) -> Answer {
-        let Request::Git(command) = request else {
-            return Answer::CopyIndex { path: index.map(str::to_string) };
+        let command = match request {
+            Request::Git(command) => command,
+            Request::CopyIndex { .. } => return Answer::CopyIndex { path: index.map(str::to_string) },
+            other => panic!("{other:?}"),
         };
         let args = command.args.join(" ");
         let (_, output) = git.iter().find(|(known, _)| *known == args).unwrap_or_else(|| panic!("git {args}"));
@@ -178,18 +167,6 @@ mod tests {
         let git = [(STATUS, Ok("? new.txt\0")), (STAGED, Err("no")), (UNSTAGED, Err("no"))];
         let (reply, rounds) = run(Task::new(working_tree_changes), &git, None);
         assert_eq!((rows(&reply), rounds.len()), (vec!["U:new.txt".to_string()], 1));
-    }
-
-    #[test]
-    fn staging_names_files_after_the_separator_and_reports_why_it_failed() {
-        let stage = |files: &[&str]| {
-            let files = strings(files);
-            Task::new(|system| stage_files(system, files))
-        };
-        assert_eq!(run(stage(&["--force", ""]), &[("add -- --force", Ok(""))], None).0, Value::Null);
-        assert_eq!(run(stage(&["a"]), &[("add -- a", Err("fatal: locked\n"))], None).0, "fatal: locked");
-        let (reply, rounds) = run(stage(&[""]), &[], None);
-        assert_eq!((reply, rounds.len()), (json!("Nothing to do."), 0));
     }
 
     #[test]
