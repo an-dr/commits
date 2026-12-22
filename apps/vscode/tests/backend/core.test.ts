@@ -3,9 +3,13 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { type CoreAnswer, parseRemotes, runInCore } from "@an-dr/commits-core-backend/core";
-import { workingTreeChanges } from "@an-dr/commits-core-backend/coreHost";
-import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
+import {
+  type CoreAnswer,
+  parseSubmoduleEntries,
+  runInCore
+} from "@an-dr/commits-core-backend/core";
+import { answerQuery } from "@an-dr/commits-core-backend/coreHost";
+import { type GitCommand, gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeRepo } from "@tests/backend/helpers";
@@ -22,15 +26,17 @@ const stage = (file: string, delay: number) =>
 
 describe("the shared core", () => {
   it("exchanges text that is not ASCII, in any length", () => {
-    const url = `https://example.com/${"ж🙂".repeat(50_000)}`;
-    expect(parseRemotes(`origin\t${url} (fetch)\n`)).toEqual({ origin: url });
+    const name = "ж🙂".repeat(50_000);
+    expect(parseSubmoduleEntries(`-0123456 ${name}\n`)).toEqual([
+      { path: name, state: "uninitialized" }
+    ]);
   });
 
   it("says where in the core a call failed, and answers the next one", () => {
-    expect(() => parseRemotes(1 as never)).toThrow(
-      /parseRemotes: panicked at crates.core-wasm.src.lib\.rs:\d+:\d+/
+    expect(() => parseSubmoduleEntries(1 as never)).toThrow(
+      /parseSubmoduleEntries: panicked at crates.core-wasm.src.lib\.rs:\d+:\d+/
     );
-    expect(parseRemotes("")).toEqual({});
+    expect(parseSubmoduleEntries("")).toEqual([]);
   });
 
   it("keeps operations that run at the same time apart", async () => {
@@ -38,12 +44,10 @@ describe("the shared core", () => {
   });
 
   it("names the operation and the source line when an answer is wrong", async () => {
-    const wrong = runInCore({ name: "workingTreeChanges" }, () =>
+    const wrong = runInCore({ name: "diffBase", from: "abcd", to: "abcd" }, () =>
       Promise.resolve({ kind: "copyIndex", path: null })
     );
-    await expect(wrong).rejects.toThrow(
-      /workingTreeChanges: panicked at crates.core.src.system\.rs:\d+:\d+/
-    );
+    await expect(wrong).rejects.toThrow(/diffBase: panicked at crates.core.src.system\.rs:\d+:\d+/);
   });
 });
 
@@ -95,13 +99,18 @@ describe("the core's host", () => {
     const client = gitClientFactory(repo, "git");
     let copy = "";
 
-    const { changes } = await workingTreeChanges({
+    const watched = {
       getRepo: client.getRepo,
-      run: (command) => {
+      run: (command: GitCommand) => {
         copy = command.env["GIT_INDEX_FILE"] ?? copy;
         return client.run(command);
       }
-    });
+    };
+    const { changes } = await answerQuery(
+      watched,
+      { command: "workingTreeChanges", repo },
+      { dateType: "Author Date", showUncommittedChanges: true }
+    );
 
     expect(changes.map((change) => change.status)).toEqual(["R"]);
     expect(copy).not.toBe("");

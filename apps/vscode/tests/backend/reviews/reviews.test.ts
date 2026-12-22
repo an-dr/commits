@@ -2,12 +2,10 @@ import * as cp from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { reviewGit } from "@an-dr/commits-core-backend/reviews/reviewGit";
 import { reviewStore } from "@an-dr/commits-core-backend/reviews/reviewStore";
-import { simpleGit } from "simple-git";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { ask, git, makeRepo } from "@tests/backend/helpers";
 
 const repos: string[] = [];
 afterEach(() => {
@@ -97,40 +95,71 @@ describe("reviewGit", () => {
     git(["add", "."], dir);
     git(["commit", "-m", "feature"], dir);
     const head = rev(dir, "HEAD");
-    const sg = simpleGit(dir);
 
-    expect((await reviewGit(sg, 7, { op: "tree", hash: head })).paths).toEqual(["f", "src/b.txt"]);
-    expect((await reviewGit(sg, 1, { op: "range", base: "main", head: "feature" })).hashes).toEqual(
-      [head]
-    );
-    expect((await reviewGit(sg, 1, { op: "resolve", ref: "main" })).hash).toBe(base);
-    expect((await reviewGit(sg, 1, { op: "resolve", ref: "missing" })).hash).toBeNull();
-    expect((await reviewGit(sg, 1, { op: "mergeBase", a: "main", b: "feature" })).hash).toBe(base);
+    expect((await ask(dir, "reviewGit", { requestId: 7, op: "tree", hash: head })).paths).toEqual([
+      "f",
+      "src/b.txt"
+    ]);
     expect(
-      (await reviewGit(sg, 1, { op: "isAncestor", ancestor: "feature", descendant: "main" })).result
+      (await ask(dir, "reviewGit", { requestId: 1, op: "range", base: "main", head: "feature" }))
+        .hashes
+    ).toEqual([head]);
+    expect((await ask(dir, "reviewGit", { requestId: 1, op: "resolve", ref: "main" })).hash).toBe(
+      base
+    );
+    expect(
+      (await ask(dir, "reviewGit", { requestId: 1, op: "resolve", ref: "missing" })).hash
+    ).toBeNull();
+    expect(
+      (await ask(dir, "reviewGit", { requestId: 1, op: "mergeBase", a: "main", b: "feature" })).hash
+    ).toBe(base);
+    expect(
+      (
+        await ask(dir, "reviewGit", {
+          requestId: 1,
+          op: "isAncestor",
+          ancestor: "feature",
+          descendant: "main"
+        })
+      ).result
     ).toBe(false);
     expect(
-      (await reviewGit(sg, 1, { op: "isAncestor", ancestor: "main", descendant: "feature" })).result
+      (
+        await ask(dir, "reviewGit", {
+          requestId: 1,
+          op: "isAncestor",
+          ancestor: "main",
+          descendant: "feature"
+        })
+      ).result
     ).toBe(true);
-    expect((await reviewGit(sg, 1, { op: "author" })).name).toBe("T");
-    expect((await reviewGit(sg, 1, { op: "heads" })).heads).toEqual({ feature: head, main: base });
+    expect((await ask(dir, "reviewGit", { requestId: 1, op: "author" })).name).toBe("T");
+    expect((await ask(dir, "reviewGit", { requestId: 1, op: "heads" })).heads).toEqual({
+      feature: head,
+      main: base
+    });
     expect(
-      (await reviewGit(sg, 1, { op: "files", base, head })).fileChanges?.map((f) => f.newFilePath)
+      (await ask(dir, "reviewGit", { requestId: 1, op: "files", base, head })).fileChanges?.map(
+        (f) => f.newFilePath
+      )
     ).toEqual(["src/b.txt"]);
-    expect((await reviewGit(sg, 1, { op: "show", hash: head, path: "src/b.txt" })).content).toBe(
-      "b\n"
-    );
     expect(
-      (await reviewGit(sg, 1, { op: "show", hash: base, path: "src/b.txt" })).content
+      (await ask(dir, "reviewGit", { requestId: 1, op: "show", hash: head, path: "src/b.txt" }))
+        .content
+    ).toBe("b\n");
+    expect(
+      (await ask(dir, "reviewGit", { requestId: 1, op: "show", hash: base, path: "src/b.txt" }))
+        .content
     ).toBeNull();
-    expect((await reviewGit(sg, 1, { op: "show", hash: head, path: "../x" })).error).toBe(
-      "Invalid revision."
-    );
-    expect((await reviewGit(sg, 1, { op: "range", base: "--output=x", head: "main" })).error).toBe(
-      "Invalid revision."
-    );
-    expect((await reviewGit(sg, 1, { op: "range", base: "a..b", head: "main" })).error).toBe(
-      "Invalid revision."
-    );
+    expect(
+      (await ask(dir, "reviewGit", { requestId: 1, op: "show", hash: head, path: "../x" })).error
+    ).toBe("Invalid revision.");
+    expect(
+      (await ask(dir, "reviewGit", { requestId: 1, op: "range", base: "--output=x", head: "main" }))
+        .error
+    ).toBe("Invalid revision.");
+    expect(
+      (await ask(dir, "reviewGit", { requestId: 1, op: "range", base: "a..b", head: "main" })).error
+    ).toBe("Invalid revision.");
   });
 });

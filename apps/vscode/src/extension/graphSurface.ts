@@ -123,7 +123,7 @@ export function attachGraphSurface(
     config.gitPath(),
     services.askpassEnv
   );
-  const dataSource = new DataSource(gitClient, config.gitPath);
+  const dataSource = new DataSource(config.gitPath);
   let isGraphLoaded = false;
   let wasVisible = host.visible;
   const openViews = new Set<CoveringView>();

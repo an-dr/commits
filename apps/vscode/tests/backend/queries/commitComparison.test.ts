@@ -2,11 +2,9 @@ import * as cp from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { commitComparison } from "@an-dr/commits-core-backend/queries/commitComparison";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { ask, git, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 let base: string;
@@ -46,7 +44,7 @@ afterAll(() => {
 
 describe("commitComparison", () => {
   it("lists every change between two commits with its line counts", async () => {
-    const result = await commitComparison(simpleGit(repo), {
+    const result = await ask(repo, "commitComparison", {
       fromHash: base,
       toHash: tip
     });
@@ -66,7 +64,7 @@ describe("commitComparison", () => {
   });
 
   it("returns nothing for a commit compared with itself", async () => {
-    const result = await commitComparison(simpleGit(repo), {
+    const result = await ask(repo, "commitComparison", {
       fromHash: tip,
       toHash: tip
     });
@@ -76,7 +74,7 @@ describe("commitComparison", () => {
   });
 
   it("reports the failure rather than throwing on an unknown revision", async () => {
-    const result = await commitComparison(simpleGit(repo), {
+    const result = await ask(repo, "commitComparison", {
       fromHash: "does-not-exist",
       toHash: tip
     });

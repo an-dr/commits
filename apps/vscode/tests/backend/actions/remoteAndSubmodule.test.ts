@@ -3,12 +3,11 @@ import * as fs from "node:fs";
 
 import { runAction } from "@an-dr/commits-core-backend/coreHost";
 import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
-import { loadCommits } from "@an-dr/commits-core-backend/queries/loadCommits";
 import { submoduleStatus } from "@an-dr/commits-core-backend/queries/submoduleStatus";
 import { simpleGit } from "simple-git";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { act, git, makeRepo } from "@tests/backend/helpers";
+import { act, ask, git, makeRepo } from "@tests/backend/helpers";
 
 const out = (args: string[], cwd: string) =>
   cp.execFileSync("git", args, { cwd }).toString().trim();
@@ -76,14 +75,12 @@ describe("loadCommits with several branches", () => {
       git(["commit", "--allow-empty", "-m", `on ${branch}`], repo);
     }
 
-    const result = await loadCommits(simpleGit(repo), {
+    const result = await ask(repo, "loadCommits", {
       branchName: "a",
       branches: ["a", "b"],
       maxCommits: 50,
       showRemoteBranches: false,
-      hard: true,
-      dateType: "Author Date",
-      showUncommittedChanges: false
+      hard: true
     });
 
     const messages = result.commits.map((c) => c.message);

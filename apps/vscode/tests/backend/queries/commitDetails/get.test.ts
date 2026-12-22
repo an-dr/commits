@@ -2,12 +2,9 @@ import * as cp from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { commitDetails } from "@an-dr/commits-core-backend/queries/commitDetails";
-import { commitFileStats } from "@an-dr/commits-core-backend/queries/commitFileStats";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { ask, git, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 let commitHash: string;
@@ -23,9 +20,8 @@ afterAll(() => {
 
 describe("commitDetails", () => {
   it("returns commit details with expected fields", async () => {
-    const result = await commitDetails(simpleGit(repo), {
-      commitHash,
-      dateType: "Author Date"
+    const result = await ask(repo, "commitDetails", {
+      commitHash
     });
     expect(result).toEqual({
       commitDetails: {
@@ -43,18 +39,16 @@ describe("commitDetails", () => {
   });
 
   it("returns file changes for the initial commit", async () => {
-    const result = await commitDetails(simpleGit(repo), {
-      commitHash,
-      dateType: "Author Date"
+    const result = await ask(repo, "commitDetails", {
+      commitHash
     });
     expect(result.commitDetails).not.toBeNull();
     expect(result.commitDetails!.fileChanges.length).toBeGreaterThan(0);
   });
 
   it("returns commitDetails: null for an invalid commit hash", async () => {
-    const result = await commitDetails(simpleGit(repo), {
-      commitHash: "deadbeef1234",
-      dateType: "Author Date"
+    const result = await ask(repo, "commitDetails", {
+      commitHash: "deadbeef1234"
     });
     expect(result).toEqual({ commitDetails: null });
   });
@@ -68,28 +62,31 @@ describe("commitDetails", () => {
       git(["commit", "-m", "mod"], repo2);
       const hash = cp.execFileSync("git", ["rev-parse", "HEAD"], { cwd: repo2 }).toString().trim();
 
-      const result = await commitDetails(simpleGit(repo2), {
-        commitHash: hash,
-        dateType: "Author Date"
+      const result = await ask(repo2, "commitDetails", {
+        commitHash: hash
       });
       expect(result.commitDetails).not.toBeNull();
       const changed = result.commitDetails!.fileChanges.find((f) => f.newFilePath === "f");
       expect(changed).toEqual({ oldFilePath: "f", newFilePath: "f", type: "M" });
-      expect(await commitFileStats(simpleGit(repo2), hash)).toEqual({
+      expect((await ask(repo2, "commitFileStats", { commitHash: hash })).stats).toEqual({
         f: [1, 1],
         image: [null, null]
       });
-      expect(await commitFileStats(simpleGit(repo2), "--all")).toBeNull();
+      expect((await ask(repo2, "commitFileStats", { commitHash: "--all" })).stats).toBeNull();
     } finally {
       fs.rmSync(repo2, { recursive: true, force: true });
     }
   });
 
   it("uses commit date when dateType is Commit Date", async () => {
-    const result = await commitDetails(simpleGit(repo), {
-      commitHash,
-      dateType: "Commit Date"
-    });
+    const result = await ask(
+      repo,
+      "commitDetails",
+      {
+        commitHash
+      },
+      { dateType: "Commit Date" }
+    );
     expect(result).toEqual({
       commitDetails: {
         hash: commitHash,
@@ -106,9 +103,8 @@ describe("commitDetails", () => {
   });
 
   it("body contains the commit message", async () => {
-    const result = await commitDetails(simpleGit(repo), {
-      commitHash,
-      dateType: "Author Date"
+    const result = await ask(repo, "commitDetails", {
+      commitHash
     });
     expect(result.commitDetails!.body).toContain("init");
   });

@@ -1,12 +1,9 @@
-import type { GitClient } from "@an-dr/commits-core-backend/gitClient";
 import { describe, expect, it, vi } from "vitest";
 
 import { DataSource } from "@/dataSource";
 
 function createSubject(git: Record<string, unknown>) {
-  const gitClient = { getInstance: () => ({}) } as unknown as GitClient;
   return new DataSource(
-    gitClient,
     () => "git-custom",
     () => git as never
   );

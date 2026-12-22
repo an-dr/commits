@@ -1,12 +1,11 @@
 import * as cp from "node:child_process";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 
-import { fullDiffContent, UNCOMMITTED } from "@an-dr/commits-core-backend/queries/fullDiffContent";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { ask, git, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 let modifyHash: string;
@@ -33,8 +32,7 @@ afterAll(() => {
 
 describe("fullDiffContent", () => {
   it("returns both endpoints and the diff for a modified file", async () => {
-    const result = await fullDiffContent(simpleGit(repo), {
-      repo,
+    const result = await ask(repo, "fullDiffContent", {
       fromHash: modifyHash,
       toHash: modifyHash,
       oldFilePath: "f",
@@ -52,8 +50,7 @@ describe("fullDiffContent", () => {
   it("ignores the user's external diff tool", async () => {
     git(["config", "diff.external", "echo external"], repo);
     try {
-      const result = await fullDiffContent(simpleGit(repo), {
-        repo,
+      const result = await ask(repo, "fullDiffContent", {
         fromHash: modifyHash,
         toHash: modifyHash,
         oldFilePath: "f",
@@ -67,8 +64,7 @@ describe("fullDiffContent", () => {
   });
 
   it("reports the old side as absent for an added file", async () => {
-    const result = await fullDiffContent(simpleGit(repo), {
-      repo,
+    const result = await ask(repo, "fullDiffContent", {
       fromHash: addHash,
       toHash: addHash,
       oldFilePath: "added",
@@ -84,10 +80,9 @@ describe("fullDiffContent", () => {
   it("reads the working tree as the new side for uncommitted changes", async () => {
     fs.writeFileSync(path.join(repo, "f"), "one\nTHREE\n");
     try {
-      const result = await fullDiffContent(simpleGit(repo), {
-        repo,
-        fromHash: UNCOMMITTED,
-        toHash: UNCOMMITTED,
+      const result = await ask(repo, "fullDiffContent", {
+        fromHash: "*",
+        toHash: "*",
         oldFilePath: "f",
         newFilePath: "f",
         type: "M"
@@ -109,8 +104,7 @@ describe("fullDiffContent", () => {
       .toString()
       .trim();
 
-    const result = await fullDiffContent(simpleGit(repo), {
-      repo,
+    const result = await ask(repo, "fullDiffContent", {
       fromHash: rootHash,
       toHash: rootHash,
       oldFilePath: "f",
@@ -125,10 +119,9 @@ describe("fullDiffContent", () => {
   });
 
   it("refuses a working-tree path that escapes the repository", async () => {
-    const result = await fullDiffContent(simpleGit(repo), {
-      repo,
-      fromHash: UNCOMMITTED,
-      toHash: UNCOMMITTED,
+    const result = await ask(repo, "fullDiffContent", {
+      fromHash: "*",
+      toHash: "*",
       oldFilePath: "f",
       newFilePath: "../outside.txt",
       type: "M"
@@ -139,8 +132,7 @@ describe("fullDiffContent", () => {
   });
 
   it("returns a null diff rather than throwing when the path is unknown", async () => {
-    const result = await fullDiffContent(simpleGit(repo), {
-      repo,
+    const result = await ask(repo, "fullDiffContent", {
       fromHash: modifyHash,
       toHash: modifyHash,
       oldFilePath: "missing",
@@ -155,10 +147,9 @@ describe("fullDiffContent", () => {
 
   it("synthesizes an addition diff for an untracked file", async () => {
     fs.writeFileSync(path.join(repo, "untracked.md"), "line 1\nline 2\n");
-    const result = await fullDiffContent(simpleGit(repo), {
-      repo,
-      fromHash: UNCOMMITTED,
-      toHash: UNCOMMITTED,
+    const result = await ask(repo, "fullDiffContent", {
+      fromHash: "*",
+      toHash: "*",
       oldFilePath: "untracked.md",
       newFilePath: "untracked.md",
       type: "A",
@@ -170,5 +161,31 @@ describe("fullDiffContent", () => {
     expect(result.diff).toContain("@@ -0,0 +1,2 @@");
     expect(result.diff).toContain("+line 1");
     expect(result.diff).toContain("+line 2");
+  });
+
+  it("does not follow a link out of the repository, or read a large file", async () => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "ngg-outside-"));
+    try {
+      fs.writeFileSync(path.join(outside, "secret"), "secret");
+      // A junction needs no special right on Windows.
+      fs.symlinkSync(outside, path.join(repo, "link"), "junction");
+      fs.writeFileSync(path.join(repo, "large"), Buffer.alloc(4 * 1024 * 1024 + 1, "x"));
+      for (const newFilePath of ["link/secret", path.join(outside, "secret"), "large"]) {
+        // One after the other, so that a failure names its file.
+        // eslint-disable-next-line no-await-in-loop
+        const result = await ask(repo, "fullDiffContent", {
+          fromHash: "*",
+          toHash: "*",
+          oldFilePath: newFilePath,
+          newFilePath,
+          type: "M"
+        });
+        expect(result, newFilePath).toMatchObject({ newExists: false, newContent: null });
+      }
+    } finally {
+      fs.rmSync(path.join(repo, "link"), { force: true, recursive: true });
+      fs.rmSync(path.join(repo, "large"), { force: true });
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
   });
 });

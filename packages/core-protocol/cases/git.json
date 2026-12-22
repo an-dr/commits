@@ -206,7 +206,8 @@
           "oldContent": "one\n",
           "newContent": "two\n",
           "oldExists": true,
-          "newExists": true
+          "newExists": true,
+          "binary": false
         }
       }
     ]
