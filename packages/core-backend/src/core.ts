@@ -38,14 +38,6 @@ export type CoreAnswer =
 
 type Step = { requests: [id: number, request: CoreRequest][] } | { done: unknown };
 
-/** The effective commit identity and the config level each part came from. */
-export interface AuthorIdentity {
-  name: string;
-  email: string;
-  nameScope: string | null;
-  emailScope: string | null;
-}
-
 let readFile: (() => Uint8Array) | null = null;
 let compiled: object | null = null;
 
@@ -119,19 +111,6 @@ export async function runInCore<T>(
   return step.done as T;
 }
 
-/** Upstream of each local branch that has one, keyed by branch name. */
-export const parseUpstreams = (output: string) =>
-  call<Record<string, string>>({ name: "parseUpstreams", output });
-
-/** Fetch URL of each remote, keyed by remote name. */
-export const parseRemotes = (output: string) =>
-  call<Record<string, string>>({ name: "parseRemotes", output });
-
 /** Reads `git submodule status --recursive`. */
 export const parseSubmoduleEntries = (output: string) =>
   call<SubmoduleView[]>({ name: "parseSubmoduleEntries", output });
-
-/** Reads `git config --show-scope --get-regexp ^user\.(name|email)$`. */
-export const parseAuthorIdentity = (output: string) =>
-  call<AuthorIdentity>({ name: "parseAuthorIdentity", output });
-

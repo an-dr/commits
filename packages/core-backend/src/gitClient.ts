@@ -71,8 +71,7 @@ export function gitEnvironment(extra: Readonly<Record<string, string>> = {}): Re
  */
 export function createGit(
   baseDir: string,
-  gitPath: string,
-  extra: Readonly<Record<string, string>> = {}
+  gitPath: string
 ): SimpleGit {
   return simpleGit({
     baseDir,
@@ -85,7 +84,7 @@ export function createGit(
       allowUnsafeFsMonitor: true,
       allowUnsafeTemplateDir: true
     }
-  }).env(gitEnvironment(extra));
+  }).env(gitEnvironment());
 }
 
 /** What answers Git's questions for a password, as environment variables. */
@@ -156,27 +155,8 @@ export function gitClientFactory(repoPath: string, gitPath: string, askpass?: As
 
   return {
     getInstance: (): SimpleGit => git,
-    /** A separate instance on the same repository, with extra environment variables. */
-    withEnv: (extra: Readonly<Record<string, string>>): SimpleGit =>
-      createGit(repoPath, gitPath, extra),
     run: (command: GitCommand): Promise<GitOutput> => runGit(repoPath, gitPath, command, askpass),
     getRepo: () => repoPath,
-    /** Runs a command that reads `input`, which simple-git cannot give it, and returns its output. */
-    pipe: async (
-      args: readonly string[],
-      input: string,
-      extra: Readonly<Record<string, string>> = {}
-    ): Promise<string> => {
-      const { exitCode, stdout, failure } = await runGit(repoPath, gitPath, {
-        args,
-        input,
-        env: extra
-      });
-      if (failure !== null || exitCode !== 0) {
-        throw new Error(failure ?? `git ${args[0]} exited with ${exitCode}`);
-      }
-      return stdout;
-    },
     setRepo(newRepoPath: string) {
       repoPath = newRepoPath;
       git = createGit(repoPath, gitPath);
