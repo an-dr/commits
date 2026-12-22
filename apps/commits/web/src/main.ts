@@ -6,7 +6,7 @@ import "@an-dr/commits-webview-shell/assets/dropdown.css";
 import { createLocalizedStrings } from "@an-dr/commits-webview-shell/l10n";
 import { buildGraphShell } from "@an-dr/commits-webview-shell/shell";
 import { commitsIconLarge, commitsIconSmall } from "@an-dr/commits-webview-shell";
-import { DEFAULT_SETTINGS, type SettingsDocument } from "./settings-schema";
+import { DEFAULT_SETTINGS, withCoreSetting, type SettingsDocument } from "./settings-schema";
 import type { AiAnswer } from "@an-dr/commits-core-protocol/aiSetup";
 import { toolbarIcons } from "@an-dr/commits-core-ui-widgets/utils/icons";
 import "./standalone-theme.css";
@@ -148,7 +148,6 @@ async function boot(): Promise<void> {
         if (!data.error) {
           appearance.update(activeSettings);
           globalThis.viewState = createViewState(activeSettings);
-          document.body.classList.toggle("newGraphVisual", Boolean(globalThis.viewState.experimentalNewGraphVisual));
           applyLiveSettings?.();
         }
         settingsEditor.finishSave(activeSettings, data.error ?? "");
@@ -205,7 +204,6 @@ async function boot(): Promise<void> {
   const initialSettings = await settingsReady;
   appearance.update(initialSettings);
   globalThis.viewState = createViewState(initialSettings);
-  document.body.classList.toggle("newGraphVisual", Boolean(globalThis.viewState.experimentalNewGraphVisual));
   // The shared graph reads viewState while its module is evaluated, so these
   // imports must not begin until the settings-backed global exists.
   const [{ setWebviewHost }, { startCommitsView, applyLiveSettings: applyLive }] = await Promise.all([
@@ -222,11 +220,10 @@ async function boot(): Promise<void> {
       }
       // Settings are this page's to save; the column chooser writes one.
       if (message.command === "setColumnVisibility") {
-        const core = { ...activeSettings.core, "repository.commits.columnVisibility": message.visibility };
         post({
           command: "standaloneSaveSettings",
           requestId: nextSettingsRequestId++,
-          settings: { ...activeSettings, core },
+          settings: withCoreSetting(activeSettings, "repository.commits.columnVisibility", message.visibility),
         });
         return;
       }
