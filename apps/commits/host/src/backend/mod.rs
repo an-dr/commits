@@ -6,6 +6,7 @@ pub mod gravatar;
 pub mod health;
 pub mod in_progress;
 pub mod module;
+pub mod output_cache;
 pub mod repo_manager;
 pub mod review_store;
 pub mod settings_doc;

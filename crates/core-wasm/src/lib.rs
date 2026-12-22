@@ -71,7 +71,7 @@ mod tests {
     #[test]
     fn an_operation_stops_for_git_and_ends_with_its_reply() {
         let step: Value = serde_json::from_str(&start(r#"{"name":"action","message":{"command":"stageFiles","files":["a"]}}"#)).unwrap();
-        let command = json!({ "kind": "git", "args": ["add", "--", "a"], "input": "", "env": { "GIT_EDITOR": "true" }, "credentials": false, "timeoutMs": 600_000 });
+        let command = json!({ "kind": "git", "args": ["add", "--", "a"], "input": "", "env": { "GIT_EDITOR": "true" }, "credentials": false, "reusable": false, "timeoutMs": 600_000 });
         assert_eq!(step, json!({ "requests": [[1, command]] }));
         let answer = r#"[[1,{"kind":"git","exitCode":1,"stdout":"","stderr":"no","failure":null}]]"#;
         assert_eq!(resume(answer), r#"{"done":"no"}"#);
