@@ -76,6 +76,15 @@ A refactoring needs a description of what must stay the same. This branch writes
 | 1.6 | Load the core in the extension and use its parsers                                                                                                        | `gitOutputParsers.ts` is deleted, and the packaged extension passes its tests on Windows and Linux    |
 | 1.7 | Define the Git and Files interfaces, and try the asynchronous layer on one action, `stageFiles`, and one query with several rounds, finding renamed files | Both hosts run the two through the core, and tests run them with prepared answers and files in memory |
 
+Results, measured on Windows on ARM:
+
+| Condition                       | Result                                                                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| The extension starts as before  | The core is 365 KB. It is read and compiled when first needed, in about 1 ms                                                         |
+| Building stays simple           | `npm` commands build the core. They need Rust with the `wasm32-unknown-unknown` target, and say how to install it when it is missing |
+| Errors can be traced            | A failure names the operation, the Rust file, and the line                                                                           |
+| The asynchronous layer is quick | Listing 500 changed files takes about 50 ms, of which 2 ms are outside Git                                                           |
+
 **Decision after stage 1:** go on only if the packaged extension starts without a noticeable delay, building it stays simple for contributors, and an error in the core can be traced to its source. Otherwise keep the shared cases, which catch drift on their own, and stop here.
 
 If only the asynchronous layer is slow or hard to debug, keep the core and split each query by hand into the commands to run and what to do with their results. The interfaces and the boundary stay the same.
