@@ -1,7 +1,6 @@
 pub mod agent_report;
 pub mod core;
 pub mod core_host;
-pub mod gravatar;
 pub mod health;
 pub mod module;
 pub mod output_cache;

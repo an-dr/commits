@@ -4,6 +4,8 @@
 #![forbid(unsafe_code)]
 
 pub mod action;
+pub mod agent_instructions;
+pub mod avatar;
 pub mod git_parsers;
 pub mod operation;
 pub mod query;

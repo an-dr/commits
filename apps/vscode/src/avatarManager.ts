@@ -4,6 +4,7 @@ import * as http from "node:http";
 import * as https from "node:https";
 import * as url from "node:url";
 
+import { gravatarUrl } from "@an-dr/commits-core-backend/core";
 import { getRemoteUrl } from "@an-dr/commits-core-backend/utils/git";
 import { AvatarCache, ResponseMessage } from "@an-dr/commits-core-protocol/types";
 
@@ -272,16 +273,15 @@ export class AvatarManager {
   }
 
   private async fetchFromGravatar(avatarRequest: AvatarRequestItem) {
-    let hash: string = crypto.createHash("md5").update(avatarRequest.email).digest("hex");
     let img = await this.downloadAvatarImage(
         avatarRequest.email,
-        "https://secure.gravatar.com/avatar/" + hash + "?s=54&d=404"
+        gravatarUrl(avatarRequest.email, "notFound")
       ),
       identicon = false;
     if (img === null) {
       img = await this.downloadAvatarImage(
         avatarRequest.email,
-        "https://secure.gravatar.com/avatar/" + hash + "?s=54&d=identicon"
+        gravatarUrl(avatarRequest.email, "identicon")
       );
       identicon = true;
     }
