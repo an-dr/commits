@@ -1,5 +1,7 @@
 # ADR-007: Separate shared packages from the application
 
+Superseded by [ADR-017](../ADR-017-keep-the-vs-code-extension-in-this-repository.md).
+
 Supersedes the directory placement stated in ADR-002. That decision's
 substance — one wire contract verified by cross-language fixtures — still
 holds; only the path changed, from `proto/` to `ipc/`.

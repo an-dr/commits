@@ -1,7 +1,5 @@
 # ADR-021: Keep repository data in the .commits folder
 
-Supersedes [ADR-018](ADR-018-reviews-are-snapshots-with-follow-ups.md) for the folder the reviews are in; the rest of it stands.
-
 ## Problem
 
 Reviews are in `.tmp-code-review/`. The name says temporary, so people and cleanup scripts take it for something to delete, while it holds the only copy of the reviews. It does not say which application owns it, and it has no place for anything but reviews. AI agents are told the path by the skill that Commits installs, so it is a contract.

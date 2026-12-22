@@ -1,4 +1,6 @@
-# ADR-002: Re-fit authored features onto the MIT tab rather than porting the 2.x tab
+# ADR-VSC-002: Re-fit authored features onto the MIT tab rather than porting the 2.x tab
+
+Superseded by [ADR-VSC-004](ADR-VSC-004-take-the-shared-packages-from-the-commits-submodule.md).
 
 ## Problem
 
@@ -18,15 +20,15 @@ authored code was written against, and that substrate is baseline:
 
 | File                    | Baseline | Lines |
 | ----------------------- | -------: | ----: |
-| `web/textFormatter.ts`  |     100% |   397 |
-| `web/graph.ts`          |      91% |   419 |
-| `web/settingsWidget.ts` |      87% |   345 |
-| `web/main/fileTree.ts`  |      85% |   142 |
-| `web/customSelect.ts`   |      83% |   161 |
-| `web/utils.ts`          |      82% |   409 |
-| `web/dialog.ts`         |      82% |   362 |
-| `web/contextMenu.ts`    |      80% |   117 |
-| `web/findWidget.ts`     |      76% |   292 |
+| `web/textFormatter.ts`  | 100%     | 397   |
+| `web/graph.ts`          | 91%      | 419   |
+| `web/settingsWidget.ts` | 87%      | 345   |
+| `web/main/fileTree.ts`  | 85%      | 142   |
+| `web/customSelect.ts`   | 83%      | 161   |
+| `web/utils.ts`          | 82%      | 409   |
+| `web/dialog.ts`         | 82%      | 362   |
+| `web/contextMenu.ts`    | 80%      | 117   |
+| `web/findWidget.ts`     | 76%      | 292   |
 
 That is roughly 2,644 lines the provenance rule excludes. The authored tab code
 sits on top of Git Graph's tab; separating one from the other is not a matter of

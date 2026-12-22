@@ -1,8 +1,10 @@
 # ADR-019: Run review logic in the page
 
+Superseded by [ADR-027](../ADR-027-run-review-logic-in-the-page.md).
+
 ## Problem
 
-Reviews ship in both products. The desktop app runs Git in its Rust host and never loads the TypeScript backend in `core-backend`; the VS Code extension runs only that TypeScript backend. Review behaviour placed in a backend would be written twice and drift. The desktop app also has a single window ([ADR-012](ADR-012-generic-capabilities-belong-upstream.md); bones keeps one window per user), while reviewers want the review apart from the graph.
+Reviews ship in both products. The desktop app runs Git in its Rust host and never loads the TypeScript backend in `core-backend`; the VS Code extension runs only that TypeScript backend. Review behaviour placed in a backend would be written twice and drift. The desktop app also has a single window ([ADR-012](../ADR-012-generic-capabilities-belong-upstream.md); bones keeps one window per user), while reviewers want the review apart from the graph.
 
 ## Decision
 

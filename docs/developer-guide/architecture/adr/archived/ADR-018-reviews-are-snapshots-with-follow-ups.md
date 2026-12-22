@@ -1,6 +1,6 @@
 # ADR-018: Reviews are snapshots with follow-ups
 
-Superseded by [ADR-021](ADR-021-keep-repository-data-in-the-commits-folder.md) for the folder the reviews are in.
+Superseded by [ADR-025](../ADR-025-reviews-are-snapshots-with-follow-ups.md).
 
 ## Problem
 

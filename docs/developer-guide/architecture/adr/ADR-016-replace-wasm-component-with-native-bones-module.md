@@ -2,9 +2,9 @@
 
 ## Problem
 
-[ADR-001](ADR-001-use-componentized-typescript-for-bounded-orchestration.md) ran the standalone app's product logic in a TypeScript WebAssembly component (`commits.wasm` via StarlingMonkey) so the desktop app could share backend logic with the VS Code extension. In practice, after [ADR-015](ADR-015-split-the-shared-core-into-layered-packages.md) split `packages/core`, the standalone app never imported `packages/core-backend` (it ran Git through native `crates/git`); its only runtime import from `packages/` was a single 232-line parser file (`gitOutputParsers.ts`), while the shared webview UI (`core-ui-widgets`, `core-ui-graph-view`, `webview-shell`) ran in the browser panel rather than in WebAssembly.
+[ADR-001](archived/ADR-001-use-componentized-typescript-for-bounded-orchestration.md) ran the standalone app's product logic in a TypeScript WebAssembly component (`commits.wasm` via StarlingMonkey) so the desktop app could share backend logic with the VS Code extension. In practice, after [ADR-015](ADR-015-split-the-shared-core-into-layered-packages.md) split `packages/core`, the standalone app never imported `packages/core-backend` (it ran Git through native `crates/git`); its only runtime import from `packages/` was a single 232-line parser file (`gitOutputParsers.ts`), while the shared webview UI (`core-ui-widgets`, `core-ui-graph-view`, `webview-shell`) ran in the browser panel rather than in WebAssembly.
 
-Meanwhile, the WebAssembly component caused four of the five open bugs in [techdebt.md](../techdebt.md) (slow startup requiring a 30s load budget and splash screen, UI thread freezes requiring a 20s call budget, a local TCP page server workaround, and broken hot reload on web panels) and required a ~12 MB embedded JS runtime, Wizer/componentize-js build tooling, and a cross-language `ipc/` binary wire contract between host and guest.
+Meanwhile, the WebAssembly component caused four of the five open bugs in [techdebt.md](../../techdebt.md) (slow startup requiring a 30s load budget and splash screen, UI thread freezes requiring a 20s call budget, a local TCP page server workaround, and broken hot reload on web panels) and required a ~12 MB embedded JS runtime, Wizer/componentize-js build tooling, and a cross-language `ipc/` binary wire contract between host and guest.
 
 ## Decision
 

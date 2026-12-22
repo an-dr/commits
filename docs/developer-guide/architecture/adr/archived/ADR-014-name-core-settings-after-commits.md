@@ -1,6 +1,6 @@
 # ADR-014: Name core settings after Commits
 
-> Supersedes the key-naming part of [ADR-009](ADR-009-separate-extension-compatible-and-desktop-settings.md). Its `core`/`app` split and single document stand.
+Superseded by [ADR-024](../ADR-024-keep-one-settings-document-named-after-commits.md).
 
 ## Problem
 

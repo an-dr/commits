@@ -1,6 +1,6 @@
-# ADR-005: Build the sidebar from the shared widgets
+# ADR-VSC-005: Build the sidebar from the shared widgets
 
-> Supersedes the integration-contract part of [ADR-004](ADR-004-take-the-shared-packages-from-the-commits-submodule.md): the contract now names the `core-*` packages. Taking them from the `vendor/commits` submodule stands.
+Superseded by [ADR-023](../ADR-023-build-the-extension-sidebar-from-the-shared-widgets.md).
 
 ## Problem
 

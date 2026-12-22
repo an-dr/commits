@@ -8,12 +8,12 @@
 
 `packages/core` is replaced by four packages, each depending only on those above it:
 
-| Package              | Holds                                                                                      |
-| -------------------- | ------------------------------------------------------------------------------------------ |
-| `core-protocol`      | Message types, repository and Git models, host port interfaces, the localized-string contract |
-| `core-backend`       | Git queries and actions through simple-git, and the Git output parsers                     |
+| Package              | Holds                                                                                          |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| `core-protocol`      | Message types, repository and Git models, host port interfaces, the localized-string contract  |
+| `core-backend`       | Git queries and actions through simple-git, and the Git output parsers                         |
 | `core-ui-widgets`    | Reusable webview widgets and their utilities, including the repository options and commit rows |
-| `core-ui-graph-view` | The full graph view, composed from the widgets                                             |
+| `core-ui-graph-view` | The full graph view, composed from the widgets                                                 |
 
 Each is imported as `@an-dr/commits-core-<name>/<path>`. The repository options (`repoOptions.ts`) and the commit rows (`commitRows.ts`) moved out of the view into the widgets, and the view uses them, so a host composing its own surface shares their code rather than copying it. A host-specific surface, such as the VS Code sidebar, lives in that host and builds on the widgets.
 

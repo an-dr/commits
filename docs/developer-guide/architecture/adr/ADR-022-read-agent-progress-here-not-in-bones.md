@@ -2,7 +2,7 @@
 
 ## Problem
 
-Commits shows what an AI agent reports by the [Transparent Agent standard](../../vendor/transparent-agent/README.md). Reading such a report needs no repository, so the test of [ADR-012](ADR-012-generic-capabilities-belong-upstream.md) would put it into bones. But which standard agents follow is a choice of the product, and one read in bones is made for every product built on it.
+Commits shows what an AI agent reports by the [Transparent Agent standard](../../../../vendor/transparent-agent/README.md). Reading such a report needs no repository, so the test of [ADR-012](ADR-012-generic-capabilities-belong-upstream.md) would put it into bones. But which standard agents follow is a choice of the product, and one read in bones is made for every product built on it.
 
 ## Decision
 

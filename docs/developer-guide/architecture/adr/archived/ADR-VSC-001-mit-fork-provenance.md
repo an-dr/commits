@@ -1,4 +1,6 @@
-# ADR-001: Use neo-git-graph as the MIT source baseline
+# ADR-VSC-001: Use neo-git-graph as the MIT source baseline
+
+Superseded by [ADR-000](../ADR-000-derive-from-the-mit-licensed-neo-git-graph.md).
 
 ## Problem
 

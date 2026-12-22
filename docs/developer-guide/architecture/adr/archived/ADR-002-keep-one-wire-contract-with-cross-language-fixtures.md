@@ -1,5 +1,7 @@
 # ADR-002: Keep one wire contract with cross-language fixtures
 
+Superseded by [ADR-016](../ADR-016-replace-wasm-component-with-native-bones-module.md).
+
 ## Problem
 
 Rust native modules and the TypeScript guest exchange fixed-layout bones
