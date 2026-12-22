@@ -6,7 +6,6 @@ import {
   TOOLS_KEY,
   VS_CODE_TOOL,
   type CoreSettingDefinition,
-  type SettingSection,
   type SettingsDocument,
   type ToolSetting,
 } from "./settings-schema";
@@ -14,8 +13,8 @@ import { DARK_THEMES, LIGHT_THEMES } from "./themes";
 
 type SettingControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLFieldSetElement;
 
-/** Display order for CoreSettingDefinition.section groups; the app-only Appearance fields render before all of these. */
-const SECTION_ORDER: readonly SettingSection[] = ["General", "Toolbar", "Commits Table", "Graph", "Status Bar", "Blame", "Branches", "Experimental"];
+/** Display order for the catalogue's section groups; the app-only Appearance fields render before all of these. */
+const SECTION_ORDER: readonly string[] = ["General", "Toolbar", "Commits Table", "Graph", "Status Bar", "Blame", "Branches", "Experimental"];
 
 /** Modal editor generated from the catalog shared with VSCode Commits. */
 export class SettingsEditor {
@@ -122,7 +121,7 @@ export class SettingsEditor {
       { name: "External tools", element: this.createToolsSection() },
     ];
     for (const section of SECTION_ORDER) {
-      const definitions = CORE_SETTING_DEFINITIONS.filter((definition) => definition.section === section && definition.standalone);
+      const definitions = CORE_SETTING_DEFINITIONS.filter((definition) => definition.section === section && !definition.vscodeOnly);
       if (definitions.length === 0) continue;
       sections.push({
         name: section,
@@ -304,7 +303,7 @@ export class SettingsEditor {
     this.updateManifestUrl.value = settings.app.updateManifestUrl;
     this.populateTool(settings.app[TOOLS_KEY]);
     for (const definition of CORE_SETTING_DEFINITIONS) {
-      if (!definition.standalone) continue;
+      if (definition.vscodeOnly) continue;
       const control = this.controls.get(definition.key)!;
       const value = settings.core[definition.key];
       if (control instanceof HTMLFieldSetElement) {
@@ -326,7 +325,7 @@ export class SettingsEditor {
     if (this.settings === null) return null;
     const core: Record<string, unknown> = { ...this.settings.core };
     for (const definition of CORE_SETTING_DEFINITIONS) {
-      if (!definition.standalone) continue;
+      if (definition.vscodeOnly) continue;
       const control = this.controls.get(definition.key)!;
       if (control instanceof HTMLFieldSetElement) {
         core[definition.key] = Object.fromEntries(Array.from(control.querySelectorAll<HTMLInputElement>("input"))
