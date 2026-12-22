@@ -1,6 +1,7 @@
 //! Commits build tasks, using the same Rust toolchain as the native app.
 mod agent_plugins;
 mod ci;
+mod core;
 mod dist;
 mod native;
 mod package;
@@ -40,7 +41,7 @@ fn run() -> Result {
             native::doctor()
         }
         _ => Err(
-            "usage: cargo xtask doctor | test [--part vscode | cargo test args, default --workspace] | dist [--part web|host|all] [--target <triple>] | dist --part vscode [--commands prebuilt] | dist --part vscode-ai --target <triple> | install-vscode | package-release --platform <platform> [--tag <tag>] [--repository <owner/name>] | ci --platform <platform> [--tag <tag>]"
+            "usage: cargo xtask doctor | test [--part vscode | cargo test args, default --workspace] | dist [--part web|host|all] [--target <triple>] | dist --part core | dist --part vscode [--commands prebuilt] | dist --part vscode-ai --target <triple> | install-vscode | package-release --platform <platform> [--tag <tag>] [--repository <owner/name>] | ci --platform <platform> [--tag <tag>]"
                 .into(),
         ),
     }

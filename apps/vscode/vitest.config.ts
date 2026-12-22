@@ -50,6 +50,7 @@ export default defineConfig({
         test: {
           name: "backend",
           include: ["tests/backend/**/*.test.ts"],
+          setupFiles: ["tests/useCore.ts"],
           // These tests run real Git, dozens of processes each, and starting a
           // process is slow on Windows under load.
           testTimeout: 30_000,
@@ -62,7 +63,8 @@ export default defineConfig({
         resolve: { alias },
         test: {
           name: "core",
-          include: ["tests/core/**/*.test.ts"]
+          include: ["tests/core/**/*.test.ts"],
+          setupFiles: ["tests/useCore.ts"]
         }
       },
       {
@@ -78,6 +80,7 @@ export default defineConfig({
         test: {
           name: "extension",
           include: ["tests/extension/**/*.test.ts"],
+          setupFiles: ["tests/useCore.ts"],
           // Some of these run real Git too, as the backend tests do.
           testTimeout: 30_000,
           hookTimeout: 30_000

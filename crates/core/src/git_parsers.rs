@@ -1,6 +1,6 @@
 //! Reads the output of Git commands into the shapes of page messages.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::Serialize;
 
@@ -34,7 +34,8 @@ pub struct SubmoduleView {
     pub state: &'static str,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AuthorIdentity {
     pub name: String,
     pub email: String,
@@ -258,8 +259,8 @@ fn parse_numstat_renames(output: &str) -> HashMap<String, String> {
 }
 
 /// Upstream of each local branch that has one, keyed by branch name.
-pub fn parse_upstreams(output: &str) -> HashMap<String, String> {
-    let mut upstreams = HashMap::new();
+pub fn parse_upstreams(output: &str) -> BTreeMap<String, String> {
+    let mut upstreams = BTreeMap::new();
     for line in non_empty_lines(output) {
         if let Some((branch, upstream)) = line.split_once('\u{1f}') {
             if !upstream.is_empty() {
@@ -271,8 +272,8 @@ pub fn parse_upstreams(output: &str) -> HashMap<String, String> {
 }
 
 /// Fetch URL of each remote, keyed by remote name.
-pub fn parse_remotes(output: &str) -> HashMap<String, String> {
-    let mut remotes = HashMap::new();
+pub fn parse_remotes(output: &str) -> BTreeMap<String, String> {
+    let mut remotes = BTreeMap::new();
     for line in non_empty_lines(output) {
         let trimmed = line.trim_end();
         let (rest, direction) = if let Some(prefix) = trimmed.strip_suffix(" (fetch)") {
@@ -501,7 +502,7 @@ mod tests {
     #[test]
     fn maps_upstreams_and_prefers_the_fetch_url_of_a_remote() {
         let upstreams = parse_upstreams("main\u{1f}origin/main\nlocal\u{1f}\n");
-        assert_eq!(upstreams, HashMap::from([("main".to_string(), "origin/main".to_string())]));
+        assert_eq!(upstreams, BTreeMap::from([("main".to_string(), "origin/main".to_string())]));
         let remotes = parse_remotes("origin\thttps://f (fetch)\norigin\thttps://p (push)\nup\tgit@x:y (push)\n");
         let expected = [("origin", "https://f"), ("up", "git@x:y")];
         assert_eq!(remotes, expected.map(|(name, url)| (name.to_string(), url.to_string())).into());

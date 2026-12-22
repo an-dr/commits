@@ -23,6 +23,12 @@ Commits runs the installed `git` and reads its output. What Git refuses, Commits
 - **Values from the page are not trusted as options.** A branch name that starts with `-` is left out of the history query, and a revision is checked before a diff uses it. Arguments are passed as a list, never through a shell.
 - **The repository's own index is not used for calculations.** Finding renames among untracked files works on a temporary copy.
 
+## One core reads Git's output
+
+What both products must do the same way belongs in `crates/core` ([ADR-028](adr/ADR-028-keep-the-git-logic-in-one-rust-core.md)). The desktop app calls it as ordinary Rust. The extension compiles `commits_core.wasm` when it first needs it, which takes a few milliseconds, and runs every call in a new instance, so a call that fails leaves nothing behind.
+
+A failure in the core reaches the extension as an error that names the call and the Rust source line.
+
 ## The window never waits for Git
 
 - The native host runs each query and action on a background thread. The result returns through a channel that `CommitsCore` empties on every engine tick, so only one thread changes the state.

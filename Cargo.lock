@@ -665,6 +665,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "commits-core-wasm"
+version = "0.1.0"
+dependencies = [
+ "commits-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "commits-git"
 version = "0.1.0"
 dependencies = [

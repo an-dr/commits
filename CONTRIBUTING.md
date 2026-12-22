@@ -68,6 +68,16 @@ The `dist` commands call the repository's [Rust task runner](xtask/README.md). P
 
 The first native build compiles the bones engine and can take a while. For a partial rebuild, use `npm run dist:web` or `npm run dist:host` according to the part you changed.
 
+### The VS Code extension
+
+The extension needs only Node.js and Rust, with the target that compiles the shared core to WebAssembly:
+
+```sh
+rustup target add wasm32-unknown-unknown
+```
+
+Then run `npm ci`, `npm run compile`, and `npm test` in `apps/vscode`; each builds the core first when it changed. On Windows, Rust also needs the C++ build tools above.
+
 ### Shortcuts with just
 
 If [just](https://github.com/casey/just) is installed, the root [`justfile`](justfile) wraps the commands above. Run `just` to list every recipe. A first build from a fresh clone is:
@@ -95,7 +105,7 @@ The repository holds two products, the desktop app and the VS Code extension, ov
 | [`assets/agent-plugins/`](assets/agent-plugins/README.md) | —          | —             | Skills for AI agents that the products ship to their users                                  |
 | [`docs/`](docs/index.md)                                  | —          | —             | Architecture decisions and feature documentation                                            |
 
-`cargo xtask` is the entry point for both products; npm and esbuild do the TypeScript work underneath. Inside `apps/vscode`, plain `npm ci` and `npm test` work too.
+`cargo xtask` is the entry point for both products; npm and esbuild do the TypeScript work underneath. Inside `apps/vscode`, plain `npm ci` and `npm test` work too, once the tools below are installed.
 
 The [roadmap](docs/developer-guide/roadmap.md) gives product direction. Please treat [`vendor/bones`](vendor/bones/README.md) as upstream code: changes to general engine behavior belong in the bones project, as described in [ADR-003](docs/developer-guide/architecture/adr/ADR-003-treat-vendored-bones-as-read-only-upstream.md).
 

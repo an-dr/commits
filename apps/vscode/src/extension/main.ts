@@ -1,3 +1,7 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+
+import { setCoreFile } from "@an-dr/commits-core-backend/core";
 import { findGitRepos } from "@an-dr/commits-core-backend/queries/repoSearch";
 import { getGitVersion } from "@an-dr/commits-core-backend/utils/git";
 import * as vscode from "vscode";
@@ -20,6 +24,7 @@ export async function activate(ctx: vscode.ExtensionContext) {
     })
   );
   logger.log("Starting Commits ...");
+  setCoreFile(() => fs.readFileSync(path.join(__dirname, "commits_core.wasm")));
 
   const gitPath = config.gitPath();
   const gitVersion = await getGitVersion(gitPath);

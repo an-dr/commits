@@ -1,4 +1,4 @@
-import { authorIdentityArgs } from "../parsers/gitOutputParsers";
+import { authorIdentityArgs } from "../core";
 import type { ActionPayload } from "@an-dr/commits-core-protocol/git";
 import type { SimpleGit } from "simple-git";
 

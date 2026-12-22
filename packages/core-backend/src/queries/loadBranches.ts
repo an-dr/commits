@@ -1,6 +1,6 @@
 import type { QueryResult } from "@an-dr/commits-core-protocol/git";
 import { isGitRepository } from "../utils/git";
-import { parseRemotes, parseUpstreams } from "../parsers/gitOutputParsers";
+import { parseRemotes, parseUpstreams } from "../core";
 import type { SimpleGit } from "simple-git";
 
 type LoadBranchesInput = {
