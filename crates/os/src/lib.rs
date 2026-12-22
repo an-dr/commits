@@ -1,5 +1,5 @@
-//! Repository-scoped OS operations: reading a text file confined to one
-//! repository, scanning a folder for repositories, launching a configured
+//! Repository-scoped OS operations: file access confined to one
+//! repository ([`repository_files`]), scanning a folder for repositories, launching a configured
 //! diff or merge tool, GitHub OAuth device flow, and the file-backed
 //! `rendezvous` handshake for `GIT_ASKPASS` and `GIT_EDITOR`.
 
@@ -9,10 +9,7 @@ use std::path::{Path, PathBuf};
 pub mod discover;
 pub mod github_auth;
 pub mod rendezvous;
-
-/// Largest working-tree file the page is served. Beyond this the view would be
-/// unusable anyway, and the text crosses the panel boundary as one string.
-pub const MAX_FILE_READ_BYTES: u64 = 4 * 1024 * 1024;
+pub mod repository_files;
 
 /// One side of a diff a tool is about to be handed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -107,29 +104,6 @@ pub fn materialize_tool_args(run: &ToolRun, directory: &Path) -> Result<Vec<Stri
                 .replace("{right}", &right_path)
         })
         .collect())
-}
-
-/// Reads `path` only when it resolves inside `repository`. A byte that is not
-/// UTF-8 becomes a replacement character.
-pub fn read_repository_file(repository: &Path, path: &str) -> Result<Option<String>, String> {
-    let root = repository
-        .canonicalize()
-        .map_err(|error| format!("repository is unavailable: {error}"))?;
-    let Ok(target) = root.join(path).canonicalize() else {
-        return Ok(None);
-    };
-    if !target.starts_with(&root) {
-        return Err("a file read may not leave its repository".into());
-    }
-    let Ok(metadata) = std::fs::metadata(&target) else {
-        return Ok(None);
-    };
-    if !metadata.is_file() || metadata.len() > MAX_FILE_READ_BYTES {
-        return Ok(None);
-    }
-    Ok(std::fs::read(&target)
-        .ok()
-        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned()))
 }
 
 /// Directory shared with `commits-askpass` and `commits-editor`.

@@ -130,8 +130,9 @@ mod testing {
                         Answer::FilesExist { exist: paths.iter().map(known).collect() }
                     }
                     Request::ReadGitFiles { paths } => Answer::ReadGitFiles { texts: paths.iter().map(read).collect() },
-                    Request::ReadFile { path } => Answer::ReadFile { text: read(&path) },
+                    Request::ReadFile { path, .. } => Answer::ReadFile { text: read(&path) },
                     Request::CopyIndex { .. } => Answer::CopyIndex { path: None },
+                    other => panic!("a query asked for {other:?}"),
                 };
                 answers.push((id, answer));
             }
