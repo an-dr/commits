@@ -102,10 +102,19 @@ pub enum Request {
     /// repository, or absolute where Git names it so.
     FilesExist { paths: Vec<String> },
     /// Reads a file of the working tree. The path is relative to the repository,
-    /// and the host refuses one that leads out of it.
-    ReadFile { path: String },
+    /// and the host refuses one that leads out of it, as in every request below.
+    #[serde(rename_all = "camelCase")]
+    ReadFile { path: String, max_bytes: Option<u32> },
     /// Reads small files of the Git directory, at the paths Git gave.
     ReadGitFiles { paths: Vec<String> },
+    /// The names of the files and folders in a folder.
+    ListFolder { path: String },
+    /// Replaces the file in one step, and creates the folders it is in.
+    WriteFile { path: String, text: String },
+    /// Moves a file, creates the folders it goes to, and never replaces one there.
+    MoveFile { from: String, to: String },
+    /// Deletes a file or an empty folder.
+    Delete { path: String },
 }
 
 /// The host's answer to a [`Request`] of the same kind.
@@ -117,9 +126,15 @@ pub enum Answer {
     CopyIndex { path: Option<String> },
     FilesExist { exist: Vec<bool> },
     /// The text, with a replacement character for each byte that is not UTF-8,
-    /// or nothing when the file is not there or is too large to show.
+    /// or nothing when the file is not there or is larger than asked for.
     ReadFile { text: Option<String> },
     ReadGitFiles { texts: Vec<Option<String>> },
+    /// No names and no error when there is no such folder.
+    ListFolder { names: Vec<String>, error: Option<String> },
+    WriteFile { error: Option<String> },
+    MoveFile { error: Option<String> },
+    /// No error when there was nothing to delete.
+    Delete { error: Option<String> },
 }
 
 #[derive(Default)]
@@ -167,8 +182,8 @@ impl System {
         }
     }
 
-    pub fn read_file(&self, path: String) -> impl Future<Output = Option<String>> {
-        let answer = self.ask(Request::ReadFile { path });
+    pub fn read_file(&self, path: String, max_bytes: Option<u32>) -> impl Future<Output = Option<String>> {
+        let answer = self.ask(Request::ReadFile { path, max_bytes });
         async {
             match answer.await {
                 Answer::ReadFile { text } => text,
@@ -183,6 +198,46 @@ impl System {
             match answer.await {
                 Answer::ReadGitFiles { texts } => texts,
                 other => panic!("a read of Git's files was answered with {other:?}"),
+            }
+        }
+    }
+
+    pub fn list_folder(&self, path: String) -> impl Future<Output = Result<Vec<String>, String>> {
+        let answer = self.ask(Request::ListFolder { path });
+        async {
+            match answer.await {
+                Answer::ListFolder { names, error } => error.map_or(Ok(names), Err),
+                other => panic!("a list of a folder was answered with {other:?}"),
+            }
+        }
+    }
+
+    pub fn write_file(&self, path: String, text: String) -> impl Future<Output = Result<(), String>> {
+        let answer = self.ask(Request::WriteFile { path, text });
+        async {
+            match answer.await {
+                Answer::WriteFile { error } => error.map_or(Ok(()), Err),
+                other => panic!("a write of a file was answered with {other:?}"),
+            }
+        }
+    }
+
+    pub fn move_file(&self, from: String, to: String) -> impl Future<Output = Result<(), String>> {
+        let answer = self.ask(Request::MoveFile { from, to });
+        async {
+            match answer.await {
+                Answer::MoveFile { error } => error.map_or(Ok(()), Err),
+                other => panic!("a move of a file was answered with {other:?}"),
+            }
+        }
+    }
+
+    pub fn delete(&self, path: String) -> impl Future<Output = Result<(), String>> {
+        let answer = self.ask(Request::Delete { path });
+        async {
+            match answer.await {
+                Answer::Delete { error } => error.map_or(Ok(()), Err),
+                other => panic!("a deletion was answered with {other:?}"),
             }
         }
     }

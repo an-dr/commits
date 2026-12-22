@@ -11,6 +11,10 @@ use crate::system::{GitCommand, System};
 /// Git's name for a folder without files: what the first commit is compared with.
 const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
+/// Largest file of the working tree the page is served. A view of a larger one
+/// would be unusable, and its text reaches the page as one string.
+const MAX_FILE_BYTES: u32 = 4 * 1024 * 1024;
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FullDiff {
@@ -70,7 +74,7 @@ pub async fn full_diff(system: System, asked: FullDiff) -> Value {
     let old = (!matches!(asked.kind.as_str(), "A" | "U")).then(|| show(&compared.old));
     let new = (asked.kind != "D").then(|| match &compared.new {
         Some(object) => (Some(show(object)), None),
-        None => (None, Some(system.read_file(asked.new_file_path.clone()))),
+        None => (None, Some(system.read_file(asked.new_file_path.clone(), Some(MAX_FILE_BYTES)))),
     });
 
     // A side that is not there is how an added or deleted file reads.

@@ -9,5 +9,6 @@ pub mod avatar;
 pub mod git_parsers;
 pub mod operation;
 pub mod query;
+pub mod review_store;
 pub mod system;
 pub mod task;

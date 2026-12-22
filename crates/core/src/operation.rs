@@ -5,6 +5,7 @@ use serde_json::json;
 
 use crate::action::{run_action, Action};
 use crate::query::{diff_base, run_query, Context, Query};
+use crate::review_store::{review_store, ReviewStore};
 use crate::task::Task;
 
 #[derive(Debug, Deserialize)]
@@ -17,6 +18,9 @@ pub enum Operation {
     /// The commit that the changes from one commit to another start at. For the
     /// same commit twice, that is its first parent. The reply is its hash.
     DiffBase { from: String, to: String },
+    /// Reads or writes review files. `message` is the page's own, and the reply
+    /// is the whole message for the page.
+    ReviewStore { message: ReviewStore },
 }
 
 impl Operation {
@@ -24,6 +28,7 @@ impl Operation {
         match self {
             Operation::Action { message } => Task::new(|system| run_action(system, message)),
             Operation::Query { message, context } => Task::new(|system| run_query(system, message, context)),
+            Operation::ReviewStore { message } => Task::new(|system| review_store(system, message)),
             Operation::DiffBase { from, to } => {
                 Task::new(|system| async move { json!(diff_base(&system, &from, &to).await) })
             }

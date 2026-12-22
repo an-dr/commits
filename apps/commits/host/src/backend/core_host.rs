@@ -7,6 +7,7 @@ use commits_core::operation::Operation;
 use commits_core::system::{Answer, GitCommand, GitOutput, Request};
 use commits_core::task::Step;
 use commits_git::{GitRunner, STATUS_OK};
+use commits_os::repository_files;
 use serde_json::Value;
 use tempfile::TempDir;
 
@@ -71,14 +72,27 @@ fn carry_out(host: Host, request: Request) -> (Answer, Option<TempDir>) {
             let exist = paths.iter().map(|path| repo.join(path).exists()).collect();
             (Answer::FilesExist { exist }, None)
         }
-        Request::ReadFile { path } => {
-            let text = commits_os::read_repository_file(repo, &path).ok().flatten();
-            (Answer::ReadFile { text }, None)
+        Request::ReadFile { path, max_bytes } => {
+            (Answer::ReadFile { text: repository_files::read(repo, &path, max_bytes) }, None)
         }
         Request::ReadGitFiles { paths } => {
             let read = |path| Some(String::from_utf8_lossy(&std::fs::read(repo.join(path)).ok()?).into_owned());
             (Answer::ReadGitFiles { texts: paths.iter().map(read).collect() }, None)
         }
+        Request::ListFolder { path } => {
+            let (names, error) = match repository_files::list(repo, &path) {
+                Ok(names) => (names, None),
+                Err(error) => (Vec::new(), Some(error)),
+            };
+            (Answer::ListFolder { names, error }, None)
+        }
+        Request::WriteFile { path, text } => {
+            (Answer::WriteFile { error: repository_files::write(repo, &path, &text).err() }, None)
+        }
+        Request::MoveFile { from, to } => {
+            (Answer::MoveFile { error: repository_files::move_to(repo, &from, &to).err() }, None)
+        }
+        Request::Delete { path } => (Answer::Delete { error: repository_files::delete(repo, &path).err() }, None),
     }
 }
 
