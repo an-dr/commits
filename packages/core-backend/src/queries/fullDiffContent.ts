@@ -134,10 +134,11 @@ async function readFileDiff(
       input.type === "R" &&
       input.oldFilePath !== input.newFilePath
     ) {
-      return await git.raw(["diff", `${oldRevision}:${input.oldFilePath}`, "--", input.newFilePath]);
+      return await git.raw(["diff", "--no-ext-diff", `${oldRevision}:${input.oldFilePath}`, "--", input.newFilePath]);
     }
     return await git.raw([
       "diff",
+      "--no-ext-diff",
       ...range,
       "--",
       ...(input.oldFilePath === input.newFilePath

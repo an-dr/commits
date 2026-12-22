@@ -42,7 +42,6 @@ An untracked file has no diff in Git, so the host writes one in which every line
 
 Known defects are described in [Technical debt](../techdebt.md):
 
-- The extension shows the output of the user's external diff tool when one is configured (BUG-012).
 - The extension can show the diff of the wrong file when two are opened quickly (BUG-014).
 
 By design:
