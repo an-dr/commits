@@ -4,14 +4,21 @@
 mod branches;
 mod changes;
 mod commit;
+mod diff;
 mod history;
 mod identity;
+mod in_progress;
+mod review;
 mod sizes;
+mod working_tree;
 
 use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::system::System;
+
+pub use diff::diff_base;
+pub use working_tree::working_tree_changes;
 
 /// The page messages that are queries.
 #[derive(Debug, Clone, Deserialize)]
@@ -22,9 +29,13 @@ pub enum Query {
     CommitDetails(commit::Commit),
     CommitFileStats(commit::Commit),
     CommitStats(sizes::CommitStats),
+    FullDiffContent(diff::FullDiff),
     LoadBranches(branches::LoadBranches),
     LoadCommits(history::LoadCommits),
     RemoteTags(branches::RemoteTags),
+    RepoInProgress,
+    ReviewGit(review::ReviewGit),
+    WorkingTreeChanges,
     /// A page message that is not a query.
     #[serde(other)]
     Unknown,
@@ -68,9 +79,13 @@ pub async fn run_query(system: System, query: Query, context: Context) -> Value 
         Query::CommitDetails(asked) => ("commitDetails", commit::details(system, asked, context.date_type).await),
         Query::CommitFileStats(asked) => ("commitFileStats", commit::file_stats(system, asked).await),
         Query::CommitStats(asked) => ("commitStats", sizes::commit_stats(system, asked).await),
+        Query::FullDiffContent(asked) => ("fullDiffContent", diff::full_diff(system, asked).await),
         Query::LoadBranches(asked) => ("loadBranches", branches::load_branches(system, asked).await),
         Query::LoadCommits(asked) => ("loadCommits", history::load_commits(system, asked, context).await),
         Query::RemoteTags(asked) => ("remoteTags", branches::remote_tags(system, asked).await),
+        Query::RepoInProgress => ("repoInProgress", in_progress::repo_in_progress(system).await),
+        Query::ReviewGit(asked) => ("reviewGit", review::review_git(system, asked).await),
+        Query::WorkingTreeChanges => ("workingTreeChanges", working_tree::working_tree_changes(system).await),
         Query::Unknown => panic!("a page message that is not a query"),
     };
     reply["command"] = json!(command);
@@ -121,6 +136,27 @@ mod testing {
                 };
                 answers.push((id, answer));
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tells_a_query_from_other_messages() {
+        let read = |message| Query::deserialize(message);
+        assert!(matches!(read(json!({ "command": "repoInProgress" })), Ok(Query::RepoInProgress)));
+        assert!(matches!(read(json!({ "command": "stageFiles", "files": [] })), Ok(Query::Unknown)));
+        assert!(read(json!({ "command": "commitDetails" })).is_err());
+    }
+
+    #[test]
+    fn a_hash_is_only_a_hash() {
+        assert!(is_hash("4b825dc6") && is_hash("ABCD"));
+        for other in ["", "abc", "HEAD", "--all", "abcd^", "abcd..ef01", "*"] {
+            assert!(!is_hash(other), "{other}");
         }
     }
 }
