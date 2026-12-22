@@ -678,6 +678,7 @@ name = "commits-git"
 version = "0.1.0"
 dependencies = [
  "bones-kernel",
+ "tempfile",
 ]
 
 [[package]]

@@ -15,10 +15,6 @@ path = "src/main.rs"
 name = "commits-askpass"
 path = "src/bin/commits-askpass.rs"
 
-[[bin]]
-name = "commits-editor"
-path = "src/bin/commits-editor.rs"
-
 # The permanent entry point, placed at the install root as `commits.exe` by
 # cargo xtask dist and by an install. The mechanism is `bones-launcher`'s; the name
 # is ours, which is why the binary is declared here -- users see it.
