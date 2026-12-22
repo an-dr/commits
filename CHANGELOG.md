@@ -8,6 +8,10 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - The desktop app has two settings that only the VS Code extension had: the date shown for a commit (`commits.dateType`) and the uncommitted changes row (`commits.showUncommittedChanges`).
 
+### Changed
+
+- Review files are read and written only inside the repository: a `.commits` folder that is a link to another place is refused.
+
 ### Fixed
 
 - The desktop app remembers the columns chosen in the graph.

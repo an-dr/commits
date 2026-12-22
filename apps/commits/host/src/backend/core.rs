@@ -36,7 +36,7 @@ use super::settings_doc::{
 };
 use super::skill_updates;
 use super::state::StateStore;
-use super::queries::{context, GitQueries};
+use super::queries::{context, review_store, GitQueries};
 use super::working_tree_actions::run_action;
 
 const COMMITS_REPO_URL: &str = "https://github.com/an-dr/commits.git";
@@ -639,9 +639,11 @@ impl CommitsCore {
                 let Some(repo) = repo.or_else(|| self.current_repository.clone()) else {
                     return;
                 };
-                let tx = self.tx.clone();
+                let (tx, runner) = (self.tx.clone(), self.runner.clone());
                 thread::spawn(move || {
-                    let _ = tx.send(CoreEvent::PageMessage(super::review_store::handle(&repo, &message)));
+                    if let Some(reply) = review_store(&runner, &repo, &message) {
+                        let _ = tx.send(CoreEvent::PageMessage(reply));
+                    }
                 });
             }
             "submoduleStatus" => {
