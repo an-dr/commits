@@ -2,36 +2,52 @@
 //! the same file. Docs: Testing
 
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use commits_git::GitRunner;
 use serde_json::{json, Value};
 
-use super::queries::GitQueries;
+use super::queries::{context, GitQueries};
+use super::settings_doc::default_settings;
 use super::working_tree_actions::run_action;
 
 const CASES: &str = include_str!("../../../../../packages/core-protocol/cases/git.json");
 const DATE: &str = "1700000000 +0000";
 
+/// How many cases run at the same time. Each has a repository of its own.
+const WORKERS: usize = 6;
+
 #[test]
 fn answers_every_shared_case() {
     let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
-    for case in cases {
-        let directory = tempfile::tempdir().unwrap();
-        let repository = Repository { path: directory.path(), runner: GitRunner::new(2) };
-        repository.set_up(case["setup"].as_array().unwrap());
-        for (step, exchange) in case["exchange"].as_array().unwrap().iter().enumerate() {
-            if let Some(args) = exchange["git"].as_array() {
-                let args: Vec<&str> = args.iter().filter_map(Value::as_str).collect();
-                assert_eq!(repository.git(&args).unwrap(), exchange["prints"], "{}, step {step}", case["name"]);
-                continue;
-            }
-            let reply = repository.answer(&repository.fill(&exchange["message"]));
-            let mut expected = repository.fill(&exchange["reply"]);
-            if expected["status"] == "{error}" && reply["status"].is_string() {
-                expected["status"] = reply["status"].clone();
-            }
-            assert_eq!(reply, expected, "{}, step {step}", case["name"]);
+    let next = AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        for _ in 0..WORKERS {
+            scope.spawn(|| {
+                while let Some(case) = cases.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    check(case);
+                }
+            });
         }
+    });
+}
+
+fn check(case: &Value) {
+    let directory = tempfile::tempdir().unwrap();
+    let repository = Repository { path: directory.path(), runner: GitRunner::new(2) };
+    repository.set_up(case["setup"].as_array().unwrap());
+    for (step, exchange) in case["exchange"].as_array().unwrap().iter().enumerate() {
+        if let Some(args) = exchange["git"].as_array() {
+            let args: Vec<&str> = args.iter().filter_map(Value::as_str).collect();
+            assert_eq!(repository.git(&args).unwrap(), exchange["prints"], "{}, step {step}", case["name"]);
+            continue;
+        }
+        let reply = repository.answer(&repository.fill(&exchange["message"]));
+        let mut expected = repository.fill(&exchange["reply"]);
+        if expected["status"] == "{error}" && reply["status"].is_string() {
+            expected["status"] = reply["status"].clone();
+        }
+        assert_eq!(reply, expected, "{}, step {step}", case["name"]);
     }
 }
 
@@ -100,7 +116,7 @@ impl Repository<'_> {
 
     fn answer(&self, message: &Value) -> Value {
         GitQueries::new(self.runner.clone())
-            .answer(&self.name(), message)
+            .answer(&self.name(), message, context(&default_settings()))
             .or_else(|| run_action(&self.runner, &self.name(), message))
             .expect("a query or an action")
     }
