@@ -1,4 +1,5 @@
 use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver};
@@ -115,29 +116,22 @@ impl ProcessRunner {
     }
 }
 
+/// What lets Git ask for a password in the app's window.
 fn helper_environment() -> Vec<(String, String)> {
-    let Ok(executable) = std::env::current_exe() else {
-        return Vec::new();
-    };
-    let Some(directory) = executable.parent() else {
-        return Vec::new();
-    };
-    let extension = if cfg!(windows) { ".exe" } else { "" };
-    let askpass = directory.join(format!("commits-askpass{extension}"));
-    let editor = directory.join(format!("commits-editor{extension}"));
-    if !askpass.is_file() || !editor.is_file() {
+    let executable = std::env::current_exe().ok();
+    executable.as_deref().and_then(Path::parent).map(prompt_environment).unwrap_or_default()
+}
+
+/// Nothing when the program that asks is not in `directory`, as in tests.
+pub(crate) fn prompt_environment(directory: &Path) -> Vec<(String, String)> {
+    let askpass = directory.join(format!("commits-askpass{}", std::env::consts::EXE_SUFFIX));
+    if !askpass.is_file() {
         return Vec::new();
     }
+    let text = |path: PathBuf| path.to_string_lossy().into_owned();
     vec![
-        ("GIT_ASKPASS".into(), askpass.to_string_lossy().into_owned()),
-        ("GIT_EDITOR".into(), editor.to_string_lossy().into_owned()),
-        (
-            "COMMITS_PROMPT_DIR".into(),
-            directory
-                .join("saves/prompts")
-                .to_string_lossy()
-                .into_owned(),
-        ),
+        ("GIT_ASKPASS".into(), text(askpass)),
+        ("COMMITS_PROMPT_DIR".into(), text(directory.join("saves/prompts"))),
     ]
 }
 
