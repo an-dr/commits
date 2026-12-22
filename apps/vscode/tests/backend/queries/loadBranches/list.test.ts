@@ -2,11 +2,9 @@ import * as cp from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 
-import { loadBranches } from "@an-dr/commits-core-backend/queries/loadBranches";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { ask, git, makeRepo } from "@tests/backend/helpers";
 
 let simpleRepo: string;
 let detachedRepo: string;
@@ -45,11 +43,9 @@ afterAll(() => {
 
 describe("loadBranches", () => {
   it("head branch is first in the returned array", async () => {
-    const result = await loadBranches(simpleGit(simpleRepo), {
+    const result = await ask(simpleRepo, "loadBranches", {
       showRemoteBranches: false,
-      hard: false,
-      currentRepo: simpleRepo,
-      gitPath: "git"
+      hard: false
     });
     expect(result).toMatchObject({
       branches: expect.any(Array),
@@ -61,21 +57,17 @@ describe("loadBranches", () => {
   });
 
   it("non-head branches are present", async () => {
-    const result = await loadBranches(simpleGit(simpleRepo), {
+    const result = await ask(simpleRepo, "loadBranches", {
       showRemoteBranches: false,
-      hard: false,
-      currentRepo: simpleRepo,
-      gitPath: "git"
+      hard: false
     });
     expect(result.branches).toContain("feature/foo");
   });
 
   it("detached HEAD yields head: null with branches still listed", async () => {
-    const result = await loadBranches(simpleGit(detachedRepo), {
+    const result = await ask(detachedRepo, "loadBranches", {
       showRemoteBranches: false,
-      hard: false,
-      currentRepo: detachedRepo,
-      gitPath: "git"
+      hard: false
     });
     expect(result).toMatchObject({
       branches: expect.any(Array),
@@ -87,11 +79,9 @@ describe("loadBranches", () => {
   });
 
   it("excludes remote-tracking branches when showRemoteBranches is false", async () => {
-    const result = await loadBranches(simpleGit(repoWithRemote), {
+    const result = await ask(repoWithRemote, "loadBranches", {
       showRemoteBranches: false,
-      hard: false,
-      currentRepo: repoWithRemote,
-      gitPath: "git"
+      hard: false
     });
     expect(result).toMatchObject({
       branches: expect.any(Array),
@@ -103,11 +93,9 @@ describe("loadBranches", () => {
   });
 
   it("includes remote-tracking branches when showRemoteBranches is true", async () => {
-    const result = await loadBranches(simpleGit(repoWithRemote), {
+    const result = await ask(repoWithRemote, "loadBranches", {
       showRemoteBranches: true,
-      hard: false,
-      currentRepo: repoWithRemote,
-      gitPath: "git"
+      hard: false
     });
     expect(result).toMatchObject({
       branches: expect.any(Array),
@@ -119,11 +107,9 @@ describe("loadBranches", () => {
   });
 
   it("returns isRepo: false for a non-git directory", async () => {
-    const result = await loadBranches(simpleGit(os.tmpdir()), {
+    const result = await ask(os.tmpdir(), "loadBranches", {
       showRemoteBranches: false,
-      hard: false,
-      currentRepo: os.tmpdir(),
-      gitPath: "git"
+      hard: false
     });
     expect(result).toEqual({
       branches: [],
@@ -134,11 +120,9 @@ describe("loadBranches", () => {
   });
 
   it("passes hard flag through to the result", async () => {
-    const result = await loadBranches(simpleGit(simpleRepo), {
+    const result = await ask(simpleRepo, "loadBranches", {
       showRemoteBranches: false,
-      hard: true,
-      currentRepo: simpleRepo,
-      gitPath: "git"
+      hard: true
     });
     expect(result).toMatchObject({
       branches: expect.any(Array),
@@ -152,11 +136,9 @@ describe("loadBranches", () => {
     git(["branch", "--set-upstream-to=origin/main", "main"], repoWithRemote);
     git(["config", "remote.pushDefault", "origin"], repoWithRemote);
     git(["tag", "v1.0"], repoWithRemote);
-    const result = await loadBranches(simpleGit(repoWithRemote), {
+    const result = await ask(repoWithRemote, "loadBranches", {
       showRemoteBranches: true,
-      hard: false,
-      currentRepo: repoWithRemote,
-      gitPath: "git"
+      hard: false
     });
     expect(result.upstreams).toEqual({ main: "origin/main" });
     expect(Object.keys(result.remotes ?? {})).toEqual(["origin"]);

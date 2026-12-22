@@ -50,7 +50,7 @@ export function initExtension(
     );
 
     const gitClient = gitClientFactory(extensionState.getLastActiveRepo() ?? "", config.gitPath());
-    const dataSource = new DataSource(gitClient, config.gitPath);
+    const dataSource = new DataSource(config.gitPath);
     ctx.subscriptions.push(
       vscode.workspace.registerTextDocumentContentProvider(
         DiffDocProvider.scheme,

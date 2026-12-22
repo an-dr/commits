@@ -3,8 +3,13 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { createGit, gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
-import { commitStats } from "@an-dr/commits-core-backend/queries/commitStats";
+import { answerQuery } from "@an-dr/commits-core-backend/coreHost";
+import {
+  createGit,
+  type GitClient,
+  type GitCommand,
+  gitClientFactory
+} from "@an-dr/commits-core-backend/gitClient";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { git, makeRepo } from "@tests/backend/helpers";
@@ -27,6 +32,16 @@ afterAll(() => {
   fs.rmSync(root, { recursive: true, force: true });
   fs.rmSync(repo, { recursive: true, force: true });
 });
+
+const commitStats = async (
+  client: Pick<GitClient, "run" | "getRepo">,
+  asked: readonly string[],
+  download = false
+) => {
+  const message = { command: "commitStats", repo, requestId: 1, hashes: asked, download } as const;
+  const settings = { dateType: "Author Date", showUncommittedChanges: false } as const;
+  return (await answerQuery(client, message, settings)).stats;
+};
 
 describe("commitStats", () => {
   it("counts the changed lines of each commit, binary files aside", async () => {
@@ -65,10 +80,10 @@ describe("commitStats", () => {
     // Git before 2.44 exits at a missing file instead of naming it.
     const stopping = {
       ...client,
-      pipe: (args: readonly string[], input: string, extra?: Readonly<Record<string, string>>) =>
-        args[0] === "cat-file"
-          ? Promise.reject(new Error("git cat-file exited with 128"))
-          : client.pipe(args, input, extra)
+      run: (command: GitCommand) =>
+        command.args.at(-1) === "--batch-check"
+          ? Promise.resolve({ exitCode: 128, stdout: "", stderr: "", failure: null })
+          : client.run(command)
     };
     expect(await commitStats(stopping, hashes)).toEqual({
       [hashes[1]]: [1, 0]

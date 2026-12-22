@@ -3,13 +3,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { createMemoryHost } from "@an-dr/commits-core-backend/host/memoryHost";
-import { commitComparison } from "@an-dr/commits-core-backend/queries/commitComparison";
-import { fullDiffContent } from "@an-dr/commits-core-backend/queries/fullDiffContent";
-import { loadCommits } from "@an-dr/commits-core-backend/queries/loadCommits";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { ask, git, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 let head: string;
@@ -46,16 +42,14 @@ describe("the core under a non-VS Code host", () => {
     await expect(import("vscode")).rejects.toThrow();
   });
 
-  it("reads Git history with only simple-git and the host port", async () => {
+  it("reads Git history with only Git and the host port", async () => {
     createMemoryHost({ rootPaths: [repo] });
 
-    const result = await loadCommits(simpleGit(repo), {
+    const result = await ask(repo, "loadCommits", {
       branchName: "",
       maxCommits: 10,
       showRemoteBranches: true,
-      hard: true,
-      dateType: "Author Date",
-      showUncommittedChanges: false
+      hard: true
     });
 
     expect(result.commits.length).toBeGreaterThan(0);
@@ -63,8 +57,7 @@ describe("the core under a non-VS Code host", () => {
   });
 
   it("answers a file diff and a commit comparison", async () => {
-    const diff = await fullDiffContent(simpleGit(repo), {
-      repo,
+    const diff = await ask(repo, "fullDiffContent", {
       fromHash: head,
       toHash: head,
       oldFilePath: "f",
@@ -73,7 +66,7 @@ describe("the core under a non-VS Code host", () => {
     });
     expect(diff.newContent).toBe("one\ntwo\n");
 
-    const comparison = await commitComparison(simpleGit(repo), {
+    const comparison = await ask(repo, "commitComparison", {
       fromHash: head,
       toHash: head
     });

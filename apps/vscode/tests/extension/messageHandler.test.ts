@@ -1,4 +1,4 @@
-import type { RepoInProgressState } from "@an-dr/commits-core-protocol/git";
+import type { GitCommand, GitOutput } from "@an-dr/commits-core-backend/gitClient";
 import type { RequestMessage, ResponseMessage } from "@an-dr/commits-core-protocol/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,6 +17,13 @@ const utilityMocks = vi.hoisted(() => ({
 
 vi.mock("@/utils", () => utilityMocks);
 
+const printed = (stdout: string): GitOutput => ({
+  exitCode: 0,
+  stdout,
+  stderr: "",
+  failure: null
+});
+
 function createHarness() {
   const handlers = new Map<string, (message: RequestMessage) => void | Promise<void>>();
   const post = vi.fn<(message: ResponseMessage) => void>();
@@ -29,22 +36,18 @@ function createHarness() {
   const order: string[] = [];
   const gitStatusMonitor = { selectRepo: vi.fn(() => order.push("monitor")) };
   const onViewSelectedRepo = vi.fn(() => order.push("view"));
-  const raw = vi.fn(async () => "");
-  const show = vi.fn(async () => "");
-  const gitClient = { setRepo: vi.fn(), getInstance: () => ({ raw, show }) };
-  const getRepoInProgress = vi.fn<() => Promise<RepoInProgressState>>(async () => ({
-    type: "rebase" as const,
-    subject: null,
-    rebaseProgress: null,
-    rebaseContext: null,
-    workingTreeStatus: null
-  }));
+  const run = vi.fn(async (_command: GitCommand) => printed(""));
+  const gitClient = { setRepo: vi.fn(), run };
   const repoFileWatcher = { start: vi.fn() };
   const runRemoteOperation = vi.fn(async (): Promise<string | null> => null);
   registerMessageHandlers(bridge as never, {
-    config: { gitPath: () => "git-custom" } as never,
+    config: {
+      gitPath: () => "git-custom",
+      dateType: () => "Author Date",
+      showUncommittedChanges: () => true
+    } as never,
     gitClient: gitClient as never,
-    dataSource: { getRepoInProgress } as never,
+    dataSource: {} as never,
     gitStatusMonitor: gitStatusMonitor as never,
     repoManager: {} as never,
     extensionState: {} as never,
@@ -54,48 +57,57 @@ function createHarness() {
     onViewSelectedRepo
   });
   return {
-    getRepoInProgress,
     onViewSelectedRepo,
     order,
     gitStatusMonitor,
     handlers,
     post,
-    raw,
-    show,
+    run,
     runRemoteOperation
   };
 }
 
-describe("registerMessageHandlers full diff content", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+const compare = (toHash: string) =>
+  ({ command: "commitComparison", repo: "/repo", fromHash: "abcd", toHash }) as const;
+
+describe("registerMessageHandlers queries", () => {
+  it("posts the core's reply as it is", async () => {
+    const { handlers, post, run } = createHarness();
+    run.mockImplementation(async ({ args }) =>
+      printed(args.includes("--numstat") ? "1\t0\tf\0" : "M\0f\0")
+    );
+
+    await handlers.get("commitComparison")!(compare("ef01"));
+
+    expect(post).toHaveBeenCalledExactlyOnceWith({
+      command: "commitComparison",
+      fileChanges: [{ oldFilePath: "f", newFilePath: "f", type: "M", additions: 1, deletions: 0 }],
+      error: null
+    });
   });
 
-  it("answers with the diff and both endpoints under the same command", async () => {
-    const { handlers, post, raw, show } = createHarness();
-    raw.mockResolvedValue("@@ -1,1 +1,1 @@\n-a\n+b\n");
-    show.mockResolvedValueOnce("a\n").mockResolvedValueOnce("b\n");
-
-    await handlers.get("fullDiffContent")!({
-      command: "fullDiffContent",
-      repo: "/repo",
-      fromHash: "abc",
-      toHash: "abc",
-      oldFilePath: "f.txt",
-      newFilePath: "f.txt",
-      type: "M"
+  it("drops an answer that a newer request overtook", async () => {
+    const { handlers, post, run } = createHarness();
+    const gate: { open?: () => void } = {};
+    const waiting = new Promise<void>((resolve) => {
+      gate.open = resolve;
+    });
+    run.mockImplementation(async ({ args }) => {
+      if (args.includes("0001")) {
+        await waiting;
+      }
+      return printed(args.includes("--numstat") ? "" : `A\0${args.at(-2)}\0`);
     });
 
-    expect(show).toHaveBeenCalledWith(["abc^:f.txt"]);
-    expect(show).toHaveBeenCalledWith(["abc:f.txt"]);
-    expect(post).toHaveBeenCalledWith({
-      command: "fullDiffContent",
-      diff: "@@ -1,1 +1,1 @@\n-a\n+b\n",
-      oldContent: "a\n",
-      newContent: "b\n",
-      oldExists: true,
-      newExists: true
-    });
+    const first = handlers.get("commitComparison")!(compare("0001"));
+    await handlers.get("commitComparison")!(compare("0002"));
+    gate.open?.();
+    await first;
+
+    expect(post).toHaveBeenCalledOnce();
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({ fileChanges: [expect.objectContaining({ newFilePath: "0002" })] })
+    );
   });
 });
 

@@ -62,6 +62,12 @@ function setUp(steps: Step[]) {
  */
 function fill<T>(value: T): T {
   return JSON.parse(JSON.stringify(value), (_key, field) => {
+    if (typeof field === "object" && field !== null && !Array.isArray(field)) {
+      // A reply can have hashes as names, too.
+      return Object.fromEntries(
+        Object.entries(field).map(([key, inner]) => [/^\{.+\}$/.test(key) ? fill(key) : key, inner])
+      );
+    }
     const name = typeof field === "string" ? /^\{(.+)\}$/.exec(field)?.[1] : undefined;
     if (name === undefined) {
       return field;
@@ -82,9 +88,13 @@ function createHandlers() {
       post
     } as never,
     {
-      config: { gitPath: () => "git", dateType: () => "Author Date" },
+      config: {
+        gitPath: () => "git",
+        dateType: () => "Author Date",
+        showUncommittedChanges: () => true
+      },
       gitClient,
-      dataSource: new DataSource(gitClient, () => "git"),
+      dataSource: new DataSource(() => "git"),
       gitStatusMonitor: { selectRepo: vi.fn() },
       repoFileWatcher: { start: vi.fn() },
       runRemoteOperation: (operation: RemoteOperation) =>
