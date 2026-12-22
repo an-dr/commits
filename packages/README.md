@@ -9,7 +9,7 @@ host and the standalone app. Anything that knows about bones, WebAssembly, the
 native modules, or the desktop window belongs under `apps/` instead.
 
 The shared code is split into layers, each depending only on those above it
-([ADR-015](../docs/developer-guide/architecture/adr/ADR-015-split-the-shared-core-into-layered-packages.md)):
+([ADR-029](../docs/developer-guide/architecture/adr/ADR-029-keep-the-shared-page-in-layered-packages.md)):
 
 | Package              | Holds                                                          |
 | -------------------- | -------------------------------------------------------------- |

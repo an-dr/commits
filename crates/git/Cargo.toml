@@ -9,3 +9,6 @@ license = "MIT"
 # so this crate never drags in the presentation stack.
 bones-kernel = { path = "../../vendor/bones/crates/bones-kernel", default-features = false }
 
+
+[dev-dependencies]
+tempfile = "3.20"

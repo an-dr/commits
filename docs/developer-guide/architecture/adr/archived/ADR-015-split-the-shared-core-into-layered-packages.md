@@ -1,5 +1,7 @@
 # ADR-015: Split the shared core into layered packages
 
+Superseded by [ADR-029](../ADR-029-keep-the-shared-page-in-layered-packages.md).
+
 ## Problem
 
 `packages/core` held the protocol, the Git backend, every webview widget and the full graph view in one package. A host that wanted part of the interface, such as a VS Code sidebar built from the same repository selector, branch panel, commit rows and changes panel, could not take those parts without the whole view, because the selector's options and the commit table were private to the view's 3300-line `main.ts`. Putting a sidebar layout into that view would have put VS Code-specific code into the shared package.

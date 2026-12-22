@@ -112,7 +112,6 @@ fn stage_host(bin_dir: &Path, version_dir: &Path, windows: bool) -> Result {
         "commits-launcher",
         "commits-app",
         "commits-askpass",
-        "commits-editor",
     ] {
         let name = executable(name);
         copy(&bin_dir.join(&name), &version_dir.join(&name))?;
@@ -147,7 +146,6 @@ mod tests {
                 "commits-launcher",
                 "commits-app",
                 "commits-askpass",
-                "commits-editor",
             ] {
                 let name = if windows {
                     format!("{name}.exe")

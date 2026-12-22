@@ -1,5 +1,5 @@
 // Checks that the shared packages and the two apps depend on each other only
-// the way the architecture allows (ADR-015):
+// the way the architecture allows (ADR-029):
 //
 // - a package imports only the packages beneath it in LAYERS;
 // - an import of another package names one of the modules its package.json

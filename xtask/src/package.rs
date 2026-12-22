@@ -85,7 +85,6 @@ fn validate_payload(source: &Path, platform: &str) -> Result {
         "commits-app",
         "commits-launcher",
         "commits-askpass",
-        "commits-editor",
     ] {
         validate_binary(&source.join(format!("{name}{suffix}")), platform)?;
         let opposite = if suffix.is_empty() {
@@ -179,7 +178,6 @@ fn add_directory(
                     "commits-app",
                     "commits-launcher",
                     "commits-askpass",
-                    "commits-editor",
                 ]
                 .contains(&name.as_str());
             let options = SimpleFileOptions::default()

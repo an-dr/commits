@@ -1,7 +1,7 @@
 //! Repository-scoped OS operations: file access confined to one
 //! repository ([`repository_files`]), scanning a folder for repositories, launching a configured
 //! diff or merge tool, GitHub OAuth device flow, and the file-backed
-//! `rendezvous` handshake for `GIT_ASKPASS` and `GIT_EDITOR`.
+//! `rendezvous` handshake for `GIT_ASKPASS`.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -27,7 +27,7 @@ pub struct ToolRun {
     pub right: Option<ToolBlob>,
 }
 
-/// A prompt file written by `commits-askpass` or `commits-editor`.
+/// A prompt file written by `commits-askpass`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingPrompt {
     pub id: String,
@@ -106,7 +106,7 @@ pub fn materialize_tool_args(run: &ToolRun, directory: &Path) -> Result<Vec<Stri
         .collect())
 }
 
-/// Directory shared with `commits-askpass` and `commits-editor`.
+/// Directory shared with `commits-askpass`.
 pub fn prompt_directory() -> PathBuf {
     std::env::current_exe()
         .ok()

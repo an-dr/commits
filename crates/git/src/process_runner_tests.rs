@@ -2,7 +2,7 @@ use std::sync::atomic::AtomicBool;
 
 use crate::GitRun;
 
-use crate::process_runner::ProcessRunner;
+use crate::process_runner::{prompt_environment, ProcessRunner};
 
 fn request(args: &[&str]) -> GitRun {
     GitRun {
@@ -90,4 +90,17 @@ fn reports_spawn_failures_without_panicking() {
     assert_eq!(result.status, 2);
     assert_eq!(result.exit_code, -1);
     assert!(!result.stderr.is_empty());
+}
+
+#[test]
+fn git_asks_for_passwords_when_only_the_askpass_program_is_there() {
+    let folder = tempfile::tempdir().unwrap();
+    assert_eq!(prompt_environment(folder.path()), []);
+
+    let askpass = folder.path().join(format!("commits-askpass{}", std::env::consts::EXE_SUFFIX));
+    std::fs::write(&askpass, "").unwrap();
+    let environment = prompt_environment(folder.path());
+    let names: Vec<&str> = environment.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names, ["GIT_ASKPASS", "COMMITS_PROMPT_DIR"]);
+    assert_eq!(environment[0].1, askpass.to_string_lossy());
 }
