@@ -34,7 +34,7 @@ async function fetchCommitInfo(
   const commitInfo = lines[0].split(gitLogSeparator);
   return {
     hash: commitInfo[0],
-    parents: commitInfo[1].split(" "),
+    parents: commitInfo[1] === "" ? [] : commitInfo[1].split(" "),
     author: commitInfo[2],
     email: commitInfo[3],
     date: parseInt(commitInfo[4]),
@@ -49,7 +49,8 @@ async function fetchNameStatus(git: SimpleGit, commitHash: string): Promise<stri
     "diff-tree",
     "--name-status",
     "-r",
-    "-m",
+    // With `-m`, a merge that changes nothing here would show its second parent.
+    "--diff-merges=first-parent",
     "--root",
     "--find-renames",
     "--diff-filter=AMDR",

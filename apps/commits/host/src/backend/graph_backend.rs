@@ -17,6 +17,9 @@ use super::git_parsers::{
 };
 
 pub const MAX_LOADED_COMMITS: usize = 2_000;
+/// Compares a merge with its first parent only. With `-m`, a merge that changes
+/// nothing there would show its difference from the second parent instead.
+const FIRST_PARENT: &str = "--diff-merges=first-parent";
 const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const UNCOMMITTED: &str = "*";
 const UNCOMPARABLE_REVISIONS: &str = "These two rows cannot be compared in the standalone host yet.";
@@ -480,13 +483,13 @@ impl GitGraphBackend {
             repo,
             [
                 &["show", "--quiet", "--no-color", format, commit_hash],
-                &["diff-tree", "--name-status", "-r", "-m", "-M", "--root", commit_hash],
+                &["diff-tree", "--name-status", "-r", FIRST_PARENT, "-M", "--root", commit_hash],
             ],
         );
         if !meta.is_ok() {
             return json!({ "command": "commitDetails", "commitDetails": null });
         }
-        let details = parse_commit_details(&meta.stdout_lossy(), &first_parent_list(&names.stdout_lossy()));
+        let details = parse_commit_details(&meta.stdout_lossy(), after_hash(&names.stdout_lossy()));
         json!({ "command": "commitDetails", "commitDetails": details })
     }
 
@@ -494,10 +497,10 @@ impl GitGraphBackend {
     /// clone downloads the files for it.
     pub fn load_commit_file_stats(&self, repo: &str, commit_hash: &str) -> Value {
         let stats = is_revision(commit_hash).then(|| {
-            let args = ["diff-tree", "--numstat", "-r", "-m", "-M", "--root", commit_hash];
+            let args = ["diff-tree", "--numstat", "-r", FIRST_PARENT, "-M", "--root", commit_hash];
             self.run_read_within(DOWNLOAD_TIMEOUT_MS, repo, args.map(str::to_string).to_vec())
         });
-        let stats = stats.filter(commits_git::GitResult::is_ok).map(|counted| parse_file_counts(&first_parent_list(&counted.stdout_lossy())));
+        let stats = stats.filter(commits_git::GitResult::is_ok).map(|counted| parse_file_counts(after_hash(&counted.stdout_lossy())));
         json!({ "command": "commitFileStats", "commitHash": commit_hash, "stats": stats })
     }
 
@@ -1243,10 +1246,10 @@ fn parse_commit_details(meta: &str, name_status: &str) -> Option<GitCommitDetail
     })
 }
 
-/// The changes against the first parent. `git diff-tree -m` prints the commit's
-/// hash and then its files, once for each parent of a merge.
-fn first_parent_list(output: &str) -> String {
-    output.lines().skip(1).take_while(|line| line.contains('\t')).collect::<Vec<_>>().join("\n")
+/// The files `git diff-tree` lists after the commit's hash. A commit that
+/// changes nothing has neither.
+fn after_hash(output: &str) -> &str {
+    output.split_once('\n').map_or("", |(_, files)| files)
 }
 
 /// Added and deleted lines by new path, `None` for a binary file.

@@ -12,12 +12,23 @@ Which tests exist, where a new one goes, and how to see a change in the running 
 | Git queries and actions in TypeScript | `apps/vscode/tests/backend`, with a real repository   | `npm test` in `apps/vscode`         |
 | The extension host                    | `apps/vscode/tests/extension`, with a mocked `vscode` | `npm test` in `apps/vscode`         |
 | The extension inside VS Code          | `apps/vscode/tests-ext`                               | `npm run test:ext` in `apps/vscode` |
+| An answer both products must give     | `packages/core-protocol/cases/git.json`               | both of the rows above and below    |
 | The native host and the crates        | `mod tests` in the same Rust file, or `tests.rs`      | `cargo xtask test -p <crate>`       |
 
 - The root `npm test` leaves out `apps/vscode`, and `apps/vscode` has tests of the shared packages. A change in `packages/` needs both.
 - `apps/vscode/tests/core` runs the TypeScript backend with no `vscode` module, which proves that it does not depend on VS Code.
 - Git tests create a repository in the temporary folder: `makeRepo` in `apps/vscode/tests/backend/helpers.ts`, `tempfile` in Rust.
-- A change to a Git query or action exists in both backends, so it needs a test in each. No test compares the two; the [roadmap](../roadmap.md) plans one.
+- A change to a Git query or action exists in both backends, so it needs a shared case, below.
+
+## Shared cases
+
+`packages/core-protocol/cases/git.json` holds page messages and the exact replies both products must give. Each case has a name, a `setup` that builds a repository, and an `exchange` of messages with their replies, answered in order.
+
+- A setup step writes a file (`write`, `text`), deletes one (`delete`), or runs Git (`git`, and `fails` when Git must end with an error). The repository starts empty on `main`, with a fixed author and date.
+- `{repo}` stands for the repository's path, and any other name in braces, such as `{HEAD^1}`, for the hash of that revision.
+- The desktop app runs the cases in `apps/commits/host/src/backend/shared_cases.rs`, the extension in `apps/vscode/tests/extension/sharedCases.test.ts`, through its own message handlers. A message of a new kind needs a line in the first.
+
+## Running one test
 
 One file or test at a time:
 

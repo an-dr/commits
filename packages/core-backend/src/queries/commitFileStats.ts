@@ -11,9 +11,9 @@ export async function commitFileStats(
   if (!/^[0-9a-f]{4,64}$/i.test(commitHash)) {
     return null;
   }
-  const args = ["diff-tree", "--numstat", "-r", "-m", "--root", "--find-renames"];
+  const args = ["diff-tree", "--numstat", "-r", "--diff-merges=first-parent", "--root"];
   try {
-    return parseFileStats(await git.raw([...args, "--diff-filter=AMDR", commitHash]));
+    return parseFileStats(await git.raw([...args, "--find-renames", "--diff-filter=AMDR", commitHash]));
   } catch {
     return null;
   }
@@ -21,7 +21,7 @@ export async function commitFileStats(
 
 function parseFileStats(output: string): CommitFileStats {
   const stats: CommitFileStats = {};
-  // The first line is the commit. A merge has a list per parent; the first one counts.
+  // The first line is the commit.
   for (const line of output.split(/\r\n|\r|\n/).slice(1)) {
     const columns = line.split("\t");
     if (columns.length !== 3) {
