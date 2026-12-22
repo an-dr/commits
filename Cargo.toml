@@ -4,6 +4,7 @@ members = [
     "xtask",
     "apps/commits/host",
     "crates/core",
+    "crates/core-wasm",
     "crates/git",
     "crates/os",
     "crates/watcher",
@@ -21,6 +22,15 @@ debug = 0
 
 [profile.test]
 debug = 0
+
+# The shared core as the VS Code extension ships it: small, and with function
+# names, so that a stack trace from it can be read.
+[profile.wasm]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = "debuginfo"
 
 # SDL3 is compiled from source by these crates' build scripts, which ask cmake
 # for a build type derived from the profile they are built under. Left at the

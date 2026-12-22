@@ -7,7 +7,7 @@ use crate::{agent_plugins, native, parse_options, process, vscode, App, Result};
 pub fn run(args: &[String]) -> Result {
     let options = parse_options(args, &["--part", "--target", "--commands"])?;
     let part = options.get("--part").copied().unwrap_or("all");
-    if !["all", "web", "host", "vscode", "vscode-ai"].contains(&part) {
+    if !["all", "web", "host", "core", "vscode", "vscode-ai"].contains(&part) {
         return Err(format!("unknown build part: {part}").into());
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
@@ -25,6 +25,9 @@ pub fn run(args: &[String]) -> Result {
     }
     if options.contains_key("--commands") {
         return Err("--commands applies only to --part vscode".into());
+    }
+    if part == "core" {
+        return crate::core::build();
     }
     if part == "vscode-ai" {
         let target = options.get("--target").ok_or("--target is required")?;

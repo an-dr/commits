@@ -14,6 +14,7 @@
     "./actions/submodule": "./src/actions/submodule.ts",
     "./actions/tag": "./src/actions/tag.ts",
     "./actions/workingTree": "./src/actions/workingTree.ts",
+    "./core": "./src/core.ts",
     "./gitClient": "./src/gitClient.ts",
     "./host/memoryHost": "./src/host/memoryHost.ts",
     "./parsers/parsers": "./src/parsers/parsers.ts",

@@ -1,6 +1,6 @@
 import type { QueryResult } from "@an-dr/commits-core-protocol/git";
 import type { SimpleGit } from "simple-git";
-import { parseAuthorIdentity } from "../parsers/gitOutputParsers";
+import { parseAuthorIdentity } from "../core";
 
 /** The identity Git commits as in this repository, and where each part is set. */
 export async function authorIdentity(git: SimpleGit): Promise<QueryResult<"authorIdentity">> {

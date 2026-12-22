@@ -18,6 +18,14 @@ function copyAskpassShellWrapper() {
   fs.chmodSync(target, 0o755);
 }
 
+/** Ships the shared core, which `npm run core` compiles, as the one file for every platform. */
+function copyCore() {
+  fs.copyFileSync(
+    path.join(__dirname, "..", "..", "dist", "core", "commits_core.wasm"),
+    path.join(__dirname, "out", "commits_core.wasm")
+  );
+}
+
 const esbuildProblemMatcherPlugin = {
   name: "esbuild-problem-matcher",
   setup(build) {
@@ -185,6 +193,7 @@ async function main() {
   });
 
   copyAskpassShellWrapper();
+  copyCore();
   copyWebviewStyles();
   writeTablerIconsCss();
   copySidebarStyles();

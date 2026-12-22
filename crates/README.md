@@ -6,6 +6,8 @@ The Git logic both products share, and native modules the desktop app needs and 
 
 `crates/core` holds what the desktop app and the VS Code extension must do the same way ([ADR-028](../docs/developer-guide/architecture/adr/ADR-028-keep-the-git-logic-in-one-rust-core.md)). It is compiled for WebAssembly too, so it touches nothing itself: no process, file, thread, clock, or network, and no dependency that needs one. The logic moves here in the steps of the [roadmap](../docs/developer-guide/roadmap.md).
 
+`crates/core-wasm` wraps it for the extension: one function that takes a request as JSON and returns the reply. `cargo xtask dist --part core` compiles it to `dist/core/commits_core.wasm`, and `packages/core-backend/src/core.ts` loads that file. A new function needs a line in both.
+
 ## The native modules
 
 The rule that decides what belongs here is the opposite of what it used to be. A crate that could serve another host unchanged does not belong here at all: it belongs in `bones`, where every host gets it. What is left in this directory is what only a git client could want -- spawning `git`, classifying changes from Bones’ folder watcher, and the OS actions that need a repository to mean anything.

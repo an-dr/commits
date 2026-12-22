@@ -50,5 +50,5 @@ To add a message:
 
 ## Limits
 
-- TypeScript checks the page and the extension against the types. Nothing checks the Rust host, which builds its answers by hand, so a renamed field is found only by running the app.
+- TypeScript checks the page and the extension against the types. The Rust host builds its answers by hand, and only the [shared cases](../contributing/testing.md#shared-cases) check them, so a renamed field in any other answer is found only by running the app.
 - Messages have no version: page and host always ship together.
