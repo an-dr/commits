@@ -26,10 +26,10 @@ The core takes a page message and returns the reply. Whatever it needs from the 
 
 ### The interfaces
 
-| Interface | Operations                                                                                                                     | Desktop app           | Extension | Tests            |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------- | --------- | ---------------- |
-| Git       | Run one command in the repository, with arguments, input, environment, and a time limit; get exit code, output, and error text | `crates/git`          | Node.js   | Prepared answers |
-| Files     | Read, write, list, rename, and delete a file of the repository; make a temporary copy of Git's index                           | Rust's file functions | Node.js   | Files in memory  |
+| Interface | Operations                                                                                                                                                        | Desktop app           | Extension | Tests            |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | --------- | ---------------- |
+| Git       | Run one command in the repository, with arguments, input, environment, a time limit, and whether it may ask for a password; get exit code, output, and error text | `crates/git`          | Node.js   | Prepared answers |
+| Files     | Read, write, list, rename, and delete a file of the repository; say which of several files exist; make a temporary copy of Git's index                            | Rust's file functions | Node.js   | Files in memory  |
 
 Rules for both:
 
@@ -76,6 +76,15 @@ A refactoring needs a description of what must stay the same. This branch writes
 | 1.6 | Load the core in the extension and use its parsers                                                                                                        | `gitOutputParsers.ts` is deleted, and the packaged extension passes its tests on Windows and Linux    |
 | 1.7 | Define the Git and Files interfaces, and try the asynchronous layer on one action, `stageFiles`, and one query with several rounds, finding renamed files | Both hosts run the two through the core, and tests run them with prepared answers and files in memory |
 
+Results, measured on Windows on ARM:
+
+| Condition                       | Result                                                                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| The extension starts as before  | The core is 365 KB. It is read and compiled when first needed, in about 1 ms                                                         |
+| Building stays simple           | `npm` commands build the core. They need Rust with the `wasm32-unknown-unknown` target, and say how to install it when it is missing |
+| Errors can be traced            | A failure names the operation, the Rust file, and the line                                                                           |
+| The asynchronous layer is quick | Listing 500 changed files takes about 50 ms, of which 2 ms are outside Git                                                           |
+
 **Decision after stage 1:** go on only if the packaged extension starts without a noticeable delay, building it stays simple for contributors, and an error in the core can be traced to its source. Otherwise keep the shared cases, which catch drift on their own, and stop here.
 
 If only the asynchronous layer is slow or hard to debug, keep the core and split each query by hand into the commands to run and what to do with their results. The interfaces and the boundary stay the same.
@@ -87,7 +96,7 @@ If only the asynchronous layer is slow or hard to debug, keep the core and split
 | 2.1 | Move the branch, tag, commit, and merge actions                           | Shared cases cover each action                                      |
 | 2.2 | Move the working tree actions: unstage, discard, clean, stash, and commit | Shared cases include renamed and untracked files                    |
 | 2.3 | Move the remote and submodule actions                                     | Fetch behaves the same in both                                      |
-| 2.4 | Move Continue, Skip, and Abort                                            | Both refuse when the operation has changed since the page showed it |
+| 2.4 | Move Continue and Abort                                                   | Both refuse when the operation has changed since the page showed it |
 
 ### Stage 3: Git queries
 
@@ -102,13 +111,14 @@ If only the asynchronous layer is slow or hard to debug, keep the core and split
 
 ### Stage 4: the smaller copies
 
-| #   | Iteration                                                                    | Done when                                                                                |
-| --- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 4.1 | Keep one settings list, with its defaults, validation, and migration         | A check fails when Rust, TypeScript, or the extension's `package.json` differ            |
-| 4.2 | Build the page's settings in one place                                       | `commitPanel.autoTabHeight` and `experimental.newGraphVisual` work in the extension      |
-| 4.3 | Keep one copy of the agent instructions and the avatar address rule          | Neither is written in two languages                                                      |
-| 4.4 | Move the review storage: names, reading, saving, and deleting in `.commits/` | `reviewStore.ts` and `review_store.rs` are gone, and both products read the same reviews |
-| 4.5 | Remove what is left of `packages/core-backend`                               | The extension's status bar and blame use the core, and the package is gone               |
+| #   | Iteration                                                                                                                                                                                                       | Done when                                                                                |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 4.1 | Keep one settings list, with its defaults, validation, and migration                                                                                                                                            | A check fails when Rust, TypeScript, or the extension's `package.json` differ            |
+| 4.2 | Build the page's settings in one place                                                                                                                                                                          | `commitPanel.autoTabHeight` and `experimental.newGraphVisual` work in the extension      |
+| 4.3 | Keep one copy of the agent instructions and the avatar address rule                                                                                                                                             | Neither is written in two languages                                                      |
+| 4.4 | Move the review storage: names, reading, saving, and deleting in `.commits/`                                                                                                                                    | `reviewStore.ts` and `review_store.rs` are gone, and both products read the same reviews |
+| 4.5 | Remove what is left of `packages/core-backend`                                                                                                                                                                  | The extension's status bar and blame use the core, and the package is gone               |
+| 4.6 | Remove the `commits-editor` program from the desktop app: the core tells Git to open no editor. `crates/git` now offers the password prompt only when `commits-editor` is there too, so change that check first | The release no longer contains it, and password prompts still work                       |
 
 ### Stage 5: AI setup without a command per platform
 
@@ -131,7 +141,6 @@ The products differ today in the cases below. The iteration that moves the logic
 
 | Iteration | Case                               | Proposed behaviour                                         |
 | --------- | ---------------------------------- | ---------------------------------------------------------- |
-| 2.3       | Fetch button                       | Fetch all remotes, as the desktop app does                 |
 | 3.1       | Which remote is asked for tags     | The default push remote, then `origin`, then the first one |
 | 3.3       | Binary file in the full diff       | Say that it is binary; never send it as text               |
 | 3.3       | New file with Windows line endings | Leave the carriage returns out of the diff                 |

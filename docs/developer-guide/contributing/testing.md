@@ -19,7 +19,7 @@ Which tests exist, where a new one goes, and how to see a change in the running 
 - The root `npm test` leaves out `apps/vscode`, and `apps/vscode` has tests of the shared packages. A change in `packages/` needs both.
 - `apps/vscode/tests/core` runs the TypeScript backend with no `vscode` module, which proves that it does not depend on VS Code.
 - Git tests create a repository in the temporary folder: `makeRepo` in `apps/vscode/tests/backend/helpers.ts`, `tempfile` in Rust.
-- A change to a Git query or action exists in both backends, so it needs a shared case, below.
+- A Git query is written in both backends, and an action reaches the core through both hosts, so a change to either needs a shared case, below.
 
 ## Shared cases
 

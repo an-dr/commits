@@ -50,7 +50,7 @@ A failure in the core reaches the extension as an error that names the call and 
 
 - An action answers with a `status`: `null` when it worked, otherwise the text to show. A failure never closes the page or loses the user's place.
 - A query that fails answers with empty data, and with an `error` where the page has a place to show it.
-- The native host gives every Git command a time limit: 15 seconds for most reads, 60 for the history, 5 minutes for reads that may download files of a partial clone, 30 seconds to 2 minutes for local actions, and 20 minutes for actions that may ask for a password. A command over its limit is stopped and fails with "Git command timed out." The extension sets no limits.
+- The native host gives every Git command a time limit: 15 seconds for most reads, 60 for the history, 5 minutes for reads that may download files of a partial clone, and 60 for the working tree. The core sets the limits of actions for both products: 10 minutes for local ones, long enough for hooks, and 20 for those that may ask for a password. A command over its limit is stopped and fails with "Git command timed out." The extension sets no limits for queries that are not in the core yet.
 
 ## Refreshing keeps the user's place
 
