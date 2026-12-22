@@ -161,6 +161,8 @@ mod tests {
     fn counts_each_side_of_the_index_and_cuts_a_long_subject() {
         let status = count_status("MM a\nM  b\n M c\nUU d\n?? e\n\nM\n");
         assert_eq!(status, json!({ "changed": 2, "staged": 2, "conflicts": 1, "untracked": 1 }));
+        let every_conflict = count_status("DD a\nAU b\nUD c\nUA d\nDU e\nAA f\nUU g");
+        assert_eq!(every_conflict, json!({ "changed": 0, "staged": 0, "conflicts": 7, "untracked": 0 }));
         assert_eq!(subject_line(&"é".repeat(200)).unwrap().chars().count(), 123);
         assert_eq!(subject_line("# only a note\n"), None);
     }
