@@ -159,7 +159,7 @@ export type AppSettings = Readonly<Record<string, unknown>> & {
   readonly timeFormat: TimeFormat;
   /** Manifest URL checked for a newer version at boot; empty means the latest GitHub release. */
   readonly updateManifestUrl: string;
-  /** History searched for a command-line commit or branch; capped at the graph's own load limit of 2,000. */
+  /** History searched for a command-line commit or branch. */
   readonly navigationMaxCommits: number;
   /**
    * External tools, in the order the Open in button offers them.

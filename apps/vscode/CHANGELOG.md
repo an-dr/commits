@@ -12,6 +12,12 @@
 - Updating submodules and cleaning up branches can ask for a password
 - Other open Commits views refresh after a branch is pulled, a remote branch is deleted, or submodules are updated
 - Every Git action stops after a time limit instead of waiting for a hung Git
+- Opening two files or comparisons quickly no longer shows the diff of the first one under the second
+- The diff panel says that a file is binary instead of showing its bytes as text
+- File names with accents, quotes, or tabs are shown as they are, not as Git escapes them
+- Applying patches with `git am` is no longer shown as a rebase
+- The default branch of a remote no longer appears twice in the list of branches
+- Loading the graph, commits, and diffs stops after a time limit instead of waiting for a hung Git
 
 ## [5.1.0] - 2026-12-21
 

@@ -10,7 +10,7 @@ commits [<path>] [--show changes|conflicts|graph] [--branch <name>] [--commit <s
 
 ## Navigation
 
-`--show changes` selects working-tree changes. `--show conflicts` selects the same row and preserves the existing unfinished-operation banner. `--show graph` opens the graph. `--branch` selects a branch tip; `--commit` selects a commit and takes precedence over a branch. Commit identifiers must contain 4–64 hexadecimal characters. Navigation waits for the repository to load. Missing targets produce a non-modal notice; history is searched up to `app.navigationMaxCommits` commits (2,000 by default and at most, editable in `settings.json`), and the notice names the limit that was used.
+`--show changes` selects working-tree changes. `--show conflicts` selects the same row and preserves the existing unfinished-operation banner. `--show graph` opens the graph. `--branch` selects a branch tip; `--commit` selects a commit and takes precedence over a branch. Commit identifiers must contain 4–64 hexadecimal characters. Navigation waits for the repository to load. Missing targets produce a non-modal notice; history is searched up to `app.navigationMaxCommits` commits (2,000 by default, editable in `settings.json`), and the notice names the limit that was used.
 
 ## One window
 

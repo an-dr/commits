@@ -21,30 +21,27 @@ Answers `commitDetails`, `commitFileStats`, `commitComparison`, `workingTreeChan
 | Staged changes   | The checked-out commit                            | The index        |
 | Unstaged changes | The index                                         | The file on disk |
 
-An untracked file has no diff in Git, so the host writes one in which every line is added.
+An untracked file has no diff in Git, so the core writes one in which every line is added, without the carriage returns of Windows line endings.
+
+A binary file is named as binary, and its contents are never sent. Text that is not UTF-8 is shown with replacement characters.
 
 **Highlighting** runs in the page with [highlight.js](https://highlightjs.org/) 11, bundled with only the listed grammars: all of them would make the page script about four times as large. It is synchronous. Shiki is more exact but loads a WebAssembly engine asynchronously, which does not fit a panel that draws on selection. The highlighter emits `hljs-*` classes, which the shared stylesheet maps to the `--syntax-*` colours of the [theme contract](../../../packages/core-ui-widgets/src/THEME.md); the desktop app sets them for each theme in `apps/commits/web/src/themes.ts`.
 
 ## Interfaces
 
-| Part      | Code                                                                                                         |
-| --------- | ------------------------------------------------------------------------------------------------------------ |
-| Desktop   | `GitGraphBackend` in `apps/commits/host/src/backend/graph_backend.rs`, parsers in `crates/core`              |
-| Extension | `packages/core-backend/src/queries`, parsers in `crates/core`                                                |
-| Page      | `fullDiffPanel.ts`, `diffView.ts`, `wordDiff.ts`, and `syntaxHighlight.ts` in `packages/core-ui-widgets/src` |
+| Part      | Code                                                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Logic     | `commit.rs`, `diff.rs`, and `working_tree.rs` in `crates/core/src/query`                                                 |
+| Desktop   | `GitQueries` in `apps/commits/host/src/backend/queries.rs`                                                               |
+| Extension | `QUERIES` in `apps/vscode/src/extension/messageHandler.ts`, and `answerQuery` in `packages/core-backend/src/coreHost.ts` |
+| Page      | `fullDiffPanel.ts`, `diffView.ts`, `wordDiff.ts`, and `syntaxHighlight.ts` in `packages/core-ui-widgets/src`             |
 
 ## Failure cases
 
 - **The commit cannot be read**: `commitDetails` is `null`, and the page shows an error dialog.
-- **One side cannot be read**: it is reported as missing, and the rest is shown.
+- **One side cannot be read**: it is reported as missing, and the rest is shown. That includes a file on disk over 4 MB, and one that a link leads to outside the repository.
 
 ## Limits
-
-Known defects are described in [Technical debt](../techdebt.md):
-
-- The extension can show the diff of the wrong file when two are opened quickly (BUG-014).
-
-By design:
 
 - Unstaged renames are not looked for with more than 1,000 untracked files.
 - The desktop app cannot compare the uncommitted row with a commit.

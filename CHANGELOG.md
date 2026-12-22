@@ -11,6 +11,12 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 - **Continue** and **Abort** are refused when another operation has started since the page showed them.
 - A commit is no longer stopped after 30 seconds while a hook is running; local actions now have 10 minutes.
 - **Continue** keeps the message Git prepared instead of asking for it in the credentials dialog.
+- The graph loads as many commits as you ask for; it stopped at 2,000 before.
+- Tags are compared with the default push remote, as pushes are.
+- The diff panel says that a file is binary instead of showing nothing.
+- File names with accents, quotes, or tabs are shown as they are, not as Git escapes them.
+- The diff of a new file with Windows line endings has no stray characters at the line ends.
+- The uncommitted changes row counts every untracked file, as the list of changes does, and is hidden when the checked-out commit is not in the branches shown.
 
 ## [3.1.0] - 2026-12-21
 

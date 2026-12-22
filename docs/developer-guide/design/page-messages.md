@@ -15,12 +15,12 @@ One message format lets the same page run in both products. The types in [`packa
 - Answers may arrive in any order. Where that matters, the answer names what it belongs to: `commitStats`, `reviewStore`, and `reviewGit` carry a `requestId`, and `commitFileStats` the commit.
 - An answer that comes too late is dropped by the side that can tell:
 
-| Answer                                | Dropped by                                                                                            |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `commitDetails`, `commitFileStats`    | The page, when another commit is open                                                                 |
-| `commitStats`                         | The page, by `requestId`                                                                              |
-| `fullDiffContent`, `commitComparison` | The desktop host, by a counter. Nobody in the extension (BUG-014 in [Technical debt](../techdebt.md)) |
-| `loadBranches`, `loadCommits`         | Nobody; the page sends the next request only after the answer (BUG-013)                               |
+| Answer                                                  | Dropped by                                                              |
+| ------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `commitDetails`, `commitFileStats`                      | The page, when another commit is open                                   |
+| `commitStats`                                           | The page, by `requestId`                                                |
+| `fullDiffContent`, `commitComparison`, `repoInProgress` | Both hosts, when a newer request of the same kind has arrived           |
+| `loadBranches`, `loadCommits`                           | Nobody; the page sends the next request only after the answer (BUG-013) |
 
 - Messages that start with `standalone` exist only between the desktop app's own page code and its host. The shared packages never use them.
 
@@ -40,7 +40,7 @@ To add a message:
 2. Handle the answer in `packages/core-ui-graph-view/src/main.ts`.
 3. Add its texts to `l10nContract.ts` in `core-protocol` and `l10n.ts` in `webview-shell`. To show it as running work, name it in `ACTIVITY_LABELS` in `activityIndicator.ts`.
 4. For an action, add a variant to `Action` in `crates/core/src/action.rs`; the desktop host then answers it. For the extension, name it in `ACTIONS` in `messageHandler.ts`, and in `REPO_CHANGING_COMMANDS` in `graphSurface.ts` when it changes the repository.
-5. For a query, answer it in both hosts: in `receive_page_json` in `core.rs`, and in `messageHandler.ts` with the logic in `packages/core-backend/src`, listed in that package's `exports`.
+5. For a query about Git, add a variant to `Query` in `crates/core/src/query.rs`. Then route it in both hosts: in `receive_page_json` in `core.rs`, and in `QUERIES` in `messageHandler.ts`.
 6. Test it in both hosts, as [Testing](../contributing/testing.md) describes.
 
 ## Failure cases
@@ -50,5 +50,5 @@ To add a message:
 
 ## Limits
 
-- TypeScript checks the page and the extension against the types. The Rust host builds its answers by hand, and only the [shared cases](../contributing/testing.md#shared-cases) check them, so a renamed field in any other answer is found only by running the app.
+- TypeScript checks the page and the extension against the types. The Rust code builds its answers by hand, and only the [shared cases](../contributing/testing.md#shared-cases) check them, so a renamed field in any other answer is found only by running the app.
 - Messages have no version: page and host always ship together.
