@@ -480,13 +480,13 @@ impl GitGraphBackend {
             repo,
             [
                 &["show", "--quiet", "--no-color", format, commit_hash],
-                &["diff-tree", "--no-commit-id", "--name-status", "-r", "-M", "--root", commit_hash],
+                &["diff-tree", "--name-status", "-r", "-m", "-M", "--root", commit_hash],
             ],
         );
         if !meta.is_ok() {
             return json!({ "command": "commitDetails", "commitDetails": null });
         }
-        let details = parse_commit_details(&meta.stdout_lossy(), &names.stdout_lossy());
+        let details = parse_commit_details(&meta.stdout_lossy(), &first_parent_list(&names.stdout_lossy()));
         json!({ "command": "commitDetails", "commitDetails": details })
     }
 
@@ -494,10 +494,10 @@ impl GitGraphBackend {
     /// clone downloads the files for it.
     pub fn load_commit_file_stats(&self, repo: &str, commit_hash: &str) -> Value {
         let stats = is_revision(commit_hash).then(|| {
-            let args = ["diff-tree", "--no-commit-id", "--numstat", "-r", "-M", "--root", commit_hash];
+            let args = ["diff-tree", "--numstat", "-r", "-m", "-M", "--root", commit_hash];
             self.run_read_within(DOWNLOAD_TIMEOUT_MS, repo, args.map(str::to_string).to_vec())
         });
-        let stats = stats.filter(commits_git::GitResult::is_ok).map(|counted| parse_file_counts(&counted.stdout_lossy()));
+        let stats = stats.filter(commits_git::GitResult::is_ok).map(|counted| parse_file_counts(&first_parent_list(&counted.stdout_lossy())));
         json!({ "command": "commitFileStats", "commitHash": commit_hash, "stats": stats })
     }
 
@@ -1243,6 +1243,12 @@ fn parse_commit_details(meta: &str, name_status: &str) -> Option<GitCommitDetail
     })
 }
 
+/// The changes against the first parent. `git diff-tree -m` prints the commit's
+/// hash and then its files, once for each parent of a merge.
+fn first_parent_list(output: &str) -> String {
+    output.lines().skip(1).take_while(|line| line.contains('\t')).collect::<Vec<_>>().join("\n")
+}
+
 /// Added and deleted lines by new path, `None` for a binary file.
 fn parse_file_counts(num_stat: &str) -> HashMap<String, (Option<i64>, Option<i64>)> {
     let mut counts = HashMap::new();
@@ -1384,6 +1390,43 @@ mod tests {
         assert_eq!(ask(json!({ "op": "author" }))["name"], json!("Test User"));
         assert!(ask(json!({ "op": "range", "base": "--output=x", "head": "main" }))["error"].is_string());
         assert!(ask(json!({ "op": "range", "base": "a..b", "head": "main" }))["error"].is_string());
+    }
+
+    #[test]
+    fn lists_a_merge_against_its_first_parent() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().to_string_lossy().into_owned();
+        let runner = GitRunner::new(2);
+        let git = |args: &[&str]| {
+            let args = args.iter().map(|arg| (*arg).to_string()).collect();
+            let result = runner.run_simple(&repo, args, Vec::new(), 10_000);
+            assert!(result.is_ok(), "{}", result.error_message());
+            result.stdout_lossy().trim().to_string()
+        };
+        let commit = |file: &str| {
+            std::fs::write(dir.path().join(file), "one\ntwo\n").unwrap();
+            git(&["add", "."]);
+            git(&["commit", "-m", file]);
+        };
+        git(&["init", "-b", "main"]);
+        git(&["config", "user.name", "T"]);
+        git(&["config", "user.email", "t@example.com"]);
+        commit("base.txt");
+        git(&["switch", "-c", "topic"]);
+        commit("topic.txt");
+        git(&["switch", "main"]);
+        commit("main.txt");
+        git(&["merge", "--no-ff", "--no-edit", "topic"]);
+        let merge = git(&["rev-parse", "HEAD"]);
+
+        let backend = GitGraphBackend::new(runner.clone());
+        let details = backend.load_commit_details(&repo, &merge);
+        let changes = &details["commitDetails"]["fileChanges"];
+        assert_eq!(
+            *changes,
+            json!([{ "oldFilePath": "topic.txt", "newFilePath": "topic.txt", "type": "A" }])
+        );
+        assert_eq!(backend.load_commit_file_stats(&repo, &merge)["stats"], json!({ "topic.txt": [2, 0] }));
     }
 
     #[test]
