@@ -255,7 +255,9 @@ suite("repoManager", () => {
     });
   });
 
-  suite("checkReposExist", () => {
+  suite("checkReposExist", function () {
+    // Deleting a fresh repository can take more than a second on Windows.
+    this.timeout(10_000);
     let repo: string;
 
     setup(() => {
