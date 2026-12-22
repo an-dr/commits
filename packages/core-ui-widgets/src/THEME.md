@@ -5,7 +5,7 @@ root. A host that is not VS Code must define them, or the view renders with the
 browser defaults.
 
 They keep their `--vscode-` prefix deliberately: renaming them would be a large
-mechanical change to `media/main.css` for no behavioural gain, and the names
+mechanical change to `webview-shell/assets/main.css` for no behavioural gain, and the names
 document which editor concept each colour came from.
 
 `--git-graph-color` is set per row by the view itself from the configured
@@ -60,21 +60,21 @@ the stylesheet maps to these properties. A host may define any of them; each
 one it leaves out falls back to a built-in light palette, or a dark one when
 `body` carries `vscode-dark` or a dark `vscode-high-contrast`. VS Code does not expose its token colours to a
 webview, so a VS Code host relies on the fallbacks.
-[`docs/syntax-highlighting.md`](../../../../docs/syntax-highlighting.md)
+[`docs/user-guide/syntax-highlighting.md`](../../../docs/user-guide/syntax-highlighting.md)
 describes the rest of the feature.
 
-| Property | Covers |
-| --- | --- |
-| `--syntax-keyword` | keywords |
-| `--syntax-string` | strings |
-| `--syntax-comment` | comments and doc comments |
-| `--syntax-number` | numbers |
-| `--syntax-function` | function names at their definitions |
-| `--syntax-type` | types, class names and built-ins |
-| `--syntax-variable` | variables, parameters, properties and attributes |
-| `--syntax-constant` | literals, symbols, regular expressions and links |
-| `--syntax-meta` | preprocessor directives, annotations and decorators |
-| `--syntax-tag` | markup tags, CSS selectors and Markdown headings |
+| Property            | Covers                                              |
+| ------------------- | --------------------------------------------------- |
+| `--syntax-keyword`  | keywords                                            |
+| `--syntax-string`   | strings                                             |
+| `--syntax-comment`  | comments and doc comments                           |
+| `--syntax-number`   | numbers                                             |
+| `--syntax-function` | function names at their definitions                 |
+| `--syntax-type`     | types, class names and built-ins                    |
+| `--syntax-variable` | variables, parameters, properties and attributes    |
+| `--syntax-constant` | literals, symbols, regular expressions and links    |
+| `--syntax-meta`     | preprocessor directives, annotations and decorators |
+| `--syntax-tag`      | markup tags, CSS selectors and Markdown headings    |
 
 Diff and Markdown additions and deletions reuse
 `--vscode-gitDecoration-addedResourceForeground` and

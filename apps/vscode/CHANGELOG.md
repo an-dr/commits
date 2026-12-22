@@ -196,8 +196,7 @@ it leaves the 2.x extension untouched.
 ### Not yet ported
 
 Present in 2.x, absent here: the Activity Bar sidebar, the changes and files
-panels, full-diff view modes, and 29 of the 34 retained settings. Track
-progress in `docs/roadmap/compatibility/transition-plan.md`.
+panels, full-diff view modes, and 29 of the 34 retained settings.
 
 ## [0.5.0] - 2026-07-24
 

@@ -31,7 +31,7 @@ Docker provides the same toolchain used by CI. From the repository root, run:
 scripts/ci-docker.sh linux-x64
 ```
 
-The first build downloads the image and dependencies and takes longer. The script builds the app, runs the Linux checks, and packages a ZIP in `release/`. See [CI and cross-platform builds](docs/ci.md) for Windows cross-build targets and details.
+The first build downloads the image and dependencies and takes longer. The script builds the app, runs the Linux checks, and packages a ZIP in `release/`. See [CI and cross-platform builds](docs/developer-guide/contributing/ci.md) for Windows cross-build targets and details.
 
 Running that build on the host requires GTK 3, WebKitGTK 4.1, AppIndicator, librsvg, ALSA, Xss, and OpenSSL runtime libraries; the [CI image](ci/Dockerfile) lists the corresponding Ubuntu packages. Docker supplies the build dependencies inside the container, but the desktop app uses the host's libraries when launched outside it.
 
@@ -82,7 +82,7 @@ just install  # build dist/app and install it to ~/.commits/app
 
 ## Understand the repository
 
-The repository holds two products, the desktop app and the VS Code extension, over one shared TypeScript core. The top-level folder tells the language and the tool that builds it ([ADR-017](docs/adr/ADR-017-keep-the-vs-code-extension-in-this-repository.md)):
+The repository holds two products, the desktop app and the VS Code extension, over one shared TypeScript core. The top-level folder tells the language and the tool that builds it ([ADR-017](docs/developer-guide/architecture/adr/ADR-017-keep-the-vs-code-extension-in-this-repository.md)):
 
 | Area                                                      | Language   | Built by      | What belongs there                                                                          |
 | --------------------------------------------------------- | ---------- | ------------- | ------------------------------------------------------------------------------------------- |
@@ -97,7 +97,7 @@ The repository holds two products, the desktop app and the VS Code extension, ov
 
 `cargo xtask` is the entry point for both products; npm and esbuild do the TypeScript work underneath. Inside `apps/vscode`, plain `npm ci` and `npm test` work too.
 
-The [roadmap](ROADMAP.md) gives product direction. Please treat [`vendor/bones`](vendor/bones/README.md) as upstream code: changes to general engine behavior belong in the bones project, as described in [ADR-003](docs/adr/ADR-003-treat-vendored-bones-as-read-only-upstream.md).
+The [roadmap](docs/developer-guide/roadmap.md) gives product direction. Please treat [`vendor/bones`](vendor/bones/README.md) as upstream code: changes to general engine behavior belong in the bones project, as described in [ADR-003](docs/developer-guide/architecture/adr/ADR-003-treat-vendored-bones-as-read-only-upstream.md).
 
 ## Check your change
 
@@ -115,7 +115,7 @@ For a full local build and verification, run `npm run verify`. On Linux, `script
 
 ## Debugging with an agent
 
-The [control channel](docs/control-channel.md) lets an AI agent inspect the running app over MCP. The repository's [`.mcp.json`](.mcp.json) registers `commits-control`, the MCP server of bones' `bones-user` agent plugin, pointed at port 8643. It runs `bones-develop` from `vendor/bones` through Cargo, so there is nothing to install and the server always matches the pinned engine. The first start, and the first after a bones update, compiles it for minutes, longer than an AI tool may wait. Build it beforehand:
+The [control channel](docs/developer-guide/contributing/control-channel.md) lets an AI agent inspect the running app over MCP. The repository's [`.mcp.json`](.mcp.json) registers `commits-control`, the MCP server of bones' `bones-user` agent plugin, pointed at port 8643. It runs `bones-develop` from `vendor/bones` through Cargo, so there is nothing to install and the server always matches the pinned engine. The first start, and the first after a bones update, compiles it for minutes, longer than an AI tool may wait. Build it beforehand:
 
 ```sh
 cargo build --locked --manifest-path vendor/bones/Cargo.toml -p bones-develop
@@ -123,7 +123,7 @@ cargo build --locked --manifest-path vendor/bones/Cargo.toml -p bones-develop
 
 Start the app with `COMMITS_CONTROL_PORT=8643`, then use the server's tools:
 
-- `messages` and `logs` show the bus traffic and warnings behind a symptom;
+- `logs` shows every Git command and the warnings behind a symptom, and `messages` the bus traffic, which Git commands are not part of;
 - `publish` and `send` reproduce a message the page or a native endpoint would send.
 
 Its `launch`, `frame`, `screenshot`, `pause`, and `step` tools target bones' own projects and canvas renderer; Commits has neither, so start the app yourself.
@@ -131,6 +131,7 @@ Its `launch`, `frame`, `screenshot`, `pause`, and `step` tools target bones' own
 ## Send a pull request
 
 1. Fork the repository and create a branch for one focused change.
+1. Add a change users notice to the Unreleased section of the [changelog](CHANGELOG.md), and for the extension to [its own](apps/vscode/CHANGELOG.md). The maintainer raises the version when the change lands.
 1. Explain the problem, what changed, and how you checked it. Add screenshots for visible UI changes when useful.
 1. Link an issue if one exists and mention any known limitation or follow-up.
 1. Respond to review feedback. A human maintainer reviews the contribution before it is accepted.

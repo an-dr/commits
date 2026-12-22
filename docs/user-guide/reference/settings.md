@@ -1,6 +1,8 @@
-# Standalone settings
+# Settings reference
 
-The Settings button opens the application editor. It reads and atomically replaces one UTF-8 document at `~/.commits/settings.json` (`%USERPROFILE%` is the home directory on Windows). A missing or malformed file loads defaults; the app reports read and write failures in the dialog.
+Every setting of both products, and the file the desktop app keeps them in. The extension's settings are in VS Code's own settings editor.
+
+In the desktop app, the Settings button opens the application editor. It reads and atomically replaces one UTF-8 document at `~/.commits/settings.json` (`%USERPROFILE%` is the home directory on Windows). A missing or malformed file loads defaults; the app reports read and write failures in the dialog.
 
 ## Document format
 
@@ -28,6 +30,81 @@ The document separates portable extension settings from desktop appearance:
 
 The desktop graph applies the shared webview settings: graph colours/style, commit-loading counts, author visuals, density, columns, branch-panel layout, refresh shortcut, current-branch behavior, and dialog behavior. Settings for VS Code-only surfaces—SCM buttons, status bar, inline blame, tab icon, logging, repository search, and date selection in the extension host—are stored compatibly but have no standalone surface yet.
 
+## All settings
+
+### Both products
+
+In `core`, and in VS Code's settings.
+
+| Setting                                             | Default                         | Values                                                                                  | What it does                                                                                                                                 |
+| --------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `commits.repository.commits.committedVisual`        | `"Avatar"`                      | `"Avatar"`, `"Initials"`                                                                | How each commit's author is shown in the Committed column: an avatar image or initials.                                                      |
+| `commits.repository.commits.avatar.mode`            | `"Auto (Fetched then Pattern)"` | `"Auto (Fetched then Pattern)"`, `"Fetched Only"`, `"Procedural Pattern"`, `"Disabled"` | Where avatar images come from: fetched online, generated locally, or disabled.                                                               |
+| `commits.repository.commits.avatar.size`            | `"Normal"`                      | `"Normal"`, `"Small"`                                                                   | Size of author avatars in the commits table.                                                                                                 |
+| `commits.repository.commits.avatar.shape`           | `"Circle"`                      | `"Circle"`, `"Square"`                                                                  | Shape of author avatars in the commits table.                                                                                                |
+| `commits.fetchAvatars`                              | `true`                          | `true`, `false`                                                                         | Allows fetching author pictures over the network; see [Network and privacy](../network.md).                                                  |
+| `commits.graphColours`                              | five colours                    | Any number of colours                                                                   | Colour palette cycled across the commit graph's branch lines.                                                                                |
+| `commits.graphStyle`                                | `"rounded"`                     | `"rounded"`, `"angular"`                                                                | Corner style of the commit graph's branch lines: rounded or angular.                                                                         |
+| `commits.initialLoadCommits`                        | `300`                           | A number                                                                                | How many commits to load when a repository is first opened.                                                                                  |
+| `commits.loadMoreCommits`                           | `100`                           | A number                                                                                | How many additional commits to load each time more are requested.                                                                            |
+| `commits.showCurrentBranchByDefault`                | `false`                         | `true`, `false`                                                                         | Filters the graph to the current branch by default when a repository opens.                                                                  |
+| `commits.branchPanel.groupsFirst`                   | `true`                          | `true`, `false`                                                                         | Lists branch groups before individual branches in the branches panel.                                                                        |
+| `commits.commitPanel.autoTabHeight`                 | `480`                           | A number                                                                                | Panel height in pixels below which the Commit Panel automatically switches to tabbed cards. No effect in the extension.                      |
+| `commits.experimental.newGraphVisual`               | `false`                         | `true`, `false`                                                                         | Enables experimental compact pill-shaped branch and tag badges in the commit graph. No effect in the extension.                              |
+| `commits.branchPanel.flattenSingleChildGroups`      | `true`                          | `true`, `false`                                                                         | Collapses a branch group that contains only one branch into that branch.                                                                     |
+| `commits.dialog.repoInProgress.confirmAbort`        | `true`                          | `true`, `false`                                                                         | Asks for confirmation before aborting an in-progress Git operation (merge, rebase, etc.).                                                    |
+| `commits.uiDensity`                                 | `"Normal"`                      | `"Big"`, `"Normal"`, `"Compact"`                                                        | Overall spacing and sizing of the interface.                                                                                                 |
+| `commits.repository.commits.columnVisibility`       | all `true`                      | An object with `Diff`, `Committed`, `ID`                                                | Which optional columns (Diff, Committed, ID) are shown in the commits table.                                                                 |
+| `commits.repository.commits.diffDisplay`            | `"Size"`                        | `"Size"`, `"Numbers"`                                                                   | How per-commit diff size is shown in the commits table: compact T-shirt size badges (S, M, L, XL) or exact +N -M line counts.                |
+| `commits.repository.commits.diffSize.smallToMedium` | `100`                           | A number                                                                                | Changed lines above which a commit shows as M instead of S in the Diff column. 100: Google's "usually a reasonable size" for a change.       |
+| `commits.repository.commits.diffSize.mediumToLarge` | `400`                           | A number                                                                                | Changed lines above which a commit shows as L instead of M in the Diff column. 400: past it, reviewers find fewer defects (SmartBear study). |
+| `commits.repository.commits.diffSize.largeToXl`     | `1000`                          | A number                                                                                | Changed lines above which a commit shows as XL instead of L in the Diff column. 1000: Google's "usually too large" for a change.             |
+| `commits.keyboardShortcut.refresh`                  | `"CTRL/CMD + R"`                | `"UNASSIGNED"`, or `"CTRL/CMD + "` and a letter                                         | Keyboard shortcut that refreshes the commit graph.                                                                                           |
+
+### VS Code extension only
+
+The desktop app keeps these in `core` and does not use them.
+
+| Setting                                            | Default                                | Values                                             | What it does                                                                                                                   |
+| -------------------------------------------------- | -------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `commits.vsc.scmButtons.fetch`                     | `true`                                 | `true`, `false`                                    | Shows the Fetch button in the source control toolbar.                                                                          |
+| `commits.vsc.scmButtons.pull`                      | `true`                                 | `true`, `false`                                    | Shows the Pull button in the source control toolbar.                                                                           |
+| `commits.vsc.scmButtons.push`                      | `true`                                 | `true`, `false`                                    | Shows the Push button in the source control toolbar.                                                                           |
+| `commits.vsc.dateType`                             | `"Author Date"`                        | `"Author Date"`, `"Commit Date"`                   | Which Git date is shown: the author date or the commit date.                                                                   |
+| `commits.vsc.maxDepthOfRepoSearch`                 | `0`                                    | A number                                           | How many folder levels below each workspace folder are searched for repositories. 0 looks at the workspace folder itself only. |
+| `commits.vsc.showStatusBarItem`                    | `true`                                 | `true`, `false`                                    | Shows a Commits item in the status bar.                                                                                        |
+| `commits.vsc.statusBarIconOnly`                    | `true`                                 | `true`, `false`                                    | Shows only an icon in the status bar item, without a text label.                                                               |
+| `commits.vsc.showUncommittedChanges`               | `true`                                 | `true`, `false`                                    | Shows an entry for uncommitted changes at the top of the commit graph.                                                         |
+| `commits.vsc.blame.inlineMessageEnabled`           | `false`                                | `true`, `false`                                    | Shows an inline blame message at the cursor in the editor.                                                                     |
+| `commits.vsc.inlineBlame.enabled`                  | `false`                                | `true`, `false`                                    | Enables the inline blame feature.                                                                                              |
+| `commits.vsc.blame.inlineMessageFormat`            | `"Blame ${author.name} (${time.ago})"` | Text                                               | Template for the inline blame message text.                                                                                    |
+| `commits.vsc.blame.inlineMessageNoCommit`          | `"Not Committed Yet"`                  | Text                                               | Inline blame text shown for lines that have not been committed yet.                                                            |
+| `commits.vsc.blame.inlineMessageMargin`            | `2`                                    | A number                                           | Left margin, in characters, before the inline blame message.                                                                   |
+| `commits.vsc.blame.currentUserAlias`               | `""`                                   | Text                                               | Name shown for your own commits in blame, in place of your Git author name.                                                    |
+| `commits.vsc.blame.ignoreWhitespace`               | `false`                                | `true`, `false`                                    | Ignores whitespace-only changes when attributing blame.                                                                        |
+| `commits.vsc.blame.delayBlame`                     | `0`                                    | A number                                           | Milliseconds to wait after the cursor stops moving before showing inline blame.                                                |
+| `commits.vsc.blame.maxLineCount`                   | `16384`                                | A number                                           | Skips inline blame for files with more than this many lines.                                                                   |
+| `commits.vsc.blame.extendedHoverInformation`       | `"off"`                                | `"off"`, `"inline-status"`, `"inline"`, `"status"` | What extra detail the blame hover shows: status, commit message, both, or neither.                                             |
+| `commits.vsc.blame.detectMoveOrCopyFromOtherFiles` | `0`                                    | `0`, `1`, `2`, `3`                                 | How hard to look for a line's origin in other files when it was moved or copied.                                               |
+| `commits.vsc.logLevel`                             | `"Info"`                               | `"Debug"`, `"Info"`, `"Warning"`, `"Error"`        | Minimum severity of log messages written to the output channel.                                                                |
+| `commits.vsc.statusBarItem.dirtyIndicator`         | `"+N -M"`                              | `"+N -M"`, `"*"`, `"none"`                         | How uncommitted changes are indicated on the status bar item.                                                                  |
+
+The extension also has `commits.timeFormat`, with the values of `app.timeFormat`.
+
+### Desktop app only
+
+In `app`.
+
+| Setting                       | Default      | Values                          | What it does                                                       |
+| ----------------------------- | ------------ | ------------------------------- | ------------------------------------------------------------------ |
+| `app.mode`                    | `"system"`   | `"system"`, `"light"`, `"dark"` | [Appearance](#appearance)                                          |
+| `app.lightTheme`              | `"paper"`    | [Light presets](#appearance)    | The theme in light mode                                            |
+| `app.darkTheme`               | `"graphite"` | [Dark presets](#appearance)     | The theme in dark mode                                             |
+| `app.timeFormat`              | `"system"`   | `"system"`, `"12h"`, `"24h"`    | The hour cycle in the date column                                  |
+| `app.updateManifestUrl`       | `""`         | An HTTPS address                | Where the app looks for updates; empty means GitHub. Read at start |
+| `app.navigationMaxCommits`    | `2000`       | 1 to 2000                       | [Command-line history search](#command-line-history-search)        |
+| `app["external-tools.tools"]` | VS Code      | Up to five tools                | [External tools](#external-tools)                                  |
+
 ## Appearance
 
 `app.mode` is `system`, `light`, or `dark`. System mode follows operating-system changes live. `lightTheme` and `darkTheme` are always stored separately, so switching modes never discards either choice.
@@ -40,7 +117,7 @@ The desktop graph applies the shared webview settings: graph colours/style, comm
 | Solarized Light (`solarized-light`)         | Midnight (`midnight`)                     |
 | High Contrast Light (`high-contrast-light`) | High Contrast Dark (`high-contrast-dark`) |
 
-Appearance changes apply and save automatically as you edit them, without a Save button. Shared graph configuration is read when the window opens and therefore applies after the window is reopened.
+Appearance changes apply and save automatically as you edit them, without a Save button. Shared graph settings apply to the open graph as soon as they are saved.
 
 `app.updateManifestUrl` is empty by default, which checks the latest GitHub release for this build's platform. Setting it points the check at another manifest instead. See [`updating.md`](../updating.md) for the manifest format and the release channel.
 

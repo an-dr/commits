@@ -27,7 +27,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ### Added
 
-- In the unified and side-by-side diff, the words that differ inside a changed line are marked, in the main window and the review view. See [changed words](docs/commit-details.md#changed-words).
+- In the unified and side-by-side diff, the words that differ inside a changed line are marked, in the main window and the review view. See [changed words](docs/user-guide/commit-details.md#changed-words).
 - AI skills as part of the installation: the Install window offers to teach Claude Code, Codex, GitHub Copilot CLI, DeepSeek Harness, and Antigravity to fix the comments of a code review, to write a review, and to show a branch or commit in Commits. An updated Commits updates the skills it installed and keeps the ones you edited. Each tool's own instructions file, such as `CLAUDE.md`, gets a section that asks it to report its progress; it goes when you remove the skills. The skills are [agent plugins](assets/agent-plugins/README.md), which can also be installed by hand.
 - A star in the main bar shows how far an AI agent is in its plan for the open repository: blue while it works, amber when it has a question or a problem. A click opens the progress view over the graph: the task, the questions, what is done, what happens now, what comes next, what the agent decided on its own, and what its workflow adds. Any agent can report this way, by the [Transparent Agent](vendor/transparent-agent/README.md) standard.
 
@@ -185,7 +185,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ### Added
 
-- The bottom of the files panel shows the selection: one commit's author, date, hash, title, refs and Markdown-rendered body, with the body foldable; the commit form for uncommitted changes, with a title-length counter, a description preview, and Amend; how two selected commits relate; and a summary of more. See [commit details](docs/commit-details.md).
+- The bottom of the files panel shows the selection: one commit's author, date, hash, title, refs and Markdown-rendered body, with the body foldable; the commit form for uncommitted changes, with a title-length counter, a description preview, and Amend; how two selected commits relate; and a summary of more. See [commit details](docs/user-guide/commit-details.md).
 - A details window opens in the middle of the app from the details area or by clicking a commit's circle in the graph.
 - The commit form shows who the commit will be recorded as, and a window sets the author for this repository, for all repositories, or for the next commit only.
 

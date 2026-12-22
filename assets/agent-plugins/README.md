@@ -8,7 +8,7 @@ They are [Agent Plugins](https://agent-plugins.org/) 1.0.0 packages, one folder 
 | ------------------------------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | [commits](commits/plugin.json) | an agent in any repository opened in Commits | the `commits-app` skill: act on a code review, write one, and show the user a commit or branch |
 
-Both products install it together with the [`transparent-agent`](../../vendor/transparent-agent/README.md) plugin, which teaches an agent to report its progress: the desktop app through its [Install window](../../docs/desktop-integration.md#the-install-window), the VS Code extension through its workspace command.
+Both products install it together with the [`transparent-agent`](../../vendor/transparent-agent/README.md) plugin, which teaches an agent to report its progress: the desktop app through its [Install window](../../docs/user-guide/desktop-integration.md#the-install-window), the VS Code extension through its workspace command.
 
 ## Install by hand
 

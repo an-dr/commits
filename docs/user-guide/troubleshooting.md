@@ -2,17 +2,27 @@
 
 ## The window is blank or black
 
-If the window opens without the graph, check the startup dialog and `commits.log`. For an extracted release or local build, the log is beside the app executable; for an installed app, it is in the shared install directory. The previous run's log is kept as `commits.prev.log`. For a local Windows build:
+If the window opens without the graph, check the startup dialog and `commits.log`. The log is in `~/.commits/app` for an installed app, in `dist/app` for a local build, and beside `commits-app` for an extracted release. The previous run's log is kept as `commits.prev.log`. For a local Windows build:
 
 ```powershell
 Get-Content .\dist\app\commits.log
 ```
 
-For an extracted release, look in the folder containing `commits-app.exe` or `commits-app`. Relaunch on an idle machine; if the problem repeats, [open an issue](https://github.com/an-dr/commits/issues) with your operating system, app version, reproduction steps, and the relevant log lines. Remove private paths and credentials before sharing a log.
+Relaunch on an idle machine; if the problem repeats, [open an issue](https://github.com/an-dr/commits/issues) with your operating system, app version, reproduction steps, and the relevant log lines. Remove private paths and credentials before sharing a log.
 
 ## A repository does not open
 
-Pass a Git repository, or a directory containing repositories, to the app. Relative paths are resolved from the terminal's current directory. If the path is missing or not usable, the repository chooser reports the reason. Starting without a path opens the chooser, where recent repositories are available.
+Pass a Git repository, or a directory containing repositories, to the app. Relative paths are resolved from the terminal's current directory. If the path is missing or not usable, the repository chooser reports the reason. Started without a path, the app opens the last repository again; when there is none, it opens the chooser with the recent ones.
+
+## A repository is missing from the list
+
+**Desktop app.** The search goes four folder levels below the folder you opened. It skips hidden folders, `node_modules`, `target`, `dist`, `out`, and `build`, and ends at 200 repositories. Open the repository itself or a folder closer to it, or list it in a [repository source](reference/repository-sources.md).
+
+**VS Code.** Only the workspace folder itself is checked at first. Raise `commits.vsc.maxDepthOfRepoSearch` to the number of folder levels between the workspace folder and the repository. The search stops at the first repository on a path, so for one inside another repository use **Commits: Add Git Repository…**.
+
+## Loading takes long, or ends with "Git command timed out."
+
+The desktop app stops a Git command that takes too long: after 15 seconds for most reads, and 60 for the history. The usual causes are a slow network drive and a very large repository. `commits.log` names each command, its folder, and how long it took; a stopped one is an error line. Run the same command in a terminal to see whether Git itself is slow there. The limits cannot be changed.
 
 ## Some commits have no size in the Diff column
 

@@ -9,7 +9,7 @@ host and the standalone app. Anything that knows about bones, WebAssembly, the
 native modules, or the desktop window belongs under `apps/` instead.
 
 The shared code is split into layers, each depending only on those above it
-([ADR-015](../docs/adr/ADR-015-split-the-shared-core-into-layered-packages.md)):
+([ADR-015](../docs/developer-guide/architecture/adr/ADR-015-split-the-shared-core-into-layered-packages.md)):
 
 | Package              | Holds                                                            |
 | -------------------- | ---------------------------------------------------------------- |
@@ -29,4 +29,10 @@ boundary; it is a host-independence boundary, and that is the only rule that
 decides what belongs in it. The packages carry their own `LICENSE` and
 `NOTICE.md` to keep their upstream attribution. They are edited here: a change
 is checked against both products in the same pull request
-([ADR-017](../docs/adr/ADR-017-keep-the-vs-code-extension-in-this-repository.md)).
+([ADR-017](../docs/developer-guide/architecture/adr/ADR-017-keep-the-vs-code-extension-in-this-repository.md)).
+
+## Origin
+
+The packages began as an import of `packages/core` and `packages/webview-shell` from the `an-dr-com-mit-s` repository at commit `69271fe1462d5532f0a56b2872770121f6a4dbfd`, the MIT-licensed part of that repository, itself derived from `asispts/neo-git-graph` ([THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)). This repository is now their only upstream. Older documents and ADRs call this code "MIT" to set it apart from the GPL part of the repository it came from; the whole repository is MIT ([ADR-011](../docs/developer-guide/architecture/adr/ADR-011-relicense-the-repository-to-mit.md)), so the label marks no boundary here.
+
+`webview-shell/assets/tabler-icons.json` maps the Tabler icon classes the page uses to their codepoints; each host builds its own icon-font stylesheet from it.

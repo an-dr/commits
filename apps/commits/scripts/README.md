@@ -1,7 +1,7 @@
 # Application build scripts
 
-Scripts that produce this application's artifacts: the page bundle, the page
-markup, and the WebAssembly components.
+Scripts that produce this application's artifacts: the page markup and the icon
+font, and the checks on the theme and the settings catalog.
 
 A script belongs here when it builds something this application ships. Scripts
 that prepare a developer's machine or manage the repository as a whole belong in
