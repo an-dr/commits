@@ -77,12 +77,14 @@ async function run<T>(
   operation: { name: string } & Record<string, unknown>,
   name?: string
 ): Promise<T> {
+  // The user may select another repository before the operation ends.
+  const repo = client.getRepo();
   // Folders with copies of the index, deleted when the operation ends.
   const copies: string[] = [];
   const carryOut = async (request: CoreRequest): Promise<CoreAnswer> => {
     switch (request.kind) {
       case "git":
-        return { kind: "git", ...(await client.run(request)) };
+        return { kind: "git", ...(await client.run(request, repo)) };
       case "copyIndex":
         return {
           kind: "copyIndex",
@@ -91,15 +93,15 @@ async function run<T>(
       case "filesExist":
         return {
           kind: "filesExist",
-          exist: await Promise.all(request.paths.map((file) => exists(client.getRepo(), file)))
+          exist: await Promise.all(request.paths.map((file) => exists(repo, file)))
         };
       case "readFile":
-        return { kind: "readFile", text: await readRepositoryFile(client.getRepo(), request.path) };
+        return { kind: "readFile", text: await readRepositoryFile(repo, request.path) };
       case "readGitFiles":
         return {
           kind: "readGitFiles",
           texts: await Promise.all(
-            request.paths.map((file) => readText(path.resolve(client.getRepo(), file)))
+            request.paths.map((file) => readText(path.resolve(repo, file)))
           )
         };
     }
