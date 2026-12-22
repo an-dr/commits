@@ -20,16 +20,16 @@ It listens on `127.0.0.1` only and has no authentication: any local process can 
 ## What Commits adds
 
 - **Logs.** `/logs` serves the same lines as `commits.log`, because the app's logger is copied into the channel's history before any module starts.
-- **Redaction.** `os/prompt-response`, `repo-os/request`, and `web/page-message` are recorded by topic, sender, and length only, since their payloads can carry credentials or repository content.
+- **Redaction.** `web/page-message` is recorded by topic, sender, and length only, since a page message can carry credentials.
 
 ## Useful routes
 
-| Route                                         | Use in Commits                                                               |
-| --------------------------------------------- | ---------------------------------------------------------------------------- |
-| `GET /messages?topic=git/&limit=20`           | The git requests and results behind what the page shows                      |
-| `GET /logs?level=warn`                        | Warnings, including malformed payloads and misspelled topics                 |
-| `POST /page-message?owner=commits&panel=main` | Send a page command, such as `{"command":"refresh"}`, as if the page sent it |
-| `POST /exit`                                  | Close the app in order                                                       |
+| Route                                         | Use in Commits                                                                    |
+| --------------------------------------------- | --------------------------------------------------------------------------------- |
+| `GET /logs`                                   | Every Git command with its folder, time, and exit code; Git does not use the bus  |
+| `GET /logs?level=warn`                        | Warnings and errors, such as a Git command that failed or timed out               |
+| `POST /page-message?owner=commits&panel=main` | Send a page command, such as `{"command":"loadBranches"}`, as if the page sent it |
+| `POST /exit`                                  | Close the app in order                                                            |
 
 The canvas routes (`/frame`, `/screenshot`, `/pause`, `/step`) have nothing to show: Commits draws its interface in web panels, not with the bones renderer.
 

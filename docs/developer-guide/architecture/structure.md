@@ -21,12 +21,15 @@ flowchart TB
 
 ## Containers
 
-Two products are built from this repository ([ADR-017](adr/ADR-017-keep-the-vs-code-extension-in-this-repository.md)). Both show the same page and run Git themselves; they share no running process.
+Two products are built from this repository ([ADR-017](adr/ADR-017-keep-the-vs-code-extension-in-this-repository.md)). Both show the same page and run Git themselves. They share source code, never a running process.
 
 ```mermaid
 flowchart TB
-  dpage["Desktop page"] <-->|"JSON messages"| host["Native host<br/>Rust, bones"]
-  vpage["VS Code webview"] <-->|"JSON messages"| exthost["Extension host<br/>TypeScript, Node.js"]
+  page["Shared page<br/>packages/"]
+  page <-->|"JSON messages"| host["Native host<br/>Rust, bones"]
+  page <-->|"same messages"| exthost["Extension host<br/>TypeScript, Node.js"]
+  host --> ai["bones-ai"]
+  exthost --> ai
   host --> git["git"]
   exthost --> git
 ```
@@ -38,9 +41,39 @@ flowchart TB
 | Launcher       | A short-lived process that starts the newest installed build | Rust                                                                                                                                    |
 | Extension host | VS Code's extension process                                  | TypeScript with simple-git                                                                                                              |
 
-The Git logic behind the page is written twice: in Rust for the native host and in TypeScript for the extension host. A change to one needs the same change in the other.
+### What the products share
+
+| Part                                            | Shared     | How                                                                                                                                                                                                                                            |
+| ----------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| User interface                                  | Yes        | One source in `packages/`; [Components of the page](#components-of-the-page) lists what each product adds                                                                                                                                      |
+| Messages between page and host                  | The format | Defined in `core-protocol`. TypeScript checks the page and the extension host; the native host builds the same JSON by hand                                                                                                                    |
+| AI setup                                        | Yes        | `bones-ai` and the same skills. The desktop app links it, the extension runs it as a command                                                                                                                                                   |
+| Git logic                                       | **No**     | Written twice: in Rust for the native host, in TypeScript (`core-backend`) for the extension host. A change to one needs the same change in the other, until both use one core ([ADR-028](adr/ADR-028-keep-the-git-logic-in-one-rust-core.md)) |
+| Settings store, file watching, password prompts | No         | Each host has its own                                                                                                                                                                                                                          |
 
 ## Components of the page
+
+```mermaid
+flowchart TB
+  desktop["Desktop page"] --> view["core-ui-graph-view<br/>the whole graph view"]
+  tab["Extension graph tab"] --> view
+  sidebar["Extension sidebar"] --> widgets["core-ui-widgets<br/>single UI elements"]
+  view --> widgets
+  widgets --> review["core-review"]
+  widgets --> protocol["core-protocol"]
+```
+
+The desktop page and the extension's graph tab show the same view. The sidebar is a smaller page put together from the same widgets.
+
+| UI elements                                                                                                      | Desktop page | Graph tab               | Sidebar                 | Lives in               |
+| ---------------------------------------------------------------------------------------------------------------- | ------------ | ----------------------- | ----------------------- | ---------------------- |
+| Graph, commit rows, branch panel, find, details dock, diff panel                                                 | Yes          | Yes                     | —                       | `core-ui-widgets`      |
+| Changes card, file tree, commit form, repository options, status pill, unfinished-operation banner               | Yes          | Yes                     | Yes                     | `core-ui-widgets`      |
+| Dialogs, context menus, dropdowns                                                                                | Yes          | Yes                     | Yes                     | `core-ui-widgets`      |
+| Main bar, graph and commit menus, keys, column chooser, review list                                              | Yes          | Yes                     | —                       | `core-ui-graph-view`   |
+| Review view, agent progress view                                                                                 | Yes          | Yes                     | Opens them in the tab   | `core-ui-widgets`      |
+| Title bar, app menu, settings editor, themes, Install window, repository chooser, health status, password prompt | Yes          | —                       | —                       | `apps/commits/web/src` |
+| Status bar item, inline blame, settings, password prompt                                                         | —            | VS Code's own interface | VS Code's own interface | `apps/vscode/src`      |
 
 The page is built from layered packages, each importing only from the ones before it ([ADR-015](adr/ADR-015-split-the-shared-core-into-layered-packages.md)): `core-protocol`, `core-review`, `core-ui-widgets`, `core-ui-graph-view`, and `webview-shell` for the page skeleton. [packages/README.md](../../../packages/README.md) says what each holds, and `npm run check` enforces the layers.
 
@@ -56,6 +89,7 @@ flowchart TB
   core --> watcher["RepoWatcher"]
   history --> runner["GitRunner"]
   actions --> runner
+  runner --> git["git"]
 ```
 
 | Component         | Responsibility                                                                                      | Lives in                                                               |
@@ -71,6 +105,18 @@ flowchart TB
 
 ## Components of the extension host
 
+```mermaid
+flowchart TB
+  tab["Graph tab"] --> surface["Graph surface<br/>one per view"]
+  sidebar["Sidebar"] --> surface
+  surface --> handlers["Message handlers"]
+  surface --> monitor["Git status monitor<br/>shared"]
+  handlers --> logic["Queries, actions<br/>core-backend"]
+  logic --> git["git"]
+```
+
+Each view has its own surface, with its own message handlers. The status monitor and the repository manager are shared, so every view follows the same repository.
+
 | Component          | Responsibility                                                                                                                                         | Lives in                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
 | Graph surface      | One page in a tab or the sidebar, with its own Git client and file watcher                                                                             | `apps/vscode/src/extension/graphSurface.ts`                  |
@@ -78,6 +124,7 @@ flowchart TB
 | Message handlers   | Route each page message to a query or an action                                                                                                        | `apps/vscode/src/extension/messageHandler.ts`                |
 | Queries, actions   | Git arguments and parsing, without any VS Code import                                                                                                  | `packages/core-backend`                                      |
 | Git status monitor | The selected repository and its status, for the status bar and every surface                                                                           | `apps/vscode/src/gitStatusMonitor.ts`                        |
+| Repository manager | The list of repositories every surface shows, with their submodules                                                                                    | `apps/vscode/src/repoManager.ts`                             |
 | Host adapters      | VS Code settings, storage, and file watching behind the ports of `core-protocol`                                                                       | `apps/vscode/src/host`                                       |
 
 ## Source tree

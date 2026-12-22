@@ -4,7 +4,7 @@ Publishing a version, and trying the updater before you do. What an installed ap
 
 ## Publishing a release
 
-Bump `apps/commits/host/Cargo.toml` and `UPGRADER_LAUNCHER_VERSION` in `.cargo/config.toml` together, and move the [changelog](../../../CHANGELOG.md)'s Unreleased entries under the new version and date in the same commit. After that commit is on `main`, push the matching tag:
+Bump `apps/commits/host/Cargo.toml` and `UPGRADER_LAUNCHER_VERSION` in `.cargo/config.toml` together, set the `version` in `assets/agent-plugins/commits/plugin.json` to match, and move the [changelog](../../../CHANGELOG.md)'s Unreleased entries under the new version and date in the same commit. After that commit is on `main`, push the matching tag:
 
 ```sh
 git tag v1.9.0
