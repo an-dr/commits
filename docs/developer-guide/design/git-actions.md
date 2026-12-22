@@ -28,7 +28,7 @@ Turns one page message into the Git commands that do it, and reports how it went
 
 `inProgressAction` continues or aborts a merge, rebase, cherry-pick, or revert. It first checks that Git is still stopped in the operation the page showed, and refuses otherwise: `The repository operation has changed. Refresh and try again.` There is no Skip.
 
-In the extension no action opens an editor: Git keeps the message it prepared. The desktop app leaves the editor Git is configured with.
+No action opens an editor: Git keeps the message it prepared.
 
 ## Interfaces
 

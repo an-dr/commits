@@ -429,7 +429,10 @@ impl Git {
 
     async fn run(&self, args: Vec<String>, credentials: bool) -> Result<String, String> {
         let timeout_ms = if credentials { REMOTE_TIMEOUT_MS } else { LOCAL_TIMEOUT_MS };
-        self.0.git(GitCommand { args, credentials, timeout_ms, ..Default::default() }).await.text()
+        // Git keeps the message it prepared: neither product has an editor to
+        // show, and without one a merge or rebase could not continue.
+        let env = [("GIT_EDITOR".to_string(), "true".to_string())].into();
+        self.0.git(GitCommand { args, env, credentials, timeout_ms, ..Default::default() }).await.text()
     }
 }
 
@@ -464,6 +467,7 @@ mod tests {
             for (id, request) in requests {
                 let answer = match request {
                     Request::Git(command) => {
+                        assert_eq!(command.env["GIT_EDITOR"], "true");
                         let args = command.args.join(" ");
                         let known = git.iter().find(|(known, _)| *known == args).map(|(_, output)| *output);
                         commands.push(if command.credentials { format!("*{args}") } else { args });

@@ -10,6 +10,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 - The desktop app lists the files of a merge commit, compared with its first parent.
 - **Continue** and **Abort** are refused when another operation has started since the page showed them.
 - A commit is no longer stopped after 30 seconds while a hook is running; local actions now have 10 minutes.
+- **Continue** keeps the message Git prepared instead of asking for it in the credentials dialog.
 
 ## [3.1.0] - 2026-12-21
 
