@@ -3,10 +3,7 @@
 
 use std::cell::RefCell;
 
-use commits_core::git_parsers::{
-    parse_author_identity, parse_remotes, parse_submodule_entries,
-    parse_upstreams,
-};
+use commits_core::git_parsers::parse_submodule_entries;
 use commits_core::operation::Operation;
 use commits_core::system::Answer;
 use commits_core::task::Task;
@@ -19,20 +16,14 @@ mod boundary;
 #[derive(Deserialize)]
 #[serde(tag = "name", rename_all = "camelCase")]
 enum Call {
-    ParseUpstreams { output: String },
-    ParseRemotes { output: String },
     ParseSubmoduleEntries { output: String },
-    ParseAuthorIdentity { output: String },
 }
 
 /// Runs one call. A request it cannot read is a mistake in the caller.
 pub fn answer(request: &str) -> String {
     let call = serde_json::from_str(request).expect("a call the core knows");
     let reply: Value = match call {
-        Call::ParseUpstreams { output } => json!(parse_upstreams(&output)),
-        Call::ParseRemotes { output } => json!(parse_remotes(&output)),
         Call::ParseSubmoduleEntries { output } => json!(parse_submodule_entries(&output)),
-        Call::ParseAuthorIdentity { output } => json!(parse_author_identity(&output)),
     };
     reply.to_string()
 }
@@ -64,8 +55,8 @@ mod tests {
 
     #[test]
     fn answers_a_call_by_name() {
-        let request = json!({ "name": "parseRemotes", "output": "b\thttps://b (fetch)\na\thttps://a (fetch)\n" });
-        assert_eq!(answer(&request.to_string()), r#"{"a":"https://a","b":"https://b"}"#);
+        let request = json!({ "name": "parseSubmoduleEntries", "output": "-0123456 lib\n" });
+        assert_eq!(answer(&request.to_string()), r#"[{"path":"lib","state":"uninitialized"}]"#);
     }
 
     #[test]

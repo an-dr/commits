@@ -18,7 +18,6 @@ use serde_json::{json, Value};
 use crate::system::System;
 
 pub use diff::diff_base;
-pub use working_tree::working_tree_changes;
 
 /// The page messages that are queries.
 #[derive(Debug, Clone, Deserialize)]
