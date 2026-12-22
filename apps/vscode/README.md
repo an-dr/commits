@@ -5,7 +5,7 @@
   </samp>
 </div>
 
-![Commits graph in a VS Code editor tab, with branches, the commit graph, and changed files](docs/README/screenshot.png)
+![Commits graph in a VS Code editor tab, with branches, the commit graph, and changed files](../../docs/README/vscode-extension.png)
 
 ## Works with AI agents
 
