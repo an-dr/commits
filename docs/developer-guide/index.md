@@ -10,7 +10,7 @@ How Commits is built, for people who change it. [CONTRIBUTING.md](../../CONTRIBU
 
 ## When you need it
 
-- [Contributing topics](contributing/index.md): continuous integration, releases, and controlling a running app.
+- [Contributing topics](contributing/index.md): testing, continuous integration, releases, and controlling a running app.
 - [Roadmap](roadmap.md): what comes next.
 - [Technical debt](techdebt.md): known problems in what exists.
 

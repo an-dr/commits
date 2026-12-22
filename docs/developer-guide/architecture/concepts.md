@@ -27,14 +27,14 @@ Commits runs the installed `git` and reads its output. What Git refuses, Commits
 
 - The native host runs each query and action on a background thread. The result returns through a channel that `CommitsCore` empties on every engine tick, so only one thread changes the state.
 - The extension host uses asynchronous calls.
-- `GitRunner` and simple-git limit how many Git processes run at once.
+- `GitRunner` runs at most eight Git processes at once, and simple-git has its own limit. A command that hangs holds its place until its time limit.
 - An answer can arrive after the user has moved on. The desktop app numbers full diffs, comparisons, health checks, and watcher events, and drops an answer that is not the newest.
 
 ## Failures
 
 - An action answers with a `status`: `null` when it worked, otherwise the text to show. A failure never closes the page or loses the user's place.
 - A query that fails answers with empty data, and with an `error` where the page has a place to show it.
-- The native host gives every Git command a time limit: 15 seconds for most reads, 60 for the history, 30 seconds to 2 minutes for local actions, and 20 minutes for actions that may ask for a password.
+- The native host gives every Git command a time limit: 15 seconds for most reads, 60 for the history, 5 minutes for reads that may download files of a partial clone, 30 seconds to 2 minutes for local actions, and 20 minutes for actions that may ask for a password. A command over its limit is stopped and fails with "Git command timed out." The extension sets no limits.
 
 ## Refreshing keeps the user's place
 
@@ -44,6 +44,18 @@ A *soft* refresh rereads the repository and keeps the scroll position and the op
 
 - What belongs to one repository, such as reviews, is in its `.commits/` folder ([ADR-021](adr/ADR-021-keep-repository-data-in-the-commits-folder.md)).
 - What belongs to the user is in `~/.commits/`: settings, and the installed app with its state.
+
+| State                                                       | Desktop app                                      | Extension                   |
+| ----------------------------------------------------------- | ------------------------------------------------ | --------------------------- |
+| Reviews and exports                                         | `.commits/` in the repository                    | The same                    |
+| Settings, shown columns included                            | `~/.commits/settings.json`                       | VS Code's user settings     |
+| Last repository                                             | `commits-state.json` in the app's `state` folder | VS Code's workspace storage |
+| Recent repositories                                         | The same file                                    | None                        |
+| List of repositories, without those added by hand           | Not kept                                         | VS Code's workspace storage |
+| Selected branches, panel sizes, and the last loaded commits | The page's `localStorage`                        | The webview's state         |
+| Diff text size, panel modes, and the last clean-up choices  | The page's `localStorage`                        | The page's `localStorage`   |
+| Author pictures                                             | With the page's state                            | VS Code's global storage    |
+| GitHub sign-in                                              | The system's keychain                            | None                        |
 
 ## Stable contracts
 

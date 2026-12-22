@@ -8,14 +8,14 @@ Code reviews are built into Commits. A review covers the changes between two fix
 
 - **Actor**: Reviewer.
 - **Goal**: check a branch before it is merged.
-- **Flow**: right-click a branch → Start review… → confirm the suggested base (where the branch started) and the diff kind (merge or full).
+- **Flow**: right-click a branch → Start Review… → confirm the suggested base (where the branch started) and the diff kind (merge or full).
 - **Success**: the Review view opens on the branch's changes against the base, at the branch's current head commit.
 
 ### UC-REV-03: Review one commit or the changes between any two commits
 
 - **Actor**: Reviewer.
 - **Goal**: check a single commit, a release range, or the difference between two unrelated commits.
-- **Flow**: right-click a commit → Review commit; or select two commits → Review range.
+- **Flow**: right-click a commit → Review This Commit; or select two commits and right-click one of them → Review Changes Between Selected Commits.
 - **Success**: the Review view opens on exactly that commit's changes, or on the changes between the two commits.
 
 ## Doing the review
@@ -68,7 +68,7 @@ Code reviews are built into Commits. A review covers the changes between two fix
 
 - **Actor**: Reviewer.
 - **Goal**: see which comments still matter after the author changed the branch, also after a rebase or force-push.
-- **Flow**: the chip shows the review as outdated → Follow-up review.
+- **Flow**: the chip shows the review as outdated → right-click the branch → Start Follow-up Review….
 - **Success**: a new review opens at the branch's new head, linked to the previous one. Each open comment is sorted: still applies (carried over, at its lines' new position), code changed (old and new text side by side, to resolve, keep or drop), file gone (drop or keep as a note). The previous review stays unchanged and readable.
 
 ### UC-REV-11: Close or delete a review

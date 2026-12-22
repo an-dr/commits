@@ -19,8 +19,8 @@ Identifiers (`UC-<AREA>-<NN>`) stay when a use case is reworded or moved, and ar
 
 ## Areas
 
-| Area                  | Code  | Covers                                                                 |
-| --------------------- | ----- | ---------------------------------------------------------------------- |
-| [Git](git.md)         | `GIT` | Reading history and changing a repository                              |
-| [Reviews](reviews.md) | `REV` | Reviewing changes, commenting, and returning to reviews (experimental) |
-| [AI](ai.md)           | `AI`  | Teaching AI tools to work with Commits, and following an agent's work  |
+| Area                  | Code  | Covers                                                                |
+| --------------------- | ----- | --------------------------------------------------------------------- |
+| [Git](git.md)         | `GIT` | Reading history and changing a repository                             |
+| [Reviews](reviews.md) | `REV` | Reviewing changes, commenting, and returning to reviews               |
+| [AI](ai.md)           | `AI`  | Teaching AI tools to work with Commits, and following an agent's work |
