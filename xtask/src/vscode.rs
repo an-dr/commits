@@ -181,6 +181,12 @@ fn package(root: &Path, commands: Commands) -> Result<PathBuf> {
                 "vsce",
                 "package",
                 "--no-dependencies",
+                // vsce resolves relative links in the README from the
+                // repository root, not from the extension's folder.
+                "--baseContentUrl",
+                "https://github.com/an-dr/commits/blob/HEAD/apps/vscode",
+                "--baseImagesUrl",
+                "https://github.com/an-dr/commits/raw/HEAD/apps/vscode",
                 "--out",
                 vsix_arg,
             ],
