@@ -102,7 +102,7 @@ In `app`.
 | `app.darkTheme`               | `"graphite"` | [Dark presets](#appearance)     | The theme in dark mode                                             |
 | `app.timeFormat`              | `"system"`   | `"system"`, `"12h"`, `"24h"`    | The hour cycle in the date column                                  |
 | `app.updateManifestUrl`       | `""`         | An HTTPS address                | Where the app looks for updates; empty means GitHub. Read at start |
-| `app.navigationMaxCommits`    | `2000`       | 1 to 2000                       | [Command-line history search](#command-line-history-search)        |
+| `app.navigationMaxCommits`    | `2000`       | From 1                          | [Command-line history search](#command-line-history-search)        |
 | `app["external-tools.tools"]` | VS Code      | Up to five tools                | [External tools](#external-tools)                                  |
 
 ## Appearance
@@ -170,4 +170,4 @@ npm run check:settings-compat
 
 ## Command-line history search
 
-`app.navigationMaxCommits` limits the history loaded to select a command-line commit or branch tip. It defaults to 2,000, which is also its maximum because the graph never loads more commits at once, and accepts positive integers in `settings.json`. Session theme overrides never write this file. `app.updateManifestUrl` is read by the native host at startup; restart after changing it.
+`app.navigationMaxCommits` limits the history loaded to select a command-line commit or branch tip. It defaults to 2,000 and accepts positive integers in `settings.json`; a larger one finds older commits but takes longer. Session theme overrides never write this file. `app.updateManifestUrl` is read by the native host at startup; restart after changing it.

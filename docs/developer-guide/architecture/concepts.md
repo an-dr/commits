@@ -7,7 +7,7 @@ Rules that hold in every part of Commits.
 A *host* is the process behind the page: the native host in the desktop app, the extension host in VS Code. The page never knows which one it talks to; it sends the same [messages](../design/page-messages.md) to both.
 
 - Product behaviour that both products have belongs in `packages/`. Adding it under `apps/commits/web` hides it from the extension.
-- The desktop app never imports `core-backend`. The extension answers through it.
+- The desktop app never imports `core-backend`. The extension reaches the shared core through it.
 - Settings belong to the host. The page asks for a change with a message, and the host stores it in [its settings file](../../user-guide/reference/settings.md) or in VS Code's configuration.
 
 ## Dependencies point one way
@@ -44,13 +44,13 @@ A failure in the core reaches the extension as an error that names the call and 
 - The native host runs each query and action on a background thread. The result returns through a channel that `CommitsCore` empties on every engine tick, so only one thread changes the state.
 - The extension host uses asynchronous calls.
 - `GitRunner` runs at most eight Git processes at once, and simple-git has its own limit. A command that hangs holds its place until its time limit.
-- An answer can arrive after the user has moved on. The desktop app numbers full diffs, comparisons, health checks, and watcher events, and drops an answer that is not the newest.
+- An answer can arrive after the user has moved on. Both hosts drop a full diff, a comparison, or an unfinished-operation state that a newer request overtook. The desktop app does the same with health checks and watcher events.
 
 ## Failures
 
 - An action answers with a `status`: `null` when it worked, otherwise the text to show. A failure never closes the page or loses the user's place.
 - A query that fails answers with empty data, and with an `error` where the page has a place to show it.
-- The native host gives every Git command a time limit: 15 seconds for most reads, 60 for the history, 5 minutes for reads that may download files of a partial clone, and 60 for the working tree. The core sets the limits of actions for both products: 10 minutes for local ones, long enough for hooks, and 20 for those that may ask for a password. A command over its limit is stopped and fails with "Git command timed out." The extension sets no limits for queries that are not in the core yet.
+- The core gives every Git command a time limit, the same in both products. Reads: 15 seconds for most, 60 for the history and the working tree, 5 minutes for those that may download files of a partial clone. Actions: 10 minutes for local ones, long enough for hooks, and 20 for those that may ask for a password. A command over its limit is stopped and fails with "Git command timed out."
 
 ## Refreshing keeps the user's place
 

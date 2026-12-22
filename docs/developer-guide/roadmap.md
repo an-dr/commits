@@ -49,7 +49,7 @@ Rules for both:
 | Reading and saving reviews in `.commits/`                     | Settings, recent repositories, and secrets                       |
 | Merge and rebase state                                        | Updates, installation, windows, and VS Code's own interface      |
 
-The code comes mostly from the desktop app: `graph_backend.rs`, `working_tree_actions.rs`, and `review_store.rs` in `apps/commits/host/src/backend`. It is not moved unchanged, because it runs Git and opens files itself. Where the products differ, the correct behaviour is taken, not the Rust one: the merge and rebase state comes from the extension.
+Actions and queries are in the core. What is left comes mostly from the desktop app, such as `review_store.rs` in `apps/commits/host/src/backend`. It is not moved unchanged, because it opens files itself. Where the products differ, the correct behaviour is taken, not the Rust one.
 
 ### Stages
 
@@ -111,14 +111,14 @@ If only the asynchronous layer is slow or hard to debug, keep the core and split
 
 ### Stage 4: the smaller copies
 
-| #   | Iteration                                                                                                                                                                                                       | Done when                                                                                |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 4.1 | Keep one settings list, with its defaults, validation, and migration                                                                                                                                            | A check fails when Rust, TypeScript, or the extension's `package.json` differ            |
-| 4.2 | Build the page's settings in one place                                                                                                                                                                          | `commitPanel.autoTabHeight` and `experimental.newGraphVisual` work in the extension      |
-| 4.3 | Keep one copy of the agent instructions and the avatar address rule                                                                                                                                             | Neither is written in two languages                                                      |
-| 4.4 | Move the review storage: names, reading, saving, and deleting in `.commits/`                                                                                                                                    | `reviewStore.ts` and `review_store.rs` are gone, and both products read the same reviews |
-| 4.5 | Remove what is left of `packages/core-backend`                                                                                                                                                                  | The extension's status bar and blame use the core, and the package is gone               |
-| 4.6 | Remove the `commits-editor` program from the desktop app: the core tells Git to open no editor. `crates/git` now offers the password prompt only when `commits-editor` is there too, so change that check first | The release no longer contains it, and password prompts still work                       |
+| #   | Iteration                                                                                                                                                                                                                                      | Done when                                                                                |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 4.1 | Keep one settings list, with its defaults, validation, and migration. The date type and the uncommitted row are settings of the extension alone; the core already takes both from its host, so decide here whether the desktop app offers them | A check fails when Rust, TypeScript, or the extension's `package.json` differ            |
+| 4.2 | Build the page's settings in one place                                                                                                                                                                                                         | `commitPanel.autoTabHeight` and `experimental.newGraphVisual` work in the extension      |
+| 4.3 | Keep one copy of the agent instructions and the avatar address rule                                                                                                                                                                            | Neither is written in two languages                                                      |
+| 4.4 | Move the review storage: names, reading, saving, and deleting in `.commits/`                                                                                                                                                                   | `reviewStore.ts` and `review_store.rs` are gone, and both products read the same reviews |
+| 4.5 | Remove what is left of `packages/core-backend`                                                                                                                                                                                                 | The extension's status bar and blame use the core, and the package is gone               |
+| 4.6 | Remove the `commits-editor` program from the desktop app: the core tells Git to open no editor. `crates/git` now offers the password prompt only when `commits-editor` is there too, so change that check first                                | The release no longer contains it, and password prompts still work                       |
 
 ### Stage 5: AI setup without a command per platform
 
@@ -139,13 +139,9 @@ The bones iterations land in the bones repository first ([ADR-003](architecture/
 
 The products differ today in the cases below. The iteration that moves the logic applies the choice to both and adds a shared case for it.
 
-| Iteration | Case                               | Proposed behaviour                                         |
-| --------- | ---------------------------------- | ---------------------------------------------------------- |
-| 3.1       | Which remote is asked for tags     | The default push remote, then `origin`, then the first one |
-| 3.3       | Binary file in the full diff       | Say that it is binary; never send it as text               |
-| 3.3       | New file with Windows line endings | Leave the carriage returns out of the diff                 |
-| 3.5       | Histories over 2,000 commits       | No fixed limit; load more on request                       |
-| 4.3       | Avatar address                     | Trim and lower-case the email                              |
+| Iteration | Case           | Proposed behaviour            |
+| --------- | -------------- | ----------------------------- |
+| 4.3       | Avatar address | Trim and lower-case the email |
 
 ## Not built yet
 
