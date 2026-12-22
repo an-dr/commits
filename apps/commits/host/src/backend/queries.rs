@@ -28,14 +28,11 @@ impl GitQueries {
     }
 
     /// The reply to a page message, or nothing when it is not a complete query.
-    pub fn answer(&self, repo: &str, message: &Value) -> Option<Value> {
+    pub fn answer(&self, repo: &str, message: &Value, context: Context) -> Option<Value> {
         let query = Query::deserialize(message).ok().filter(|query| !matches!(query, Query::Unknown))?;
         if repo.is_empty() {
             return without_repository(message);
         }
-        let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs() as i64);
-        // The desktop app has no settings for these two.
-        let context = Context { now, date_type: DateType::Author, show_uncommitted_changes: true };
         Some(run_cached_operation(&self.runner, &self.cache, repo, Operation::Query { message: query, context }))
     }
 
@@ -43,6 +40,16 @@ impl GitQueries {
     pub fn diff_base(&self, repo: &str, from: &str, to: &str) -> String {
         let operation = Operation::DiffBase { from: from.to_string(), to: to.to_string() };
         run_operation(&self.runner, repo, operation).as_str().unwrap_or_default().to_string()
+    }
+}
+
+/// What a reply depends on beside the repository, from the app's settings and the clock.
+pub fn context(settings: &Value) -> Context {
+    let core = &settings["core"];
+    Context {
+        now: SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs() as i64),
+        date_type: DateType::deserialize(&core["commits.dateType"]).unwrap_or_default(),
+        show_uncommitted_changes: core["commits.showUncommittedChanges"] != false,
     }
 }
 
@@ -66,6 +73,7 @@ mod tests {
     use super::*;
     use std::path::Path;
 
+    use crate::backend::settings_doc::default_settings;
     use crate::backend::working_tree_actions::run_action;
 
     struct Repo {
@@ -101,7 +109,7 @@ mod tests {
         }
 
         fn ask(&self, message: Value) -> Value {
-            self.queries.answer(&self.path().to_string_lossy(), &message).unwrap()
+            self.queries.answer(&self.path().to_string_lossy(), &message, context(&default_settings())).unwrap()
         }
 
         fn history(&self, max_commits: usize) -> Vec<String> {
@@ -131,8 +139,29 @@ mod tests {
     }
 
     #[test]
+    fn the_settings_choose_the_date_and_the_uncommitted_row() {
+        let repo = Repo::new();
+        repo.commit("first", "one\n");
+        let dates = [("GIT_AUTHOR_DATE", "1000000000 +0000"), ("GIT_COMMITTER_DATE", "1100000000 +0000")];
+        let env = dates.map(|(name, date)| (name.to_string(), date.to_string())).to_vec();
+        let amend = ["commit", "--amend", "--reset-author", "--no-edit"].map(String::from).to_vec();
+        assert!(repo.runner.run_simple(repo.path().to_string_lossy(), amend, env, 10_000).is_ok());
+        std::fs::write(repo.path().join("new"), "").unwrap();
+
+        let dates = |core: Value| -> Vec<i64> {
+            let message = json!({ "command": "loadCommits", "maxCommits": 10, "showRemoteBranches": true });
+            let context = context(&json!({ "core": core }));
+            let reply = repo.queries.answer(&repo.path().to_string_lossy(), &message, context).unwrap();
+            reply["commits"].as_array().unwrap().iter().map(|commit| commit["date"].as_i64().unwrap()).collect()
+        };
+        assert_eq!(dates(json!({}))[1..], [1_000_000_000]);
+        let core = json!({ "commits.dateType": "Commit Date", "commits.showUncommittedChanges": false });
+        assert_eq!(dates(core), [1_100_000_000]);
+    }
+
+    #[test]
     fn without_a_repository_the_page_gets_empty_replies() {
-        let ask = |message| GitQueries::new(GitRunner::new(1)).answer("", &message);
+        let ask = |message| GitQueries::new(GitRunner::new(1)).answer("", &message, Context::default());
         assert_eq!(ask(json!({ "command": "repoInProgress" })), Some(json!({ "command": "repoInProgress", "state": null })));
         let branches = ask(json!({ "command": "loadBranches", "showRemoteBranches": true, "hard": true })).unwrap();
         assert_eq!((&branches["isRepo"], &branches["hard"]), (&json!(false), &json!(true)));
@@ -192,7 +221,7 @@ mod tests {
 
         let stats = |download: bool| {
             let message = json!({ "command": "commitStats", "requestId": 1, "hashes": [second, first], "download": download });
-            source.queries.answer(&partial.to_string_lossy(), &message).unwrap()["stats"].clone()
+            source.queries.answer(&partial.to_string_lossy(), &message, Context::default()).unwrap()["stats"].clone()
         };
         assert_eq!(stats(false), json!({ &second: [1, 0] }));
         git(&source.runner, &partial, &["remote", "set-url", "origin", &format!("{url}-gone")]);
@@ -217,7 +246,7 @@ mod tests {
 
         let state = |folder: &Path| {
             let message = json!({ "command": "repoInProgress" });
-            repo.queries.answer(&folder.to_string_lossy(), &message).unwrap()["state"].clone()
+            repo.queries.answer(&folder.to_string_lossy(), &message, Context::default()).unwrap()["state"].clone()
         };
         assert_eq!(state(repo.path()), Value::Null);
         let linked = state(&linked);
