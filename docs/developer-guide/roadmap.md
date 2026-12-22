@@ -26,10 +26,10 @@ The core takes a page message and returns the reply. Whatever it needs from the 
 
 ### The interfaces
 
-| Interface | Operations                                                                                                                     | Desktop app           | Extension | Tests            |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------- | --------- | ---------------- |
-| Git       | Run one command in the repository, with arguments, input, environment, and a time limit; get exit code, output, and error text | `crates/git`          | Node.js   | Prepared answers |
-| Files     | Read, write, list, rename, and delete a file of the repository; make a temporary copy of Git's index                           | Rust's file functions | Node.js   | Files in memory  |
+| Interface | Operations                                                                                                                                                        | Desktop app           | Extension | Tests            |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | --------- | ---------------- |
+| Git       | Run one command in the repository, with arguments, input, environment, a time limit, and whether it may ask for a password; get exit code, output, and error text | `crates/git`          | Node.js   | Prepared answers |
+| Files     | Read, write, list, rename, and delete a file of the repository; say which of several files exist; make a temporary copy of Git's index                            | Rust's file functions | Node.js   | Files in memory  |
 
 Rules for both:
 
@@ -96,7 +96,7 @@ If only the asynchronous layer is slow or hard to debug, keep the core and split
 | 2.1 | Move the branch, tag, commit, and merge actions                           | Shared cases cover each action                                      |
 | 2.2 | Move the working tree actions: unstage, discard, clean, stash, and commit | Shared cases include renamed and untracked files                    |
 | 2.3 | Move the remote and submodule actions                                     | Fetch behaves the same in both                                      |
-| 2.4 | Move Continue, Skip, and Abort                                            | Both refuse when the operation has changed since the page showed it |
+| 2.4 | Move Continue and Abort                                                   | Both refuse when the operation has changed since the page showed it |
 
 ### Stage 3: Git queries
 
@@ -140,7 +140,6 @@ The products differ today in the cases below. The iteration that moves the logic
 
 | Iteration | Case                               | Proposed behaviour                                         |
 | --------- | ---------------------------------- | ---------------------------------------------------------- |
-| 2.3       | Fetch button                       | Fetch all remotes, as the desktop app does                 |
 | 3.1       | Which remote is asked for tags     | The default push remote, then `origin`, then the first one |
 | 3.3       | Binary file in the full diff       | Say that it is binary; never send it as text               |
 | 3.3       | New file with Windows line endings | Leave the carriage returns out of the diff                 |
