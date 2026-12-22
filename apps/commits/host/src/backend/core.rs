@@ -27,8 +27,8 @@ use crate::settings::SettingsStore;
 use crate::sources::SourcesReader;
 
 use super::agent_report::{self, AgentReports};
+use commits_core::avatar::{gravatar_url, Unknown};
 use commits_core::git_parsers::{parse_submodule_entries, SubmoduleView};
-use super::gravatar::gravatar_url;
 use super::health::{read_health, RepositoryHealth};
 use super::repo_manager::{normalize_key, RepositoryManager};
 use super::settings_doc::{
@@ -398,10 +398,7 @@ impl CommitsCore {
             }
             "agentProgress" => self.send_agent_report(),
             "agentInstructions" => {
-                let action = message
-                    .get("action")
-                    .and_then(Value::as_str)
-                    .unwrap_or("");
+                let action = message.get("action").unwrap_or(&Value::Null);
                 let status = match self.current_repository.clone() {
                     Some(repo) => {
                         let root = Path::new(&repo);
@@ -708,7 +705,7 @@ impl CommitsCore {
             "fetchAvatar" => {
                 if let Some(email) = message.get("email").and_then(Value::as_str) {
                     if !email.trim().is_empty() {
-                        let url = gravatar_url(email);
+                        let url = gravatar_url(email, Unknown::NotFound);
                         self.queue_os(
                             OsAction::FetchUrl,
                             url,

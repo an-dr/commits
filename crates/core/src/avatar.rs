@@ -1,11 +1,28 @@
-//! Gravatar URL computation using RFC 1321 MD5 (no external crate required).
+//! Where to ask Gravatar for the picture of an author.
 
-pub fn gravatar_url(email: &str) -> String {
-    let normalized = email.trim().to_lowercase();
-    let digest = md5_hex(normalized.as_bytes());
-    format!("https://www.gravatar.com/avatar/{digest}?s=80&d=404")
+use serde::Deserialize;
+
+/// What Gravatar sends when it knows no picture for the address.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Unknown {
+    /// The status 404.
+    NotFound,
+    /// A pattern drawn from the address.
+    Identicon,
 }
 
+/// Gravatar knows an address by the MD5 of its trimmed, lower-case form.
+pub fn gravatar_url(email: &str, unknown: Unknown) -> String {
+    let digest = md5_hex(email.trim().to_lowercase().as_bytes());
+    let unknown = match unknown {
+        Unknown::NotFound => "404",
+        Unknown::Identicon => "identicon",
+    };
+    format!("https://secure.gravatar.com/avatar/{digest}?s=80&d={unknown}")
+}
+
+/// RFC 1321, written out here so that the core needs no crate for it.
 fn md5_hex(input: &[u8]) -> String {
     const S: [u32; 64] = [
         7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5,
@@ -77,13 +94,20 @@ fn md5_hex(input: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::gravatar_url;
+    use super::*;
 
     #[test]
-    fn computes_rfc1321_gravatar_url() {
-        assert_eq!(
-            gravatar_url("  MyEmailAddress@example.com "),
-            "https://www.gravatar.com/avatar/0bc83cb571cd1c50ba6f3e8a78ef1346?s=80&d=404"
-        );
+    fn asks_for_the_trimmed_lower_case_address() {
+        let address = "https://secure.gravatar.com/avatar/0bc83cb571cd1c50ba6f3e8a78ef1346?s=80&d=";
+        let email = "  MyEmailAddress@example.com ";
+        assert_eq!(gravatar_url(email, Unknown::NotFound), format!("{address}404"));
+        assert_eq!(gravatar_url(email, Unknown::Identicon), format!("{address}identicon"));
+    }
+
+    #[test]
+    fn hashes_input_of_every_padding_length() {
+        assert_eq!(md5_hex(b""), "d41d8cd98f00b204e9800998ecf8427e");
+        let digits = "1234567890".repeat(8);
+        assert_eq!(md5_hex(digits.as_bytes()), "57edf4a22be3c955ac49da2e2107b67a");
     }
 }

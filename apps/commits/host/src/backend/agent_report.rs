@@ -7,14 +7,12 @@ use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::thread;
 use std::time::Duration;
 
-use bones_kernel::ai::{remove_section, set_section, Lifetime, Section};
+use commits_core::agent_instructions::{self, Change, State};
+use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 const FOLDER: &str = ".transparent-agent";
 const AGENTS_FILE: &str = "AGENTS.md";
-const INSTRUCTIONS_SECTION_ID: &str = "commits";
-// Kept in sync with `COMMITS_INSTRUCTIONS` in `packages/core-protocol/src/agentReport.ts`.
-const COMMITS_INSTRUCTIONS: &str = "## Commits\n\n- Report work of several steps with the `transparent-agent` skill (writes local progress to `.transparent-agent/`; never commit it).\n- Code reviews live in `.commits/reviews/` (with `.commits/AGENTS.md` describing the format and `.commits/exports/` for exported reports; never commit `.commits/`). Use the `commits-app` skill when asked to fix, answer, or write a review, or to open a branch or commit in Commits.";
 
 /// The files are few and small, so reading them costs less than watching a
 /// folder that may not exist yet.
@@ -75,7 +73,7 @@ pub fn none() -> Value {
 /// Reads the report folder and whether `AGENTS.md` carries the Commits AI instructions.
 pub fn read(root: &Path) -> Value {
     let folder = root.join(FOLDER);
-    let instructions = inspect_instructions(root);
+    let instructions = read_agents_file(root).map_or(State::Missing, |text| agent_instructions::inspect(text.as_deref()));
     match read_files(&folder) {
         Ok(files) => json!({ "files": files, "instructions": instructions }),
         Err(error) if error.kind() == ErrorKind::NotFound => {
@@ -89,55 +87,29 @@ pub fn read(root: &Path) -> Value {
     }
 }
 
-/// Installs, updates, or removes the permanent Commits AI instructions section in `AGENTS.md`.
-pub fn apply_instructions(root: &Path, action: &str) -> Result<(), String> {
+/// Installs, updates, or removes the Commits instructions in `AGENTS.md`.
+pub fn apply_instructions(root: &Path, action: &Value) -> Result<(), String> {
+    let action = Change::deserialize(action).map_err(|error| error.to_string())?;
     let path = root.join(AGENTS_FILE);
-    match action {
-        "install" | "update" => set_section(
-            &path,
-            &Section {
-                id: INSTRUCTIONS_SECTION_ID.into(),
-                lifetime: Lifetime::Permanent,
-                text: COMMITS_INSTRUCTIONS.into(),
-            },
-        )
-        .map(|_| ())
-        .map_err(|error| error.to_string()),
-        "delete" => remove_section(&path, INSTRUCTIONS_SECTION_ID)
-            .map(|_| ())
-            .map_err(|error| error.to_string()),
-        other => Err(format!("unknown agent instructions action: {other}")),
+    let before = read_agents_file(root).map_err(|error| error.to_string())?;
+    let after = agent_instructions::change(before.as_deref(), action)?;
+    if before == after {
+        return Ok(());
     }
+    match after {
+        Some(text) => std::fs::write(&path, text),
+        None => std::fs::remove_file(&path),
+    }
+    .map_err(|error| format!("{}: {error}", path.display()))
 }
 
-fn inspect_instructions(root: &Path) -> &'static str {
-    let Ok(text) = std::fs::read_to_string(root.join(AGENTS_FILE)) else {
-        return "missing";
-    };
-    let begin_prefix = format!("<!-- ai-section:begin id={INSTRUCTIONS_SECTION_ID} mode=");
-    let end_line = format!("<!-- ai-section:end id={INSTRUCTIONS_SECTION_ID} -->");
-    let normalized = text.replace("\r\n", "\n");
-    let lines: Vec<&str> = normalized.split('\n').collect();
-    let mut start: Option<(usize, &str)> = None;
-    for (index, line) in lines.iter().enumerate() {
-        let trimmed = line.trim_end();
-        if start.is_none() {
-            if let Some(rest) = trimmed.strip_prefix(&begin_prefix) {
-                if let Some(mode) = rest.strip_suffix(" -->") {
-                    start = Some((index, mode));
-                }
-            }
-        } else if trimmed == end_line {
-            let (begin_index, mode) = start.unwrap();
-            let body = lines[begin_index + 1..index].join("\n");
-            return if mode == "permanent" && body.trim() == COMMITS_INSTRUCTIONS {
-                "current"
-            } else {
-                "outdated"
-            };
-        }
+/// Nothing when the repository has no `AGENTS.md`.
+fn read_agents_file(root: &Path) -> std::io::Result<Option<String>> {
+    match std::fs::read_to_string(root.join(AGENTS_FILE)) {
+        Ok(text) => Ok(Some(text)),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
     }
-    "missing"
 }
 
 fn read_files(folder: &Path) -> std::io::Result<Map<String, Value>> {
@@ -186,26 +158,20 @@ mod tests {
     }
 
     #[test]
-    fn installs_detects_outdated_and_deletes_instructions() {
+    fn writes_and_deletes_the_agents_file() {
         let root = tempfile::tempdir().unwrap();
-        assert_eq!(inspect_instructions(root.path()), "missing");
+        let state = || read(root.path())["instructions"].clone();
+        for (action, expected) in [("install", "current"), ("update", "current"), ("delete", "missing")] {
+            apply_instructions(root.path(), &json!(action)).unwrap();
+            assert_eq!(state(), expected);
+        }
+        assert!(!root.path().join(AGENTS_FILE).exists());
+        assert!(apply_instructions(root.path(), &json!("rename")).is_err());
 
-        apply_instructions(root.path(), "install").unwrap();
-        assert_eq!(inspect_instructions(root.path()), "current");
-
-        let agents = root.path().join(AGENTS_FILE);
-        std::fs::write(
-            &agents,
-            "<!-- ai-section:begin id=commits mode=permanent -->\nOld text.\n<!-- ai-section:end id=commits -->\n",
-        )
-        .unwrap();
-        assert_eq!(inspect_instructions(root.path()), "outdated");
-
-        apply_instructions(root.path(), "update").unwrap();
-        assert_eq!(inspect_instructions(root.path()), "current");
-
-        apply_instructions(root.path(), "delete").unwrap();
-        assert_eq!(inspect_instructions(root.path()), "missing");
+        // Not UTF-8: writing it back would lose what the user wrote.
+        std::fs::write(root.path().join(AGENTS_FILE), b"caf\xe9").unwrap();
+        assert!(apply_instructions(root.path(), &json!("install")).is_err());
+        assert_eq!(state(), "missing");
     }
 
     #[test]

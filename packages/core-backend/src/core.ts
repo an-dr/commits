@@ -1,3 +1,7 @@
+import type {
+  AgentInstructionsAction,
+  AgentInstructionsState
+} from "@an-dr/commits-core-protocol/agentReport";
 import type { SubmoduleView } from "@an-dr/commits-core-protocol/models";
 
 import type { GitCommand, GitOutput } from "./gitClient";
@@ -86,7 +90,7 @@ function instantiate(name: string) {
   };
 }
 
-function call<T>(request: { name: string } & Record<string, string>): T {
+function call<T>(request: { name: string } & Record<string, string | null>): T {
   return instantiate(request.name)("call", request) as T;
 }
 
@@ -114,3 +118,19 @@ export async function runInCore<T>(
 /** Reads `git submodule status --recursive`. */
 export const parseSubmoduleEntries = (output: string) =>
   call<SubmoduleView[]>({ name: "parseSubmoduleEntries", output });
+
+/** `agentsMd` is the text of a repository's `AGENTS.md`, or `null` when there is no file. */
+export const inspectAgentInstructions = (agentsMd: string | null) =>
+  call<AgentInstructionsState>({ name: "inspectAgentInstructions", agentsMd });
+
+/** The text of `AGENTS.md` after the change, `null` when the file is not to exist, or why it cannot be changed. */
+export const changeAgentInstructions = (agentsMd: string | null, change: AgentInstructionsAction) =>
+  call<{ text: string | null } | { error: string }>({
+    name: "changeAgentInstructions",
+    agentsMd,
+    change
+  });
+
+/** Where Gravatar has the picture of an author, and what it sends when it has none. */
+export const gravatarUrl = (email: string, unknown: "notFound" | "identicon") =>
+  call<string>({ name: "gravatarUrl", email, unknown });

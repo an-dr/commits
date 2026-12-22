@@ -2,16 +2,17 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import {
+  changeAgentInstructions,
+  inspectAgentInstructions
+} from "@an-dr/commits-core-backend/core";
+import {
   viewAgentProgress,
   type AgentProgressTone
 } from "@an-dr/commits-core-protocol/agentProgress";
 import {
-  inspectAgentInstructions,
   isReportFile,
   readAgentReport,
-  removeAgentInstructions,
   REPORT_FOLDER,
-  setAgentInstructions,
   type AgentInstructionsAction,
   type AgentReport
 } from "@an-dr/commits-core-protocol/agentReport";
@@ -132,26 +133,14 @@ export class AgentStatusItem implements vscode.Disposable {
           throw error;
         }
       }
-      if (action === "delete") {
-        const next = removeAgentInstructions(existing);
-        if (next === null) {
-          if (existing !== null) {
-            try {
-              await fs.unlink(agentsPath);
-            } catch (error) {
-              if (!isEnoent(error)) {
-                throw error;
-              }
-            }
-          }
-        } else if (next !== existing) {
-          await fs.writeFile(agentsPath, next, "utf8");
-        }
-      } else {
-        const next = setAgentInstructions(existing);
-        if (next !== existing) {
-          await fs.writeFile(agentsPath, next, "utf8");
-        }
+      const changed = changeAgentInstructions(existing, action);
+      if ("error" in changed) {
+        return changed.error;
+      }
+      if (changed.text === null) {
+        await fs.rm(agentsPath, { force: true });
+      } else if (changed.text !== existing) {
+        await fs.writeFile(agentsPath, changed.text, "utf8");
       }
       await this.read();
       return null;
