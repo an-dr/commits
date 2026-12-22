@@ -8,6 +8,8 @@ export interface FullDiffData {
   newContent: string | null;
   oldExists: boolean;
   newExists: boolean;
+  /** One side is a binary file, which has no lines to show. */
+  binary?: boolean;
 }
 
 export interface DiffHunk {

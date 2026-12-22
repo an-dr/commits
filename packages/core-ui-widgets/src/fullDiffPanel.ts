@@ -203,14 +203,13 @@ export class FullDiffPanel {
     } else {
       statsElem.innerHTML = "";
     }
-    this.contentElem.innerHTML = renderDiffView(
-      data === null ? null : modelFromFullDiff(this.path, data),
-      {
-        mode: this.mode,
-        compact: this.compact,
-        expanded: this.expanded
-      }
-    );
+    this.contentElem.innerHTML = data?.binary
+      ? `<div class="fullDiffMessage">${escapeHtml(l10n.tooltipBinaryFile)}</div>`
+      : renderDiffView(data === null ? null : modelFromFullDiff(this.path, data), {
+          mode: this.mode,
+          compact: this.compact,
+          expanded: this.expanded
+        });
     if (toTop) {
       this.contentElem.scrollTop = 0;
     }
