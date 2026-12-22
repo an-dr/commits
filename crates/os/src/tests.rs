@@ -80,12 +80,12 @@ fn reports_a_program_that_cannot_be_started() {
 }
 
 #[test]
-fn reads_only_text_files_inside_the_repository() {
+fn reads_only_files_inside_the_repository() {
     let root = std::env::temp_dir().join(format!("commits-os-read-{}", std::process::id()));
     let nested = root.join("src");
     std::fs::create_dir_all(&nested).unwrap();
     std::fs::write(nested.join("file.txt"), "one\ntwo\n").unwrap();
-    std::fs::write(nested.join("binary.bin"), [0u8, 159, 146, 150]).unwrap();
+    std::fs::write(nested.join("latin.txt"), b"caf\xe9").unwrap();
     let outside =
         std::env::temp_dir().join(format!("commits-os-outside-{}.txt", std::process::id()));
     std::fs::write(&outside, "secret").unwrap();
@@ -96,8 +96,8 @@ fn reads_only_text_files_inside_the_repository() {
     );
     assert_eq!(read_repository_file(&root, "src/missing.txt").unwrap(), None);
     assert_eq!(
-        read_repository_file(&root, "src/binary.bin").unwrap(),
-        None
+        read_repository_file(&root, "src/latin.txt").unwrap(),
+        Some("caf\u{fffd}".into())
     );
     assert_eq!(read_repository_file(&root, "src").unwrap(), None);
     assert!(read_repository_file(
