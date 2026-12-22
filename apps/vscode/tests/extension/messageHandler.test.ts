@@ -41,7 +41,6 @@ function createHarness() {
   }));
   const repoFileWatcher = { start: vi.fn() };
   const runRemoteOperation = vi.fn(async (): Promise<string | null> => null);
-  const runInProgressOperation = vi.fn(async () => {});
   registerMessageHandlers(bridge as never, {
     config: { gitPath: () => "git-custom" } as never,
     gitClient: gitClient as never,
@@ -52,8 +51,6 @@ function createHarness() {
     avatarManager: {} as never,
     repoFileWatcher: repoFileWatcher as never,
     runRemoteOperation,
-    credentialGit: () => gitClient.getInstance() as never,
-    runInProgressOperation,
     onViewSelectedRepo
   });
   return {
@@ -65,7 +62,6 @@ function createHarness() {
     post,
     raw,
     show,
-    runInProgressOperation,
     runRemoteOperation
   };
 }
@@ -189,70 +185,14 @@ describe("registerMessageHandlers utility actions", () => {
     expect(runRemoteOperation).not.toHaveBeenCalled();
   });
 
-  it("runs an in-progress action only against the reported operation", async () => {
-    const { handlers, post, runInProgressOperation } = createHarness();
-    await handlers.get("selectRepo")!({
-      command: "selectRepo",
-      repo: "C:/repo"
-    });
+  it("runs no action before a repository is selected", async () => {
+    const { handlers, post } = createHarness();
 
-    await handlers.get("inProgressAction")!({
-      command: "inProgressAction",
-      operationType: "rebase",
-      action: "continue"
-    });
+    await handlers.get("stageFiles")!({ command: "stageFiles", repo: "", files: ["a"] });
 
-    expect(runInProgressOperation).toHaveBeenCalledWith("C:/repo", "rebase", "continue");
     expect(post).toHaveBeenCalledWith({
-      command: "inProgressAction",
-      status: null
-    });
-  });
-
-  it("rejects an action from a stale banner", async () => {
-    const { getRepoInProgress, handlers, post, runInProgressOperation } = createHarness();
-    getRepoInProgress.mockResolvedValue({
-      type: "merge",
-      subject: null,
-      rebaseProgress: null,
-      rebaseContext: null,
-      workingTreeStatus: null
-    });
-    await handlers.get("selectRepo")!({
-      command: "selectRepo",
-      repo: "C:/repo"
-    });
-
-    await handlers.get("inProgressAction")!({
-      command: "inProgressAction",
-      operationType: "rebase",
-      action: "abort"
-    });
-
-    expect(runInProgressOperation).not.toHaveBeenCalled();
-    expect(post).toHaveBeenCalledWith({
-      command: "inProgressAction",
-      status: expect.stringContaining("changed")
-    });
-  });
-
-  it("rejects an unknown in-progress action at the message boundary", async () => {
-    const { handlers, post, runInProgressOperation } = createHarness();
-    await handlers.get("selectRepo")!({
-      command: "selectRepo",
-      repo: "C:/repo"
-    });
-
-    await handlers.get("inProgressAction")!({
-      command: "inProgressAction",
-      operationType: "rebase",
-      action: "exec=calc"
-    } as never);
-
-    expect(runInProgressOperation).not.toHaveBeenCalled();
-    expect(post).toHaveBeenCalledWith({
-      command: "inProgressAction",
-      status: expect.stringContaining("Unsupported")
+      command: "stageFiles",
+      status: "No repository is selected."
     });
   });
 });

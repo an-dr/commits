@@ -88,7 +88,3 @@ async function copyIndex(gitDir: string, copies: string[]): Promise<string> {
   await fs.copyFile(path.join(gitDir, "index"), copy);
   return copy;
 }
-
-/** Stages whole files. */
-export const stageFiles = (client: Host, { files }: ActionPayload<"stageFiles">) =>
-  runAction(client, { command: "stageFiles", files });
