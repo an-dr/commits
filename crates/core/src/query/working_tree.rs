@@ -1,7 +1,5 @@
 //! What has changed in the working tree.
 
-use std::collections::BTreeMap;
-
 use serde_json::{json, Value};
 
 use crate::git_parsers::{
@@ -9,17 +7,15 @@ use crate::git_parsers::{
 };
 use crate::system::{GitCommand, System};
 
-/// A large repository on a slow disk takes this long to read, a healthy one does not.
-const READ_TIMEOUT_MS: u32 = 60_000;
 /// Beyond this many untracked files, looking for renames would cost more than it tells.
 const MAX_RENAME_CANDIDATES: usize = 1000;
 
 /// Staged and unstaged entries of the working tree, with their line counts.
 pub async fn working_tree_changes(system: System) -> Value {
     let numstat = ["diff", "--numstat", "--find-renames", "-z"];
-    let status = system.git(read(&["status", "--porcelain=v2", "-z", "--untracked-files=all"]));
-    let staged = system.git(read(&[&numstat[..], &["--cached"]].concat()));
-    let unstaged = system.git(read(&numstat));
+    let status = system.git(GitCommand::read(&["status", "--porcelain=v2", "-z", "--untracked-files=all"]));
+    let staged = system.git(GitCommand::read(&[&numstat[..], &["--cached"]].concat()));
+    let unstaged = system.git(GitCommand::read(&numstat));
 
     let status = match status.await.text() {
         Ok(status) => status,
@@ -46,10 +42,10 @@ async fn unstaged_renames(system: &System, changes: &[GitWorkingTreeChange]) -> 
     if !deleted || untracked.is_empty() || untracked.len() > MAX_RENAME_CANDIDATES {
         return None;
     }
-    let git_dir = system.git(read(&["rev-parse", "--absolute-git-dir"])).await.text().ok()?;
+    let git_dir = system.git(GitCommand::read(&["rev-parse", "--absolute-git-dir"])).await.text().ok()?;
     let index = system.copy_index(git_dir.trim_end_matches(['\r', '\n']).to_string()).await?;
     let on_copy = |args: &[&str], input: String| {
-        let mut command = GitCommand { input, ..read(args) };
+        let mut command = GitCommand { input, ..GitCommand::read(args) };
         command.env.insert("GIT_INDEX_FILE".into(), index.clone());
         system.git(command)
     };
@@ -57,20 +53,6 @@ async fn unstaged_renames(system: &System, changes: &[GitWorkingTreeChange]) -> 
     on_copy(&add, untracked.join("\0")).await.text().ok()?;
     let diff = ["diff", "--numstat", "--find-renames", "--diff-filter=R", "-z"];
     on_copy(&diff, String::new()).await.text().ok()
-}
-
-/// A command that takes no lock another Git program could be waiting for.
-fn read(args: &[&str]) -> GitCommand {
-    GitCommand {
-        args: strings(args),
-        env: BTreeMap::from([("GIT_OPTIONAL_LOCKS".into(), "0".into())]),
-        timeout_ms: READ_TIMEOUT_MS,
-        ..Default::default()
-    }
-}
-
-fn strings(args: &[&str]) -> Vec<String> {
-    args.iter().map(|arg| arg.to_string()).collect()
 }
 
 #[cfg(test)]
@@ -167,13 +149,5 @@ mod tests {
         let git = [(STATUS, Ok("? new.txt\0")), (STAGED, Err("no")), (UNSTAGED, Err("no"))];
         let (reply, rounds) = run(Task::new(working_tree_changes), &git, None);
         assert_eq!((rows(&reply), rounds.len()), (vec!["U:new.txt".to_string()], 1));
-    }
-
-    #[test]
-    fn a_command_that_was_stopped_says_so_before_what_it_printed() {
-        let output = GitOutput { failure: Some("Stopped.".into()), stderr: "half".into(), ..Default::default() };
-        assert_eq!(output.text(), Err("Stopped.".into()));
-        let silent = GitOutput { exit_code: 3, ..Default::default() };
-        assert_eq!(silent.text(), Err("Git exited with code 3.".into()));
     }
 }
