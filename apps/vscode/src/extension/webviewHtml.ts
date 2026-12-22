@@ -1,5 +1,5 @@
 import { getNonce } from "@an-dr/commits-core-backend/utils/nonce";
-import { GitGraphViewState } from "@an-dr/commits-core-protocol/types";
+import { createViewState } from "@an-dr/commits-core-protocol/settings";
 import { buildGraphShell, createLocalizedStrings } from "@an-dr/commits-webview-shell";
 import * as vscode from "vscode";
 
@@ -25,37 +25,6 @@ function escapeJsonForHtml(obj: object): string {
     .replace(/&/g, "\\u0026");
 }
 
-/**
- * Exactly the configuration this module reads.
- *
- * Declared narrowly rather than taking the whole `Config` so a test can supply
- * a matching object with no type assertion. Reading a new setting here means
- * widening this type, which then fails any caller that has not supplied it —
- * the compile-time check a cast would have thrown away.
- */
-export type WebviewHtmlConfig = Pick<
-  Config,
-  | "avatarMode"
-  | "avatarShape"
-  | "avatarSize"
-  | "columnVisibility"
-  | "diffDisplay"
-  | "diffSizeLimits"
-  | "committedVisual"
-  | "timeFormat"
-  | "fetchAvatars"
-  | "graphColours"
-  | "graphStyle"
-  | "initialLoadCommits"
-  | "loadMoreCommits"
-  | "showCurrentBranchByDefault"
-  | "refreshShortcutKey"
-  | "uiDensity"
-  | "branchPanelGroupsFirst"
-  | "branchPanelFlattenSingleChildGroups"
-  | "confirmAbortRepoInProgress"
->;
-
 /** The extension state this module reads. */
 export type WebviewHtmlState = Pick<
   ExtensionState,
@@ -67,7 +36,7 @@ export type WebviewHtmlRepos = Pick<RepoManager, "getRepos">;
 
 export function buildWebviewHtml(opts: {
   webview: vscode.Webview;
-  config: WebviewHtmlConfig;
+  config: Pick<Config, "read" | "timeFormat">;
   extensionPath: string;
   extensionState: WebviewHtmlState;
   repoManager: WebviewHtmlRepos;
@@ -78,31 +47,14 @@ export function buildWebviewHtml(opts: {
   const surface = opts.surface ?? "graph";
   const nonce = getNonce();
   const l10nStrings = createLocalizedStrings(vscode.l10n.t);
-  const viewState: GitGraphViewState = {
-    committedVisual: config.committedVisual(),
-    avatarMode: config.avatarMode(),
-    avatarSize: config.avatarSize(),
-    avatarShape: config.avatarShape(),
-    timeFormat: config.timeFormat(),
-    fetchAvatars: config.fetchAvatars() && extensionState.isAvatarStorageAvailable(),
+  const viewState = createViewState(config.read, {
+    canFetchAvatars: extensionState.isAvatarStorageAvailable(),
     fileIcons: loadFileIcons(),
-    uiDensity: config.uiDensity(),
-    refreshShortcutKey: config.refreshShortcutKey(),
-    branchPanelGroupsFirst: config.branchPanelGroupsFirst(),
-    branchPanelFlattenSingleChildGroups: config.branchPanelFlattenSingleChildGroups(),
-    confirmAbortRepoInProgress: config.confirmAbortRepoInProgress(),
-    columnVisibility: config.columnVisibility(),
-    diffDisplay: config.diffDisplay(),
-    diffSizeLimits: config.diffSizeLimits(),
-    graphColours: config.graphColours(),
-    graphStyle: config.graphStyle(),
-    initialLoadCommits: config.initialLoadCommits(),
     lastActiveRepo: extensionState.getLastActiveRepo(),
-    loadMoreCommits: config.loadMoreCommits(),
     locale: vscode.env.language,
     repos: repoManager.getRepos(),
-    showCurrentBranchByDefault: config.showCurrentBranchByDefault()
-  };
+    timeFormat: config.timeFormat()
+  });
 
   const numRepos = Object.keys(viewState.repos).length;
   let colorVars = "",

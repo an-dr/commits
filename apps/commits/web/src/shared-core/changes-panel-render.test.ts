@@ -26,7 +26,7 @@ const renderChangesFooter = (draft: { title: string; body: string }, amend: bool
 /** The panel reads strings and file icons from the page globals. */
 beforeAll(() => {
   setLocalizedStrings(createLocalizedStrings((text) => text));
-  configureWidgets({ locale: "en", timeFormat: "24h", fileIcons: {}, branchPanelGroupsFirst: true, branchPanelFlattenSingleChildGroups: true });
+  configureWidgets({ locale: "en", timeFormat: "24h", fileIcons: {}, branchPanelGroupsFirst: true, branchPanelFlattenSingleChildGroups: true, commitPanelAutoTabHeight: 480 });
 });
 
 describe("renderChangesPanel", () => {

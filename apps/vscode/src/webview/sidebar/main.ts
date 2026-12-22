@@ -68,6 +68,7 @@ setWebviewHost({
 });
 
 configureWidgets(viewState);
+document.body.classList.toggle("newGraphVisual", viewState.experimentalNewGraphVisual);
 let repos: GitRepoSet = viewState.repos;
 let currentRepo: string | null = null;
 let branchHead: string | null = null;

@@ -1,3 +1,5 @@
+import { SETTINGS } from "@an-dr/commits-core-protocol/settings";
+
 /** Identifier shared by commands, views, settings shared with the app, and virtual documents. */
 export const EXTENSION_ID = "commits";
 
@@ -7,20 +9,10 @@ export const VSCODE_SETTINGS_ID = "commits.vsc";
 /** Previous settings prefix for VS Code-only settings, still accepted as a read fallback. */
 export const LEGACY_VSCODE_SETTINGS_ID = "commits-vsc";
 
-/** Top-level setting groups that exist only in VS Code and live under `commits.vsc.`. */
-const VSCODE_ONLY_SETTINGS = new Set([
-  "scmButtons",
-  "dateType",
-  "maxDepthOfRepoSearch",
-  "showStatusBarItem",
-  "statusBarIconOnly",
-  "showUncommittedChanges",
-  "tabIconColourTheme",
-  "blame",
-  "inlineBlame",
-  "logLevel",
-  "statusBarItem"
-]);
+/** Setting groups that exist only in VS Code and live under `commits.vsc.`. */
+const VSCODE_ONLY_SETTINGS: ReadonlySet<string> = new Set(
+  SETTINGS.filter((setting) => setting.vscodeOnly).map((setting) => setting.name.split(".")[0])
+);
 
 /** Human-readable name displayed by the VS Code user interface. */
 export const EXTENSION_NAME = "Commits";

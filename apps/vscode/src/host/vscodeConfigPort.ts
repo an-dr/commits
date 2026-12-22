@@ -17,45 +17,46 @@ import {
 const section = (namespace: string, key: string) =>
   namespace === EXTENSION_ID ? getSettingNamespace(key) : namespace;
 
+/**
+ * Every section that may hold a value of a key, the newest name first. A key
+ * moves to `commits.` when the desktop app starts to use it too.
+ */
+const sections = (namespace: string, key: string) =>
+  namespace === EXTENSION_ID
+    ? [...new Set([section(namespace, key), VSCODE_SETTINGS_ID, LEGACY_VSCODE_SETTINGS_ID])]
+    : [namespace];
+
 const inspectExplicit = <T>(configSection: string, key: string): T | undefined => {
   const inspected = vscode.workspace.getConfiguration(configSection).inspect?.<T>(key);
-  if (inspected === undefined) {
-    return undefined;
-  }
-  return [inspected.workspaceFolderValue, inspected.workspaceValue, inspected.globalValue].find(
+  return [inspected?.workspaceFolderValue, inspected?.workspaceValue, inspected?.globalValue].find(
     (value) => value !== undefined
   );
 };
 
+/**
+ * Only a value the user set: VS Code reports the manifest default alongside
+ * the explicit ones.
+ */
+function getExplicit<T>(namespace: string, key: string): T | undefined {
+  for (const configSection of sections(namespace, key)) {
+    const value = inspectExplicit<T>(configSection, key);
+    if (value !== undefined) {
+      return value;
+    }
+  }
+  return undefined;
+}
+
 /** Resolves the core's settings against VS Code's configuration. */
 export const vscodeConfigPort: ConfigPort = {
   get<T>(namespace: string, key: string, fallback: T): T {
-    const resolvedSection = section(namespace, key);
-    if (resolvedSection === VSCODE_SETTINGS_ID) {
-      const explicit = inspectExplicit<T>(resolvedSection, key);
-      if (explicit !== undefined) {
-        return explicit;
-      }
-      const legacy = inspectExplicit<T>(LEGACY_VSCODE_SETTINGS_ID, key);
-      if (legacy !== undefined) {
-        return legacy;
-      }
-    }
-    return vscode.workspace.getConfiguration(resolvedSection).get<T>(key, fallback);
+    return (
+      getExplicit<T>(namespace, key) ??
+      vscode.workspace.getConfiguration(section(namespace, key)).get<T>(key, fallback)
+    );
   },
 
-  /**
-   * Only a value the user set: VS Code reports the manifest default alongside
-   * the explicit ones, and the compatibility reader has to tell them apart.
-   */
-  getExplicit<T>(namespace: string, key: string): T | undefined {
-    const resolvedSection = section(namespace, key);
-    const explicit = inspectExplicit<T>(resolvedSection, key);
-    if (explicit !== undefined || resolvedSection !== VSCODE_SETTINGS_ID) {
-      return explicit;
-    }
-    return inspectExplicit<T>(LEGACY_VSCODE_SETTINGS_ID, key);
-  },
+  getExplicit,
 
   onDidChange(listener: (event: ConfigChangeEvent) => void): Disposable {
     return vscode.workspace.onDidChangeConfiguration((event) =>
@@ -64,11 +65,8 @@ export const vscodeConfigPort: ConfigPort = {
           if (key === undefined) {
             return event.affectsConfiguration(namespace);
           }
-          const resolvedSection = section(namespace, key);
-          return (
-            event.affectsConfiguration(`${resolvedSection}.${key}`) ||
-            (resolvedSection === VSCODE_SETTINGS_ID &&
-              event.affectsConfiguration(`${LEGACY_VSCODE_SETTINGS_ID}.${key}`))
+          return sections(namespace, key).some((name) =>
+            event.affectsConfiguration(`${name}.${key}`)
           );
         }
       })

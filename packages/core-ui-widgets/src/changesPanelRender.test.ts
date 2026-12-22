@@ -10,7 +10,7 @@ const l10nStub = new Proxy({}, { get: (_target, key) => String(key) });
 
 beforeAll(() => {
   setLocalizedStrings(l10nStub as LocalizedStrings);
-  configureWidgets({ locale: "en", timeFormat: "24h", fileIcons: {}, branchPanelGroupsFirst: true, branchPanelFlattenSingleChildGroups: true });
+  configureWidgets({ locale: "en", timeFormat: "24h", fileIcons: {}, branchPanelGroupsFirst: true, branchPanelFlattenSingleChildGroups: true, commitPanelAutoTabHeight: 480 });
 });
 
 const change = (

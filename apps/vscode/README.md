@@ -45,7 +45,7 @@ Settings shared with the Commits desktop app are named `commits.<name>`, and set
 
 | Setting                              | Default         | Description                                                                     |
 | ------------------------------------ | --------------- | ------------------------------------------------------------------------------- |
-| `commits.vsc.dateType`               | `"Author Date"` | `"Author Date"` or `"Commit Date"`                                              |
+| `commits.dateType`                   | `"Author Date"` | `"Author Date"` or `"Commit Date"`                                              |
 | `commits.fetchAvatars`               | `true`          | Fetch author pictures online ([what is sent](../../docs/user-guide/network.md)) |
 | `commits.graphColours`               | 5 defaults      | Colors for graph lines                                                          |
 | `commits.graphStyle`                 | `"rounded"`     | `"rounded"` or `"angular"`                                                      |
@@ -56,7 +56,7 @@ Settings shared with the Commits desktop app are named `commits.<name>`, and set
 | `commits.vsc.showStatusBarItem`      | `true`          | Show status bar button                                                          |
 | `commits.timeFormat`                 | `"system"`      | `"system"`, `"12h"`, or `"24h"` in the date column                              |
 | `commits.vsc.statusBarIconOnly`      | `true`          | Hide the repository and branch names; keep icons                                |
-| `commits.vsc.showUncommittedChanges` | `true`          | Show uncommitted changes node                                                   |
+| `commits.showUncommittedChanges`     | `true`          | Show uncommitted changes node                                                   |
 
 ## Installation
 

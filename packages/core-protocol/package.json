@@ -16,6 +16,7 @@
     "./l10nContract": "./src/l10nContract.ts",
     "./models": "./src/models.ts",
     "./review": "./src/review.ts",
+    "./settings": "./src/settings.ts",
     "./types": "./src/types.ts"
   }
 }
