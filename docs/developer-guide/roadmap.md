@@ -111,13 +111,14 @@ If only the asynchronous layer is slow or hard to debug, keep the core and split
 
 ### Stage 4: the smaller copies
 
-| #   | Iteration                                                                    | Done when                                                                                |
-| --- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 4.1 | Keep one settings list, with its defaults, validation, and migration         | A check fails when Rust, TypeScript, or the extension's `package.json` differ            |
-| 4.2 | Build the page's settings in one place                                       | `commitPanel.autoTabHeight` and `experimental.newGraphVisual` work in the extension      |
-| 4.3 | Keep one copy of the agent instructions and the avatar address rule          | Neither is written in two languages                                                      |
-| 4.4 | Move the review storage: names, reading, saving, and deleting in `.commits/` | `reviewStore.ts` and `review_store.rs` are gone, and both products read the same reviews |
-| 4.5 | Remove what is left of `packages/core-backend`                               | The extension's status bar and blame use the core, and the package is gone               |
+| #   | Iteration                                                                                                                                                                                                       | Done when                                                                                |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 4.1 | Keep one settings list, with its defaults, validation, and migration                                                                                                                                            | A check fails when Rust, TypeScript, or the extension's `package.json` differ            |
+| 4.2 | Build the page's settings in one place                                                                                                                                                                          | `commitPanel.autoTabHeight` and `experimental.newGraphVisual` work in the extension      |
+| 4.3 | Keep one copy of the agent instructions and the avatar address rule                                                                                                                                             | Neither is written in two languages                                                      |
+| 4.4 | Move the review storage: names, reading, saving, and deleting in `.commits/`                                                                                                                                    | `reviewStore.ts` and `review_store.rs` are gone, and both products read the same reviews |
+| 4.5 | Remove what is left of `packages/core-backend`                                                                                                                                                                  | The extension's status bar and blame use the core, and the package is gone               |
+| 4.6 | Remove the `commits-editor` program from the desktop app: the core tells Git to open no editor. `crates/git` now offers the password prompt only when `commits-editor` is there too, so change that check first | The release no longer contains it, and password prompts still work                       |
 
 ### Stage 5: AI setup without a command per platform
 
