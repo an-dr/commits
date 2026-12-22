@@ -17,7 +17,7 @@ Commits works with the AI coding tools you already use: Claude Code, Codex, GitH
 
 ![The progress view of Commits showing an agent working through a plan with a Follow current toggle, step status badges, dated decisions, and an extension workflow](docs/README/ai-progress-flow.png)
 
-[What you can do with it](docs/use-cases/ai.md) · [The skills](assets/agent-plugins/README.md)
+[What you can do with it](docs/developer-guide/use-cases/ai.md) · [The skills](assets/agent-plugins/README.md)
 
 ## Why Commits
 
@@ -34,22 +34,22 @@ This is an **AI-driven project**: AI tools help develop and maintain it. People 
 
 Choose a repository in the app. You can also pass a repository path when launching it from a terminal, for example `./commits-app /path/to/repository` on Linux or `.\commits-app.exe C:\path\to\repository` in PowerShell.
 
-The release ZIP contains the app payload. To install the app for your user account, with the AI skills you choose, open **Help → Install…**. To build a launcher and install the app from source, follow [Build from source](CONTRIBUTING.md#build-from-source). The installed app can register itself with the desktop and check for updates; [desktop integration](docs/desktop-integration.md) and [updating](docs/updating.md) explain those features.
+The release ZIP contains the app payload. To install the app for your user account, with the AI skills you choose, open **Help → Install…**. To build a launcher and install the app from source, follow [Build from source](CONTRIBUTING.md#build-from-source). The installed app can register itself with the desktop and check for updates; [desktop integration](docs/user-guide/desktop-integration.md) and [updating](docs/user-guide/updating.md) explain those features.
 
 ## Features
 
-- Review changes with comments on the lines, alone or with [an AI agent](#works-with-ai-agents); see [reviews](docs/use-cases/reviews.md).
+- Review changes with comments on the lines, alone or with [an AI agent](#works-with-ai-agents); see [reviews](docs/developer-guide/use-cases/reviews.md).
 - Browse commit history and switch between repositories.
-- Inspect commits, changed files, and diffs with syntax highlighting; see [commit details](docs/commit-details.md).
+- Inspect commits, changed files, and diffs with syntax highlighting; see [commit details](docs/user-guide/commit-details.md).
 - Commit or amend with a chosen author from the details area under the files.
 - Work with branches and perform Git actions from the graph.
 - Open a repository or a folder containing repositories from the command line.
 
 ## Configuration
 
-Callers can use [command-line navigation](docs/command-line.md), [repository sources](docs/repository-sources.md), and [session themes](docs/themes.md). The [repository health contract](docs/repository-health.md) defines the verdicts shown beside the repository selector.
+Callers can use [command-line navigation](docs/user-guide/reference/command-line.md), [repository sources](docs/user-guide/reference/repository-sources.md), and [session themes](docs/user-guide/reference/themes.md). The [repository health contract](docs/user-guide/reference/repository-health.md) defines the verdicts shown beside the repository selector.
 
-Adjust appearance, desktop behavior, and external tools through [settings](docs/settings.md).
+Adjust appearance, desktop behavior, and external tools through [settings](docs/user-guide/reference/settings.md).
 
 ### Commit sizes
 
@@ -62,11 +62,11 @@ The Diff column marks each commit S, M, L, or XL by its changed lines, as a hint
 | L    | up to 1000    | Past 400 lines "the ability to find defects diminishes" (same study)                                                                                                                         |
 | XL   | above 1000    | "1000 lines is usually too large" (Google Engineering Practices)                                                                                                                             |
 
-Lines are a rough measure: a change spread over many files is harder to review than its count says. The `repository.commits.diffSize.*` [settings](docs/settings.md) change the limits.
+Lines are a rough measure: a change spread over many files is harder to review than its count says. The `commits.repository.commits.diffSize.*` [settings](docs/user-guide/reference/settings.md) change the limits.
 
 ## Documentation
 
-The [documentation index](docs/index.md) links to architecture decisions, configuration, build and release details, and troubleshooting. The [changelog](CHANGELOG.md) lists what each version changed, and the [roadmap](ROADMAP.md) records product direction.
+The [documentation index](docs/index.md) links to architecture decisions, configuration, build and release details, and troubleshooting. The [changelog](CHANGELOG.md) lists what each version changed, and the [roadmap](docs/developer-guide/roadmap.md) records product direction.
 
 ### Repository map
 
@@ -89,4 +89,4 @@ Commits is built on [neo-git-graph](https://github.com/asispts/neo-git-graph) by
 
 Commits is released under the [MIT license](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for the exact upstream revision and dependency terms.
 
-The project is under active development. Releases currently target Windows x64, Windows ARM64, and Linux x64; [CI](docs/ci.md) builds all three and runs tests on Linux x64 and Windows x64.
+The project is under active development. Releases currently target Windows x64, Windows ARM64, and Linux x64; [CI](docs/developer-guide/contributing/ci.md) builds all three and runs tests on Linux x64 and Windows x64.

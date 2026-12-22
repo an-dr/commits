@@ -14,7 +14,7 @@ now uses.
 
 The packages under `packages/core-*` and `packages/webview-shell` began as an
 import of `@an-dr/commits-core` and its webview assets, and have been modified
-in this repository since; `docs/shared-core.md` describes their origin.
+in this repository since; `packages/README.md` describes their origin.
 They were copied from `an-dr-com-mit-s` at commit
 `69271fe1462d5532f0a56b2872770121f6a4dbfd`. Its MIT license and upstream
 notice are preserved in each package's `LICENSE` and `NOTICE.md`.

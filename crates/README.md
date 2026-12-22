@@ -10,4 +10,4 @@ Code that only makes sense for the standalone client -- its window, layout or li
 
 Processes spawned here run without a console, because the host is a windowed application with none to inherit and Windows would otherwise give every child its own window.
 
-Native work stays deliberately mechanical here. Decisions about what to request and how to interpret results live in the core, not in these crates.
+Native work stays deliberately mechanical here. Decisions about what to request and how to interpret results live in `apps/commits/host`, not in these crates.

@@ -39,7 +39,7 @@ The ZIP contains the version's executables, `page.html`, `agent-plugins/`, and t
 
 ## App menu
 
-Check finds a newer manifest and offers Update. Update downloads and stages it, then offers Restart; the launcher selects the new folder on the next run. Install copies an unpacked build into the canonical install, then registers its entry point through Bones’ separate desktop module and installs the AI skills in the chosen tools; [the Install window](desktop-integration.md#the-install-window) describes the choices.
+The app checks once at every start; no setting turns this off. Check in the menu does the same on request. It finds a newer manifest and offers Update. Update downloads and stages it, then offers Restart; the launcher selects the new folder on the next run. Install copies an unpacked build into the canonical install, then registers its entry point through Bones’ separate desktop module and installs the AI skills in the chosen tools; [the Install window](desktop-integration.md#the-install-window) describes the choices.
 
 An installed app compares the AI skills it has placed with the ones in its version folder at every start, and updates those that are outdated or renamed. It adds none to a tool that has none, leaves edited ones alone, and never changes the skills in an open repository. A build that is not the installed copy changes no skills on its own.
 
