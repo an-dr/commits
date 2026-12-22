@@ -34,15 +34,15 @@ The desktop graph applies the shared webview settings: graph colours/style, comm
 
 `app.timeFormat` is `system`, `12h`, or `24h`, and controls the hour cycle used by the compact commit-date column: `system` resolves the 12/24-hour convention from the display locale (`Intl.DateTimeFormat`'s default), while `12h`/`24h` force one regardless of locale. This is a desktop-only display preference with no equivalent in VSCode Commits' settings, which is why it lives in `app` rather than `core`.
 
-| Light presets | Dark presets |
-| --- | --- |
-| Paper (`paper`) | Graphite (`graphite`) |
-| Solarized Light (`solarized-light`) | Midnight (`midnight`) |
+| Light presets                               | Dark presets                              |
+| ------------------------------------------- | ----------------------------------------- |
+| Paper (`paper`)                             | Graphite (`graphite`)                     |
+| Solarized Light (`solarized-light`)         | Midnight (`midnight`)                     |
 | High Contrast Light (`high-contrast-light`) | High Contrast Dark (`high-contrast-dark`) |
 
 Appearance changes apply and save automatically as you edit them, without a Save button. Shared graph configuration is read when the window opens and therefore applies after the window is reopened.
 
-`app.updateManifestUrl` is empty by default, which checks the latest GitHub release for this build's platform. Setting it points the check at another manifest instead. See [`updating.md`](updating.md) for the manifest format and the release channel.
+`app.updateManifestUrl` is empty by default, which checks the latest GitHub release for this build's platform. Setting it points the check at another manifest instead. See [`updating.md`](../updating.md) for the manifest format and the release channel.
 
 ## External tools
 
@@ -63,11 +63,11 @@ Appearance changes apply and save automatically as you edit them, without a Save
 
 Three placeholders are substituted:
 
-| Placeholder | Becomes | Substituted by |
-| --- | --- | --- |
-| `{repo}` | the open repository's path | the page, which knows the repository |
-| `{left}` | the older revision of the file | the host, which writes the file |
-| `{right}` | the newer revision of the file | the host, which writes the file |
+| Placeholder | Becomes                        | Substituted by                       |
+| ----------- | ------------------------------ | ------------------------------------ |
+| `{repo}`    | the open repository's path     | the page, which knows the repository |
+| `{left}`    | the older revision of the file | the host, which writes the file      |
+| `{right}`   | the newer revision of the file | the host, which writes the file      |
 
 The diff placeholders are files the host writes into a temporary directory, one per side, because the revisions being compared exist as objects in the repository rather than as files on disk. They keep the file's own name, so the tool's title bar reads as the user expects, and they are left behind for the tool to read for as long as it needs them.
 
@@ -81,9 +81,9 @@ The settings editor gives external tools their own section: one card per tool, e
 
 ## Migration and safety
 
-A version 2 document is read as version 3 by renaming its `an-dr-com-mit-s.` keys: VS Code-only settings to `commits.vsc.`, every other key, unknown ones included, to `commits.`. Existing version 3 keys under the former `commits-vsc.` prefix are also migrated to `commits.vsc.` on read. The next save writes version 3. The old version 1 `commitLimit` becomes `commits.initialLoadCommits`, and its `theme` becomes `app.mode`. `includeRemotes` has no equivalent in VSCode Commits' manifest and is not copied into `core`. Repository and view state remain in the bones component save slot rather than this user-facing file.
+A version 2 document is read as version 3 by renaming its `an-dr-com-mit-s.` keys: VS Code-only settings to `commits.vsc.`, every other key, unknown ones included, to `commits.`. Existing version 3 keys under the former `commits-vsc.` prefix are also migrated to `commits.vsc.` on read. The next save writes version 3. The old version 1 `commitLimit` becomes `commits.initialLoadCommits`, and its `theme` becomes `app.mode`. `includeRemotes` has no equivalent in VSCode Commits' manifest and is not copied into `core`. Recent repositories are kept in the app's `state` folder rather than in this file.
 
-The trusted native host fixes the path, accepts requests only from the `commits` component, writes a same-directory temporary file, flushes it, and atomically replaces `settings.json`. The sandboxed component validates JSON but never receives general filesystem access.
+The app writes a temporary file in the same folder, flushes it, and replaces `settings.json` in one step, so an interrupted save leaves the previous settings intact.
 
 The catalog checker compares this catalog with the extension's manifest in `apps/vscode`, key by key:
 

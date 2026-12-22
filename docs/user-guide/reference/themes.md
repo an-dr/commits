@@ -6,10 +6,10 @@ A caller passes `--theme-file <file>` to supply a palette for one session. Relat
 
 The JSON object has integer `version: 1`, string `name`, and `light` and `dark` objects. Each mode requires a `colours` object containing every key below. An optional `syntax` object must contain every syntax key if present; if absent, the built-in palette for that mode supplies syntax colors.
 
-| Object | Keys |
-| --- | --- |
+| Object  | Keys                                                                                                                                                                          |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | colours | canvas, surface, elevated, text, border, input, hover, selection, selectionText, accent, positive, negative, warning, shadow, urgencyAdvisory, urgencyCaution, urgencyWarning |
-| syntax | keyword, string, comment, number, function, type, variable, constant, meta, tag |
+| syntax  | keyword, string, comment, number, function, type, variable, constant, meta, tag                                                                                               |
 
 Colors accept `#rgb`, `#rrggbb`, `#rrggbbaa`, or `rgba(r,g,b,a)`, with RGB channels in 0–255 and alpha in 0–1. Unknown keys are ignored. Missing keys, invalid colors, unsupported versions, unreadable files and malformed JSON reject the file with one non-modal notice naming the file and first problem. Commits uses its own palette when a file is rejected.
 

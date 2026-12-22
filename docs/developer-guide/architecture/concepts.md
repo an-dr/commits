@@ -1,0 +1,61 @@
+# Concepts
+
+Rules that hold in every part of Commits.
+
+## Two hosts, one page
+
+A *host* is the process behind the page: the native host in the desktop app, the extension host in VS Code. The page never knows which one it talks to; it sends the same [messages](../design/page-messages.md) to both.
+
+- Product behaviour that both products have belongs in `packages/`. Adding it under `apps/commits/web` hides it from the extension.
+- The desktop app never imports `core-backend`. The extension answers through it.
+- Settings belong to the host. The page asks for a change with a message, and the host stores it in [its settings file](../../user-guide/reference/settings.md) or in VS Code's configuration.
+
+## Dependencies point one way
+
+- A shared package imports only from the layers before it, and only what the other package exports ([ADR-015](adr/ADR-015-split-the-shared-core-into-layered-packages.md)). `npm run check` fails otherwise.
+- `vendor/bones` is never edited here ([ADR-003](adr/ADR-003-treat-vendored-bones-as-read-only-upstream.md)). A capability any application could use belongs in bones ([ADR-012](adr/ADR-012-generic-capabilities-belong-upstream.md)).
+
+## Git is a command
+
+Commits runs the installed `git` and reads its output. What Git refuses, Commits refuses, and shows Git's own words.
+
+- **Reads take no locks.** A read runs with `GIT_OPTIONAL_LOCKS=0`, so a refresh never makes a Git command in the user's terminal fail.
+- **Values from the page are not trusted as options.** A branch name that starts with `-` is left out of the history query, and a revision is checked before a diff uses it. Arguments are passed as a list, never through a shell.
+- **The repository's own index is not used for calculations.** Finding renames among untracked files works on a temporary copy.
+
+## The window never waits for Git
+
+- The native host runs each query and action on a background thread. The result returns through a channel that `CommitsCore` empties on every engine tick, so only one thread changes the state.
+- The extension host uses asynchronous calls.
+- `GitRunner` and simple-git limit how many Git processes run at once.
+- An answer can arrive after the user has moved on. The desktop app numbers full diffs, comparisons, health checks, and watcher events, and drops an answer that is not the newest.
+
+## Failures
+
+- An action answers with a `status`: `null` when it worked, otherwise the text to show. A failure never closes the page or loses the user's place.
+- A query that fails answers with empty data, and with an `error` where the page has a place to show it.
+- The native host gives every Git command a time limit: 15 seconds for most reads, 60 for the history, 30 seconds to 2 minutes for local actions, and 20 minutes for actions that may ask for a password.
+
+## Refreshing keeps the user's place
+
+A *soft* refresh rereads the repository and keeps the scroll position and the open commit. A *hard* one shows the loading state. Everything the user did not ask for is soft: file changes, and the reread after an action.
+
+## Repository data and user data
+
+- What belongs to one repository, such as reviews, is in its `.commits/` folder ([ADR-021](adr/ADR-021-keep-repository-data-in-the-commits-folder.md)).
+- What belongs to the user is in `~/.commits/`: settings, and the installed app with its state.
+
+## Stable contracts
+
+The command line, themes, repository sources, and health verdicts are used by other programs and are kept compatible ([ADR-026](adr/ADR-026-publish-stable-contracts-for-callers.md)). Page messages are internal: both sides ship together and may change together.
+
+## Words with a special meaning
+
+| Word             | Meaning here                                                                           |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| Host             | The process behind the page                                                            |
+| Page             | The web content that shows the graph; the same source in both products                 |
+| Surface          | One place in VS Code that shows a page: the tab or a sidebar view                      |
+| Covering view    | A view shown in place of the graph: a review, the review list, or the agent's progress |
+| Uncommitted row  | The first row of the graph, with the id `*`, that stands for the working tree          |
+| Guest, component | The WebAssembly backend that older ADRs describe; ADR-016 replaced it                  |

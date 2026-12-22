@@ -1,4 +1,4 @@
-# Reviews
+# Review use cases
 
 Code reviews are built into Commits. A review covers the changes between two fixed commits, its base and its head, and is stored only in the local clone.
 
