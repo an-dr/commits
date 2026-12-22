@@ -90,7 +90,7 @@ The repository holds two products, the desktop app and the VS Code extension, ov
 | [`apps/commits/web`](apps/commits/web/README.md)          | TypeScript | npm (root)    | Desktop app: page and styles around the shared view                                         |
 | [`apps/vscode`](apps/vscode/README.md)                    | TypeScript | npm (its own) | VS Code extension, a self-contained npm project                                             |
 | [`packages/`](packages/README.md)                         | TypeScript | npm           | Shared core and webview shell, used by both products                                        |
-| [`crates/`](crates/README.md)                             | Rust       | Cargo         | Reusable native capabilities of the desktop app                                             |
+| [`crates/`](crates/README.md)                             | Rust       | Cargo         | The shared Git logic, and native capabilities of the desktop app                            |
 | [`xtask/`](xtask/README.md)                               | Rust       | Cargo         | Build automation for both products                                                          |
 | [`assets/agent-plugins/`](assets/agent-plugins/README.md) | —          | —             | Skills for AI agents that the products ship to their users                                  |
 | [`docs/`](docs/index.md)                                  | —          | —             | Architecture decisions and feature documentation                                            |

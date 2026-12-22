@@ -3,7 +3,7 @@
 use commits_git::GitRunner;
 use serde_json::{json, Value};
 
-use super::git_parsers::author_identity_args;
+use commits_core::git_parsers::author_identity_args;
 
 const DEFAULT_TIMEOUT_MS: u32 = 30_000;
 const LONG_TIMEOUT_MS: u32 = 120_000;

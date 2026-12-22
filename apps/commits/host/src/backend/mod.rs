@@ -1,6 +1,5 @@
 pub mod agent_report;
 pub mod core;
-pub mod git_parsers;
 pub mod graph_backend;
 pub mod gravatar;
 pub mod health;

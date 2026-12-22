@@ -644,6 +644,7 @@ dependencies = [
  "bones-kernel",
  "bones-messages",
  "bones-versioning",
+ "commits-core",
  "commits-git",
  "commits-os",
  "commits-watcher",
@@ -653,6 +654,14 @@ dependencies = [
  "serde_json",
  "tempfile",
  "winresource",
+]
+
+[[package]]
+name = "commits-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

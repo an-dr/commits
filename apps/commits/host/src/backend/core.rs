@@ -28,7 +28,7 @@ use crate::settings::SettingsStore;
 use crate::sources::SourcesReader;
 
 use super::agent_report::{self, AgentReports};
-use super::git_parsers::{parse_submodule_entries, SubmoduleView};
+use commits_core::git_parsers::{parse_submodule_entries, SubmoduleView};
 use super::graph_backend::{GitGraphBackend, MAX_LOADED_COMMITS};
 use super::gravatar::gravatar_url;
 use super::health::{read_health, RepositoryHealth};

@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "xtask",
     "apps/commits/host",
+    "crates/core",
     "crates/git",
     "crates/os",
     "crates/watcher",

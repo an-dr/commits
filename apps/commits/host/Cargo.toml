@@ -38,6 +38,7 @@ serde_json = "1.0"
 # its product logic in a native module -- no WASM guest, audio, or game-core.
 bones-kernel = { path = "../../../vendor/bones/crates/bones-kernel", default-features = false, features = ["web", "os", "instance", "install-download", "devtools", "ai"] }
 bones-messages = { path = "../../../vendor/bones/crates/bones-messages" }
+commits-core = { path = "../../../crates/core" }
 commits-git = { path = "../../../crates/git" }
 commits-os = { path = "../../../crates/os" }
 bones-execs = { path = "../../../vendor/bones/crates/bones-execs" }
