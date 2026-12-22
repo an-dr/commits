@@ -24,4 +24,4 @@ A second launch for the same user hands its arguments and working directory to t
 
 When first, `--version` prints the installed app version and launcher version, `--help` prints usage, and `--previous` starts the previous installed build for recovery. Other flags reach the app. Rollback is performed by the app's upgrade module; the launcher never deletes versions. Both version stamps are kept equal when releasing the app.
 
-See [self-updating](updating.md) for installation and release publishing.
+See [self-updating](../updating.md) for installation.

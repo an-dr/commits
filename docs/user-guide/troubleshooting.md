@@ -8,9 +8,7 @@ If the window opens without the graph, check the startup dialog and `commits.log
 Get-Content .\dist\app\commits.log
 ```
 
-For an extracted release, look in the folder containing `commits-app.exe` or `commits-app`. An error mentioning `components/commits.wasm` means the WebAssembly component did not load. Relaunch on an idle machine; if the problem repeats, [open an issue](https://github.com/an-dr/commits/issues) with your operating system, app version, reproduction steps, and the relevant log lines. Remove private paths and credentials before sharing a log.
-
-The host allows 30 seconds for the component to load. The [technical debt record](techdebt.md) lists the known startup cases.
+For an extracted release, look in the folder containing `commits-app.exe` or `commits-app`. Relaunch on an idle machine; if the problem repeats, [open an issue](https://github.com/an-dr/commits/issues) with your operating system, app version, reproduction steps, and the relevant log lines. Remove private paths and credentials before sharing a log.
 
 ## A repository does not open
 
@@ -22,7 +20,7 @@ In a partial clone, such as one made with `git clone --filter=blob:none`, Git ke
 
 ## A local build fails
 
-Check that submodules were initialized with `git submodule update --init --recursive`. On Windows, make sure Rust, Node.js, CMake, Ninja, the Visual Studio C++ tools, and WebView2 are installed; the [build guide](../CONTRIBUTING.md#build-from-source) lists the setup. On Linux, the [Docker build](ci.md#running-a-build-locally) uses CI's pinned toolchain and native libraries.
+Check that submodules were initialized with `git submodule update --init --recursive`. On Windows, make sure Rust, Node.js, CMake, Ninja, the Visual Studio C++ tools, and WebView2 are installed; the [build guide](../../CONTRIBUTING.md#build-from-source) lists the setup. On Linux, the [Docker build](../developer-guide/contributing/ci.md#running-a-build-locally) uses CI's pinned toolchain and native libraries.
 
 ### Check the Windows toolchain
 
@@ -37,7 +35,7 @@ node --version
   -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 ```
 
-The Visual Studio check confirms that the C++ compiler and linker are installed. A missing `cargo` usually means Rust is absent or the shell has not been reopened since installation; a missing `link.exe` points to the Visual Studio C++ workload. Node.js must be 22.12 or later for the test toolchain: `npm install` may only warn on an older version, while `npm test` then fails. The [CI image](../ci/Dockerfile) uses Node 22.23.2 for builds across all targets.
+The Visual Studio check confirms that the C++ compiler and linker are installed. A missing `cargo` usually means Rust is absent or the shell has not been reopened since installation; a missing `link.exe` points to the Visual Studio C++ workload. Node.js must be 22.12 or later for the test toolchain: `npm install` may only warn on an older version, while `npm test` then fails. The [CI image](../../ci/Dockerfile) uses Node 22.23.2 for builds across all targets.
 
 WebView2 is needed to display the app on Windows. To check its installation:
 

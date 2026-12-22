@@ -1,7 +1,7 @@
 //! Pure argument parsing shared by startup and subsequent launches.
 use std::path::{Path, PathBuf};
 
-/// Every flag `parse` accepts; `usage.txt` and docs/command-line.md must name each.
+/// Every flag `parse` accepts; `usage.txt` and the documentation must name each. Docs: Command line
 pub const FLAGS: [&str; 5] = ["--show", "--branch", "--commit", "--theme", "--theme-file"];
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -75,12 +75,12 @@ mod tests {
     #[test]
     fn usage_and_docs_name_every_accepted_flag() {
         let usage = include_str!("usage.txt");
-        let docs = include_str!("../../../../docs/command-line.md");
+        let docs = include_str!("../../../../docs/user-guide/reference/command-line.md");
         for flag in FLAGS {
             assert!(usage.contains(&format!("[{flag} ")), "usage.txt lacks {flag}");
         }
         let synopsis = usage.lines().next().unwrap();
-        assert!(docs.contains(synopsis), "docs/command-line.md synopsis differs from usage.txt");
+        assert!(docs.contains(synopsis), "the documented synopsis differs from usage.txt");
     }
     fn args(values: &[&str]) -> Vec<String> {
         values.iter().map(|value| value.to_string()).collect()
