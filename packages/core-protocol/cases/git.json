@@ -115,6 +115,45 @@
     ]
   },
   {
+    "name": "a merge that keeps the first parent's files changes nothing",
+    "setup": [
+      { "write": "a.txt", "text": "base\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] },
+      { "git": ["switch", "-c", "topic"] },
+      { "write": "topic.txt", "text": "one\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "topic"] },
+      { "git": ["switch", "main"] },
+      { "write": "main.txt", "text": "main\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "main"] },
+      { "git": ["merge", "-s", "ours", "-m", "drop topic", "topic"] }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "commitDetails", "commitHash": "{HEAD}" },
+        "reply": {
+          "command": "commitDetails",
+          "commitDetails": {
+            "hash": "{HEAD}",
+            "parents": ["{HEAD^1}", "{HEAD^2}"],
+            "author": "Case Author",
+            "email": "author@example.com",
+            "date": 1700000000,
+            "committer": "Case Author",
+            "body": "drop topic",
+            "fileChanges": []
+          }
+        }
+      },
+      {
+        "message": { "command": "commitFileStats", "commitHash": "{HEAD}" },
+        "reply": { "command": "commitFileStats", "commitHash": "{HEAD}", "stats": {} }
+      }
+    ]
+  },
+  {
     "name": "the first commit has no parents and adds every file",
     "setup": [
       { "write": "a.txt", "text": "base\n" },

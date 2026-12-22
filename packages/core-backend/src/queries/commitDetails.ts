@@ -49,7 +49,8 @@ async function fetchNameStatus(git: SimpleGit, commitHash: string): Promise<stri
     "diff-tree",
     "--name-status",
     "-r",
-    "-m",
+    // With `-m`, a merge that changes nothing here would show its second parent.
+    "--diff-merges=first-parent",
     "--root",
     "--find-renames",
     "--diff-filter=AMDR",
