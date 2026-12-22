@@ -86,7 +86,7 @@ The tab and each sidebar view are separate pages, each with its own Git client a
 3. A hidden view gets no refresh and stops watching. When it is shown again its page is built anew: it draws the state saved last time, then loads. Until that load ends, it shows the old history.
 4. A view with a review or another covering view open is not rebuilt, so that a comment being typed is not lost. It gets the repository list and `refresh` instead.
 
-**When a view stays outdated**, check that the command is in the list (BUG-015), that the view was visible, and that no load was running when `refresh` arrived (BUG-013).
+**When a view stays outdated**, check that the command is in the list, that the view was visible, and that no load was running when `refresh` arrived (BUG-013).
 
 ## Git asks for a password
 
