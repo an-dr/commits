@@ -17,14 +17,15 @@ Lets a person comment on a change and come back to it. [The review use cases](..
 
 All review behaviour runs in the page; the hosts only store files and read Git.
 
-| Part                       | Responsibility                                                                                                                                                                  | Lives in                                                  |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Review model               | What a review is and its versioned file format                                                                                                                                  | `packages/core-protocol`                                  |
-| Review logic               | Placing comments on lines, sorting comments for a follow-up, range membership, export; no I/O                                                                                   | `packages/core-review`                                    |
-| Review view                | Review view, reviews in the status pill and their list, review dialogs                                                                                                          | `packages/core-ui-widgets`, `packages/core-ui-graph-view` |
-| Graph marks                | Review chips and range highlight                                                                                                                                                | `packages/core-ui-graph-view`                             |
-| File diff                  | One file's diff with expandable folds and the review's line picker and comment threads                                                                                          | `packages/core-ui-widgets` (`diffView.ts`)                |
-| Review store and Git reads | Review files under `.commits/reviews/` ([ADR-021](../architecture/adr/ADR-021-keep-repository-data-in-the-commits-folder.md)); tree at a commit, commits in a range, merge base | `apps/commits/host` and `packages/core-backend`           |
+| Part         | Responsibility                                                                                                                | Lives in                                                  |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Review model | What a review is and its versioned file format                                                                                | `packages/core-protocol`                                  |
+| Review logic | Placing comments on lines, sorting comments for a follow-up, range membership, export; no I/O                                 | `packages/core-review`                                    |
+| Review view  | Review view, reviews in the status pill and their list, review dialogs                                                        | `packages/core-ui-widgets`, `packages/core-ui-graph-view` |
+| Graph marks  | Review chips and range highlight                                                                                              | `packages/core-ui-graph-view`                             |
+| File diff    | One file's diff with expandable folds and the review's line picker and comment threads                                        | `packages/core-ui-widgets` (`diffView.ts`)                |
+| Git reads    | Tree at a commit, commits in a range, merge base                                                                              | `crates/core/src/query/review.rs`                         |
+| Review store | Review files under `.commits/reviews/` ([ADR-021](../architecture/adr/ADR-021-keep-repository-data-in-the-commits-folder.md)) | `apps/commits/host` and `packages/core-backend`           |
 
 ## Failure cases
 

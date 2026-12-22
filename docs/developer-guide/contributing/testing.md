@@ -4,22 +4,22 @@ Which tests exist, where a new one goes, and how to see a change in the running 
 
 ## Where a test goes
 
-| What changed                          | Test it in                                            | Run                                 |
-| ------------------------------------- | ----------------------------------------------------- | ----------------------------------- |
-| Shared logic without a page           | `<file>.test.ts` beside the file in `packages/`       | `npm test`                          |
-| The shared page, needing a DOM        | `apps/vscode/tests/webview` (jsdom)                   | `npm test` in `apps/vscode`         |
-| The desktop app's part of the page    | `apps/commits/web/src`                                | `npm test`                          |
-| Git queries and actions in TypeScript | `apps/vscode/tests/backend`, with a real repository   | `npm test` in `apps/vscode`         |
-| The extension host                    | `apps/vscode/tests/extension`, with a mocked `vscode` | `npm test` in `apps/vscode`         |
-| The extension inside VS Code          | `apps/vscode/tests-ext`                               | `npm run test:ext` in `apps/vscode` |
-| An answer both products must give     | `packages/core-protocol/cases/git.json`               | both of the rows above and below    |
-| The shared core                       | `mod tests` in the same file of `crates/core`         | `cargo xtask test -p commits-core`  |
-| The native host and the crates        | `mod tests` in the same Rust file, or `tests.rs`      | `cargo xtask test -p <crate>`       |
+| What changed                             | Test it in                                            | Run                                 |
+| ---------------------------------------- | ----------------------------------------------------- | ----------------------------------- |
+| Shared logic without a page              | `<file>.test.ts` beside the file in `packages/`       | `npm test`                          |
+| The shared page, needing a DOM           | `apps/vscode/tests/webview` (jsdom)                   | `npm test` in `apps/vscode`         |
+| The desktop app's part of the page       | `apps/commits/web/src`                                | `npm test`                          |
+| Git queries and actions in the extension | `apps/vscode/tests/backend`, with a real repository   | `npm test` in `apps/vscode`         |
+| The extension host                       | `apps/vscode/tests/extension`, with a mocked `vscode` | `npm test` in `apps/vscode`         |
+| The extension inside VS Code             | `apps/vscode/tests-ext`                               | `npm run test:ext` in `apps/vscode` |
+| An answer both products must give        | `packages/core-protocol/cases/git.json`               | both of the rows above and below    |
+| The shared core                          | `mod tests` in the same file of `crates/core`         | `cargo xtask test -p commits-core`  |
+| The native host and the crates           | `mod tests` in the same Rust file, or `tests.rs`      | `cargo xtask test -p <crate>`       |
 
 - The root `npm test` leaves out `apps/vscode`, and `apps/vscode` has tests of the shared packages. A change in `packages/` needs both.
-- `apps/vscode/tests/core` runs the TypeScript backend with no `vscode` module, which proves that it does not depend on VS Code.
+- `apps/vscode/tests/core` runs `core-backend` with no `vscode` module, which proves that it does not depend on VS Code.
 - Git tests create a repository in the temporary folder: `makeRepo` in `apps/vscode/tests/backend/helpers.ts`, `tempfile` in Rust.
-- A Git query is written in both backends, and an action reaches the core through both hosts, so a change to either needs a shared case, below.
+- Every Git query and action is in the core and reaches it through both hosts, so a change to one needs a shared case, below.
 
 ## Shared cases
 
@@ -27,7 +27,7 @@ Which tests exist, where a new one goes, and how to see a change in the running 
 
 - A setup step writes a file (`write`, `text`), deletes one (`delete`), or runs Git (`git`, and `fails` when Git must end with an error). The repository starts empty on `main`, with a fixed author and date.
 - `{repo}` stands for the repository's path, and any other name in braces, such as `{HEAD^1}`, for the hash of that revision.
-- The desktop app runs the cases in `apps/commits/host/src/backend/shared_cases.rs`, the extension in `apps/vscode/tests/extension/sharedCases.test.ts`, through its own message handlers. A message of a new kind needs a line in the first.
+- The desktop app runs the cases in `apps/commits/host/src/backend/shared_cases.rs`, the extension in `apps/vscode/tests/extension/sharedCases.test.ts`, through its own message handlers.
 
 ## Running one test
 
