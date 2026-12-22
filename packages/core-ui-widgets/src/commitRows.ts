@@ -1,5 +1,6 @@
 import type { GitCommitNode } from "@an-dr/commits-core-protocol/git";
-import { DEFAULT_DIFF_SIZE_LIMITS, type DiffSizeLimits } from "@an-dr/commits-core-protocol/types";
+import { DEFAULT_DIFF_SIZE_LIMITS } from "@an-dr/commits-core-protocol/settings";
+import type { DiffSizeLimits } from "@an-dr/commits-core-protocol/types";
 
 import { renderAuthorVisualHtml } from "./utils/avatarVisuals";
 import { formatIsoDate, formatShortDate, formatShortTime, isSameLocalDay, pad2 } from "./utils/date";

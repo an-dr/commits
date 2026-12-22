@@ -259,7 +259,7 @@
           "default": "Circle",
           "description": "Controls the shape of author visuals in the Committed column and Commit Details."
         },
-        "commits.vsc.dateType": {
+        "commits.dateType": {
           "type": "string",
           "enum": [
             "Author Date",
@@ -351,7 +351,7 @@
           "default": true,
           "description": "Show only icons in the repository and branch status bar items, without their names."
         },
-        "commits.vsc.showUncommittedChanges": {
+        "commits.showUncommittedChanges": {
           "type": "boolean",
           "default": true,
           "description": "%config.showUncommittedChanges%"

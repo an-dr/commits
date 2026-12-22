@@ -13,8 +13,6 @@ const MAX_WIDTH = 600;
 /** Width used until the user drags the panel. */
 export const DEFAULT_FILES_PANEL_WIDTH = 280;
 
-/** Minimum panel height (px) to show Files and Commit/Details cards stacked; below this, switches to tabs. */
-const MIN_STACKED_HEIGHT = 480;
 
 /**
  * Persistent side panel listing the files changed by the selected commit.
@@ -265,12 +263,12 @@ export class FilesPanel {
   /**
    * Insets the scrolling area by the footer height when stacked, or switches
    * to a two-tab layout (Files / Commit or Details) when the panel is shorter
-   * than `MIN_STACKED_HEIGHT`.
+   * than the setting `commitPanel.autoTabHeight`.
    */
   private syncContentEdges() {
     const hasFooter = this.footerElem.childElementCount > 0;
     const panelHeight = this.panel.clientHeight;
-    const threshold = widgetSettings().commitPanelAutoTabHeight ?? MIN_STACKED_HEIGHT;
+    const threshold = widgetSettings().commitPanelAutoTabHeight;
     const forcedCompact = hasFooter && panelHeight > 0 && panelHeight < threshold;
     const compact = hasFooter && (forcedCompact || this.preferTabbed);
     this.modeBtn.hidden = !hasFooter || forcedCompact;

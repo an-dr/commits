@@ -1,5 +1,6 @@
 import * as path from "node:path";
 
+import { defaultOf } from "@an-dr/commits-core-protocol/settings";
 import type * as GG from "@an-dr/commits-core-protocol/types";
 import { setLocalizedStrings } from "@an-dr/commits-core-ui-widgets/strings";
 import { setWebviewHost } from "@an-dr/commits-core-ui-widgets/utils/host";
@@ -7,7 +8,7 @@ import type { WebViewState } from "@an-dr/commits-core-ui-widgets/webviewTypes";
 import { createLocalizedStrings } from "@an-dr/commits-webview-shell";
 import * as vscode from "vscode";
 
-import { buildWebviewHtml, WebviewHtmlConfig } from "@/extension/webviewHtml";
+import { buildWebviewHtml } from "@/extension/webviewHtml";
 
 /**
  * jsdom has no layout engine and so no ResizeObserver; the view observes panel
@@ -23,35 +24,6 @@ if (typeof globalThis.ResizeObserver === "undefined") {
     observe() {}
     unobserve() {}
     disconnect() {}
-  };
-}
-
-/**
- * Presents a view state as the configuration the HTML builder reads, so a test
- * declares its scenario once. Widening `WebviewHtmlConfig` breaks this
- * function, which is the intended signal that the new setting needs a value.
- */
-function viewStateConfig(viewState: GG.GitGraphViewState): WebviewHtmlConfig {
-  return {
-    avatarMode: () => viewState.avatarMode,
-    avatarShape: () => viewState.avatarShape,
-    avatarSize: () => viewState.avatarSize,
-    columnVisibility: () => viewState.columnVisibility,
-    diffDisplay: () => viewState.diffDisplay ?? "Size",
-    diffSizeLimits: () => viewState.diffSizeLimits,
-    committedVisual: () => viewState.committedVisual,
-    timeFormat: () => viewState.timeFormat,
-    fetchAvatars: () => viewState.fetchAvatars,
-    graphColours: () => viewState.graphColours,
-    graphStyle: () => viewState.graphStyle,
-    initialLoadCommits: () => viewState.initialLoadCommits,
-    loadMoreCommits: () => viewState.loadMoreCommits,
-    showCurrentBranchByDefault: () => viewState.showCurrentBranchByDefault,
-    refreshShortcutKey: () => viewState.refreshShortcutKey,
-    uiDensity: () => viewState.uiDensity,
-    branchPanelGroupsFirst: () => viewState.branchPanelGroupsFirst,
-    branchPanelFlattenSingleChildGroups: () => viewState.branchPanelFlattenSingleChildGroups,
-    confirmAbortRepoInProgress: () => viewState.confirmAbortRepoInProgress
   };
 }
 
@@ -98,7 +70,7 @@ export function setupHtml(viewState: GG.GitGraphViewState) {
       asWebviewUri: (uri: { toString(): string }) => uri,
       cspSource: "vscode-webview:"
     } as never,
-    config: viewStateConfig(viewState),
+    config: { read: defaultOf, timeFormat: () => "system" },
     extensionPath: path.resolve(__dirname, "../.."),
     extensionState: {
       getLastActiveRepo: () => viewState.lastActiveRepo,
