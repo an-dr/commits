@@ -4,3 +4,7 @@
 #![forbid(unsafe_code)]
 
 pub mod git_parsers;
+pub mod operation;
+pub mod system;
+pub mod task;
+pub mod working_tree;

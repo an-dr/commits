@@ -3,6 +3,23 @@ import { spawn } from "node:child_process";
 import type { SimpleGit } from "simple-git";
 import { simpleGit } from "simple-git";
 
+/** One Git command of the shared core. `crates/core/src/system.rs` */
+export interface GitCommand {
+  args: readonly string[];
+  input: string;
+  env: Readonly<Record<string, string>>;
+  /** No limit when left out. */
+  timeoutMs?: number;
+}
+
+/** How a Git command ended. `failure` says why it did not run to its end. */
+export interface GitOutput {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  failure: string | null;
+}
+
 export type GitClient = ReturnType<typeof gitClientFactory>;
 export type GitInstance = GitClient["getInstance"];
 
@@ -69,6 +86,46 @@ export function createGit(
   }).env(gitEnvironment(extra));
 }
 
+/** Runs one command and always answers, whatever happens to it. */
+function runGit(repoPath: string, gitPath: string, command: GitCommand): Promise<GitOutput> {
+  return new Promise((resolve) => {
+    const child = spawn(gitPath, command.args, {
+      cwd: repoPath,
+      env: gitEnvironment(command.env),
+      windowsHide: true
+    });
+    let stdout = "";
+    let stderr = "";
+    let failure: string | null = null;
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk));
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => (stderr += chunk));
+    const stop = () => {
+      failure = "Git command timed out.";
+      child.kill();
+      // A program that Git started may live on and keep the output open.
+      end(-1);
+    };
+    const limit = command.timeoutMs === undefined ? undefined : setTimeout(stop, command.timeoutMs);
+    const end = (exitCode: number) => {
+      clearTimeout(limit);
+      resolve({ exitCode, stdout, stderr, failure });
+    };
+    child.on("error", (error) => {
+      failure ??= error.message;
+      end(-1);
+    });
+    child.on("close", (code, signal) => {
+      if (code === null) {
+        failure ??= `Git was stopped by ${signal}.`;
+      }
+      end(code ?? -1);
+    });
+    // Git may end before it read everything; its exit code says how it went.
+    child.stdin.on("error", () => {});
+    child.stdin.end(command.input);
+  });
+}
+
 export function gitClientFactory(repoPath: string, gitPath: string) {
   let git: SimpleGit = createGit(repoPath, gitPath);
 
@@ -77,22 +134,23 @@ export function gitClientFactory(repoPath: string, gitPath: string) {
     /** A separate instance on the same repository, with extra environment variables. */
     withEnv: (extra: Readonly<Record<string, string>>): SimpleGit =>
       createGit(repoPath, gitPath, extra),
+    run: (command: GitCommand): Promise<GitOutput> => runGit(repoPath, gitPath, command),
     /** Runs a command that reads `input`, which simple-git cannot give it, and returns its output. */
-    pipe: (args: readonly string[], input: string, extra: Readonly<Record<string, string>> = {}) =>
-      new Promise<string>((resolve, reject) => {
-        const child = spawn(gitPath, args, { cwd: repoPath, env: gitEnvironment(extra) });
-        let output = "";
-        child.stdout.setEncoding("utf8").on("data", (chunk: string) => (output += chunk));
-        // Unread output would stop Git once the pipe is full.
-        child.stderr.resume();
-        child.on("error", reject);
-        child.on("close", (code) =>
-          code === 0 ? resolve(output) : reject(new Error(`git ${args[0]} exited with ${code}`))
-        );
-        // Git may end before it read everything; its exit code says how it went.
-        child.stdin.on("error", () => {});
-        child.stdin.end(input);
-      }),
+    pipe: async (
+      args: readonly string[],
+      input: string,
+      extra: Readonly<Record<string, string>> = {}
+    ): Promise<string> => {
+      const { exitCode, stdout, failure } = await runGit(repoPath, gitPath, {
+        args,
+        input,
+        env: extra
+      });
+      if (failure !== null || exitCode !== 0) {
+        throw new Error(failure ?? `git ${args[0]} exited with ${exitCode}`);
+      }
+      return stdout;
+    },
     setRepo(newRepoPath: string) {
       repoPath = newRepoPath;
       git = createGit(repoPath, gitPath);

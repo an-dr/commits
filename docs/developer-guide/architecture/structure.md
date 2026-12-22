@@ -43,14 +43,14 @@ flowchart TB
 
 ### What the products share
 
-| Part                                            | Shared     | How                                                                                                                                                                                                                     |
-| ----------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| User interface                                  | Yes        | One source in `packages/`; [Components of the page](#components-of-the-page) lists what each product adds                                                                                                               |
-| Messages between page and host                  | The format | Defined in `core-protocol`. TypeScript checks the page and the extension host; the native host builds the same JSON by hand                                                                                             |
-| AI setup                                        | Yes        | `bones-ai` and the same skills. The desktop app links it, the extension runs it as a command                                                                                                                            |
-| Reading Git's output                            | Yes        | The Rust crate `crates/core`. The desktop app links it, the extension loads it as WebAssembly ([ADR-028](adr/ADR-028-keep-the-git-logic-in-one-rust-core.md))                                                           |
-| Other Git logic                                 | **No**     | Written twice: in Rust for the native host, in TypeScript (`core-backend`) for the extension host. A change to one needs the same change in the other, until it moves to the core as the [roadmap](../roadmap.md) plans |
-| Settings store, file watching, password prompts | No         | Each host has its own                                                                                                                                                                                                   |
+| Part                                                                | Shared     | How                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| User interface                                                      | Yes        | One source in `packages/`; [Components of the page](#components-of-the-page) lists what each product adds                                                                                                               |
+| Messages between page and host                                      | The format | Defined in `core-protocol`. TypeScript checks the page and the extension host; the native host builds the same JSON by hand                                                                                             |
+| AI setup                                                            | Yes        | `bones-ai` and the same skills. The desktop app links it, the extension runs it as a command                                                                                                                            |
+| Reading Git's output, staging, and the list of working tree changes | Yes        | The Rust crate `crates/core`. The desktop app links it, the extension loads it as WebAssembly ([ADR-028](adr/ADR-028-keep-the-git-logic-in-one-rust-core.md))                                                           |
+| Other Git logic                                                     | **No**     | Written twice: in Rust for the native host, in TypeScript (`core-backend`) for the extension host. A change to one needs the same change in the other, until it moves to the core as the [roadmap](../roadmap.md) plans |
+| Settings store, file watching, password prompts                     | No         | Each host has its own                                                                                                                                                                                                   |
 
 ## Components of the page
 
@@ -94,17 +94,17 @@ flowchart TB
   runner --> git["git"]
 ```
 
-| Component         | Responsibility                                                                                                     | Lives in                                                               |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `CommitsModule`   | Connects the core to the engine: page messages in and out, requests to engine services                             | `apps/commits/host/src/backend/module.rs`                              |
-| `CommitsCore`     | Holds the state of the open repository, routes page messages, starts background work                               | `apps/commits/host/src/backend/core.rs`                                |
-| `GitGraphBackend` | Git queries and the history cache                                                                                  | `apps/commits/host/src/backend/graph_backend.rs`                       |
-| Git actions       | Everything that changes a repository                                                                               | `apps/commits/host/src/backend/working_tree_actions.rs`                |
-| Shared core       | Reads Git's output, the same way for both products ([ADR-028](adr/ADR-028-keep-the-git-logic-in-one-rust-core.md)) | `crates/core`                                                          |
-| `GitRunner`       | Runs `git` with a limit on parallel processes, time limits, no console window, and password prompts                | `crates/git`                                                           |
-| `RepoWatcher`     | Reports changed files, leaving out build folders and Git's lock files                                              | `crates/watcher`                                                       |
-| Repository OS     | File reads inside a repository, repository scans, external tools, the password prompt helper                       | `crates/os`                                                            |
-| Engine services   | Web panels, clipboard, URLs, HTTPS, updates, desktop registration, single instance, AI setup                       | bones ([ADR-012](adr/ADR-012-generic-capabilities-belong-upstream.md)) |
+| Component         | Responsibility                                                                                                                                               | Lives in                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `CommitsModule`   | Connects the core to the engine: page messages in and out, requests to engine services                                                                       | `apps/commits/host/src/backend/module.rs`                              |
+| `CommitsCore`     | Holds the state of the open repository, routes page messages, starts background work                                                                         | `apps/commits/host/src/backend/core.rs`                                |
+| `GitGraphBackend` | Git queries and the history cache                                                                                                                            | `apps/commits/host/src/backend/graph_backend.rs`                       |
+| Git actions       | Everything that changes a repository                                                                                                                         | `apps/commits/host/src/backend/working_tree_actions.rs`                |
+| Shared core       | Git logic of both products: reads Git's output, stages files, lists the working tree changes ([ADR-028](adr/ADR-028-keep-the-git-logic-in-one-rust-core.md)) | `crates/core`; `core_host.rs` beside `core.rs` does what it asks for   |
+| `GitRunner`       | Runs `git` with a limit on parallel processes, time limits, no console window, and password prompts                                                          | `crates/git`                                                           |
+| `RepoWatcher`     | Reports changed files, leaving out build folders and Git's lock files                                                                                        | `crates/watcher`                                                       |
+| Repository OS     | File reads inside a repository, repository scans, external tools, the password prompt helper                                                                 | `crates/os`                                                            |
+| Engine services   | Web panels, clipboard, URLs, HTTPS, updates, desktop registration, single instance, AI setup                                                                 | bones ([ADR-012](adr/ADR-012-generic-capabilities-belong-upstream.md)) |
 
 ## Components of the extension host
 
@@ -125,8 +125,8 @@ Each view has its own surface, with its own message handlers. The status monitor
 | Graph surface      | One page in a tab or the sidebar, with its own Git client and file watcher                                                                             | `apps/vscode/src/extension/graphSurface.ts`                  |
 | Sidebar            | Its own page for staging and committing, built from the shared widgets ([ADR-023](adr/ADR-023-build-the-extension-sidebar-from-the-shared-widgets.md)) | `apps/vscode/src/sidebar`, `apps/vscode/src/webview/sidebar` |
 | Message handlers   | Route each page message to a query or an action                                                                                                        | `apps/vscode/src/extension/messageHandler.ts`                |
-| Shared core        | Reads Git's output, compiled from Rust to `out/commits_core.wasm`                                                                                      | `crates/core`, `crates/core-wasm`                            |
-| Queries, actions   | Git arguments, without any VS Code import                                                                                                              | `packages/core-backend`                                      |
+| Shared core        | Git logic of both products, compiled from Rust to `out/commits_core.wasm`                                                                              | `crates/core`, `crates/core-wasm`                            |
+| Queries, actions   | Git logic that is not in the shared core yet, and `coreHost.ts`, which does what the core asks for; no VS Code import                                  | `packages/core-backend`                                      |
 | Git status monitor | The selected repository and its status, for the status bar and every surface                                                                           | `apps/vscode/src/gitStatusMonitor.ts`                        |
 | Repository manager | The list of repositories every surface shows, with their submodules                                                                                    | `apps/vscode/src/repoManager.ts`                             |
 | Host adapters      | VS Code settings, storage, and file watching behind the ports of `core-protocol`                                                                       | `apps/vscode/src/host`                                       |

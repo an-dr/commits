@@ -11,6 +11,7 @@ Turns one page message into the Git commands that do it, and reports how it went
 - One message is one action. It answers with `status`: `null`, or the text to show.
 - An action with several Git commands runs them in order and stops at the first failure. Nothing is rolled back.
 - Clean up branches is the exception: it tries every branch and lists the ones Git refused to delete. It never deletes the checked-out branch, and a merged `main` or `master` stays.
+- `stageFiles` without a file is an error: `Nothing to do.`
 - Forced pushes use `--force-with-lease`, so commits that someone else pushed are not overwritten unseen.
 - Fetch, pull, push, and submodule updates can ask for a password; see [Runtime](../architecture/runtime.md#git-asks-for-a-password).
 
@@ -30,13 +31,14 @@ Turns one page message into the Git commands that do it, and reports how it went
 
 | Host      | Code                                                                                                          |
 | --------- | ------------------------------------------------------------------------------------------------------------- |
+| Both      | `stageFiles` in `crates/core/src/working_tree.rs`                                                             |
 | Desktop   | `run_action` in `apps/commits/host/src/backend/working_tree_actions.rs`                                       |
 | Extension | `packages/core-backend/src/actions`; fetch, pull, and push in `apps/vscode/src/extension/remoteOperations.ts` |
 
 ## Failure cases
 
 - **Git fails**: the status is its error text.
-- **Git takes too long**: the desktop app stops it, and the status says so.
+- **Git takes too long**: the desktop app stops it, and the status says so. The extension does the same for `stageFiles`.
 - **No repository is open**: the status says so, and Git is not started.
 
 ## Limits

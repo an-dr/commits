@@ -5,12 +5,11 @@ import * as path from "node:path";
 import {
   commitChanges,
   discardFiles,
-  stageFiles,
   unstageFiles
 } from "@an-dr/commits-core-backend/actions/workingTree";
+import { stageFiles, workingTreeChanges } from "@an-dr/commits-core-backend/coreHost";
 import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
 import { fullDiffContent } from "@an-dr/commits-core-backend/queries/fullDiffContent";
-import { workingTreeChanges } from "@an-dr/commits-core-backend/queries/workingTreeChanges";
 import { simpleGit } from "simple-git";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -32,7 +31,7 @@ function write(file: string, content: string) {
 
 function read() {
   const client = gitClientFactory(repo, "git");
-  return workingTreeChanges(client.getInstance(), client.withEnv);
+  return workingTreeChanges(client);
 }
 
 function rows() {
@@ -44,13 +43,13 @@ describe("working-tree actions", () => {
     write("f", "changed");
     expect(await rows()).toEqual(["W:M:f"]);
 
-    await stageFiles(simpleGit(repo), { files: ["f"] });
+    await stageFiles(gitClientFactory(repo, "git"), { files: ["f"] });
     expect(await rows()).toEqual(["S:M:f"]);
 
     await unstageFiles(simpleGit(repo), { files: ["f"] });
     expect(await rows()).toEqual(["W:M:f"]);
 
-    await stageFiles(simpleGit(repo), { files: ["f"] });
+    await stageFiles(gitClientFactory(repo, "git"), { files: ["f"] });
     await commitChanges(simpleGit(repo), {
       message: "  update f  ",
       amend: false
@@ -82,12 +81,14 @@ describe("working-tree actions", () => {
     await expect(commitChanges(simpleGit(repo), { message: " ", amend: false })).rejects.toThrow(
       "A commit needs a message."
     );
-    await expect(stageFiles(simpleGit(repo), { files: [""] })).rejects.toThrow("Nothing to do.");
+    await expect(stageFiles(gitClientFactory(repo, "git"), { files: [""] })).rejects.toThrow(
+      "Nothing to do."
+    );
   });
 
   it("never reads a file name as an option", async () => {
     write("--force", "odd");
-    await stageFiles(simpleGit(repo), { files: ["--force"] });
+    await stageFiles(gitClientFactory(repo, "git"), { files: ["--force"] });
     expect(await rows()).toEqual(["S:A:--force"]);
   });
 });
@@ -105,7 +106,7 @@ describe("fullDiffContent for the uncommitted row", () => {
 
   it("compares HEAD with the index on the staged side", async () => {
     write("f", "staged");
-    await stageFiles(simpleGit(repo), { files: ["f"] });
+    await stageFiles(gitClientFactory(repo, "git"), { files: ["f"] });
     write("f", "working");
 
     const result = await fullDiffContent(simpleGit(repo), request(true));
@@ -117,7 +118,7 @@ describe("fullDiffContent for the uncommitted row", () => {
 
   it("compares the index with the working tree on the unstaged side", async () => {
     write("f", "staged");
-    await stageFiles(simpleGit(repo), { files: ["f"] });
+    await stageFiles(gitClientFactory(repo, "git"), { files: ["f"] });
     write("f", "working");
 
     const result = await fullDiffContent(simpleGit(repo), request(false));
@@ -170,7 +171,7 @@ describe("a rename in the working tree", () => {
 
   it("stays one row when it is staged and edited again", async () => {
     renameAndEdit();
-    await stageFiles(simpleGit(repo), { files: ["old.txt", "new [1].txt"] });
+    await stageFiles(gitClientFactory(repo, "git"), { files: ["old.txt", "new [1].txt"] });
     write("new [1].txt", `${body}edited\nagain\n`);
 
     const { changes } = await read();
