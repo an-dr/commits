@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use commits_git::GitRunner;
 use serde_json::{json, Value};
 
-use super::queries::{context, GitQueries};
+use super::queries::{context, review_store, GitQueries};
 use super::settings_doc::default_settings;
 use super::working_tree_actions::run_action;
 
@@ -84,7 +84,9 @@ impl Repository<'_> {
         }
         for step in steps {
             if let Some(file) = step["write"].as_str() {
-                std::fs::write(self.path.join(file), step["text"].as_str().unwrap()).unwrap();
+                let file = self.path.join(file);
+                std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+                std::fs::write(file, step["text"].as_str().unwrap()).unwrap();
             } else if let Some(file) = step["delete"].as_str() {
                 std::fs::remove_file(self.path.join(file)).unwrap();
             } else {
@@ -117,6 +119,7 @@ impl Repository<'_> {
     fn answer(&self, message: &Value) -> Value {
         GitQueries::new(self.runner.clone())
             .answer(&self.name(), message, context(&default_settings()))
+            .or_else(|| review_store(&self.runner, &self.name(), message))
             .or_else(|| run_action(&self.runner, &self.name(), message))
             .expect("a query or an action")
     }
