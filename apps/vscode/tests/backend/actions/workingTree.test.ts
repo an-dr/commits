@@ -2,18 +2,13 @@ import * as cp from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import {
-  commitChanges,
-  discardFiles,
-  unstageFiles
-} from "@an-dr/commits-core-backend/actions/workingTree";
-import { stageFiles, workingTreeChanges } from "@an-dr/commits-core-backend/coreHost";
+import { workingTreeChanges } from "@an-dr/commits-core-backend/coreHost";
 import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
 import { fullDiffContent } from "@an-dr/commits-core-backend/queries/fullDiffContent";
 import { simpleGit } from "simple-git";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { act, git, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 
@@ -43,14 +38,14 @@ describe("working-tree actions", () => {
     write("f", "changed");
     expect(await rows()).toEqual(["W:M:f"]);
 
-    await stageFiles(gitClientFactory(repo, "git"), { files: ["f"] });
+    await act(repo, "stageFiles", { files: ["f"] });
     expect(await rows()).toEqual(["S:M:f"]);
 
-    await unstageFiles(simpleGit(repo), { files: ["f"] });
+    await act(repo, "unstageFiles", { files: ["f"] });
     expect(await rows()).toEqual(["W:M:f"]);
 
-    await stageFiles(gitClientFactory(repo, "git"), { files: ["f"] });
-    await commitChanges(simpleGit(repo), {
+    await act(repo, "stageFiles", { files: ["f"] });
+    await act(repo, "commitChanges", {
       message: "  update f  ",
       amend: false
     });
@@ -66,8 +61,8 @@ describe("working-tree actions", () => {
     write("new.txt", "new");
     expect(await rows()).toEqual(["W:M:f", "W:U:new.txt"]);
 
-    await discardFiles(simpleGit(repo), { files: ["f"], untracked: false });
-    await discardFiles(simpleGit(repo), {
+    await act(repo, "discardFiles", { files: ["f"], untracked: false });
+    await act(repo, "discardFiles", {
       files: ["new.txt"],
       untracked: true
     });
@@ -78,17 +73,15 @@ describe("working-tree actions", () => {
   });
 
   it("refuses an empty commit message and an empty file list", async () => {
-    await expect(commitChanges(simpleGit(repo), { message: " ", amend: false })).rejects.toThrow(
+    await expect(act(repo, "commitChanges", { message: " ", amend: false })).rejects.toThrow(
       "A commit needs a message."
     );
-    await expect(stageFiles(gitClientFactory(repo, "git"), { files: [""] })).rejects.toThrow(
-      "Nothing to do."
-    );
+    await expect(act(repo, "stageFiles", { files: [""] })).rejects.toThrow("Nothing to do.");
   });
 
   it("never reads a file name as an option", async () => {
     write("--force", "odd");
-    await stageFiles(gitClientFactory(repo, "git"), { files: ["--force"] });
+    await act(repo, "stageFiles", { files: ["--force"] });
     expect(await rows()).toEqual(["S:A:--force"]);
   });
 });
@@ -106,7 +99,7 @@ describe("fullDiffContent for the uncommitted row", () => {
 
   it("compares HEAD with the index on the staged side", async () => {
     write("f", "staged");
-    await stageFiles(gitClientFactory(repo, "git"), { files: ["f"] });
+    await act(repo, "stageFiles", { files: ["f"] });
     write("f", "working");
 
     const result = await fullDiffContent(simpleGit(repo), request(true));
@@ -118,7 +111,7 @@ describe("fullDiffContent for the uncommitted row", () => {
 
   it("compares the index with the working tree on the unstaged side", async () => {
     write("f", "staged");
-    await stageFiles(gitClientFactory(repo, "git"), { files: ["f"] });
+    await act(repo, "stageFiles", { files: ["f"] });
     write("f", "working");
 
     const result = await fullDiffContent(simpleGit(repo), request(false));
@@ -171,7 +164,7 @@ describe("a rename in the working tree", () => {
 
   it("stays one row when it is staged and edited again", async () => {
     renameAndEdit();
-    await stageFiles(gitClientFactory(repo, "git"), { files: ["old.txt", "new [1].txt"] });
+    await act(repo, "stageFiles", { files: ["old.txt", "new [1].txt"] });
     write("new [1].txt", `${body}edited\nagain\n`);
 
     const { changes } = await read();
@@ -183,13 +176,13 @@ describe("a rename in the working tree", () => {
     expect(result.oldContent).toBe(body);
     expect(result.diff).toContain("+again");
 
-    await unstageFiles(simpleGit(repo), { files: ["old.txt", "new [1].txt"] });
+    await act(repo, "unstageFiles", { files: ["old.txt", "new [1].txt"] });
     expect(await rows()).toEqual(["W:R:new [1].txt", "W:U:other.txt"]);
   });
 
   it("is undone whole by a discard", async () => {
     renameAndEdit();
-    await discardFiles(simpleGit(repo), {
+    await act(repo, "discardFiles", {
       files: ["new [1].txt"],
       untracked: true,
       renamedFrom: "old.txt"
@@ -231,14 +224,14 @@ describe("discardFiles for a submodule", () => {
     git(["-C", "sub", "checkout", secondSha], parent);
     expect(gitOut(parent, ["-C", "sub", "rev-parse", "HEAD"])).toBe(secondSha);
 
-    await discardFiles(simpleGit(parent), { files: ["sub"], untracked: false });
+    await act(parent, "discardFiles", { files: ["sub"], untracked: false });
     expect(gitOut(parent, ["-C", "sub", "rev-parse", "HEAD"])).toBe(recordedSha);
   });
 
   it("refuses to discard a submodule that has uncommitted work of its own", async () => {
     fs.writeFileSync(path.join(parent, "sub", "dirty.txt"), "work in progress\n");
-    await expect(
-      discardFiles(simpleGit(parent), { files: ["sub"], untracked: false })
-    ).rejects.toThrow(/uncommitted changes of its own/i);
+    await expect(act(parent, "discardFiles", { files: ["sub"], untracked: false })).rejects.toThrow(
+      /uncommitted changes of its own/i
+    );
   });
 });

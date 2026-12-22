@@ -1,11 +1,9 @@
 import * as cp from "node:child_process";
 import * as fs from "node:fs";
 
-import { renameBranch } from "@an-dr/commits-core-backend/actions/branch";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { act, git, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 
@@ -20,7 +18,7 @@ afterAll(() => {
 
 describe("renameBranch", () => {
   it("renames an existing branch", async () => {
-    await renameBranch(simpleGit(repo), {
+    await act(repo, "renameBranch", {
       oldName: "old-name",
       newName: "new-name"
     });
@@ -39,7 +37,7 @@ describe("renameBranch", () => {
 
   it("throws when the source branch does not exist", async () => {
     await expect(
-      renameBranch(simpleGit(repo), {
+      act(repo, "renameBranch", {
         oldName: "nonexistent-branch",
         newName: "whatever"
       })
@@ -48,7 +46,7 @@ describe("renameBranch", () => {
 
   it("throws when the target branch already exists", async () => {
     await expect(
-      renameBranch(simpleGit(repo), { oldName: "new-name", newName: "main" })
+      act(repo, "renameBranch", { oldName: "new-name", newName: "main" })
     ).rejects.toThrow();
   });
 });

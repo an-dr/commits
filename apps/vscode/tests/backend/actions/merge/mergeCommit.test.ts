@@ -2,11 +2,9 @@ import * as cp from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { mergeCommit } from "@an-dr/commits-core-backend/actions/merge";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { act, git, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 let featureCommitHash: string;
@@ -30,7 +28,7 @@ afterAll(() => {
 
 describe("mergeCommit", () => {
   it("merges a commit hash", async () => {
-    await mergeCommit(simpleGit(repo), {
+    await act(repo, "mergeCommit", {
       commitHash: featureCommitHash,
       createNewCommit: false
     });
@@ -50,7 +48,7 @@ describe("mergeCommit", () => {
       .trim();
     git(["checkout", "main"], repo);
 
-    await mergeCommit(simpleGit(repo), {
+    await act(repo, "mergeCommit", {
       commitHash: commit2Hash,
       createNewCommit: true
     });
@@ -61,7 +59,7 @@ describe("mergeCommit", () => {
 
   it("throws when the commit hash is invalid", async () => {
     await expect(
-      mergeCommit(simpleGit(repo), {
+      act(repo, "mergeCommit", {
         commitHash: "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
         createNewCommit: false
       })

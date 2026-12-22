@@ -2,11 +2,9 @@ import * as cp from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { resetToCommit } from "@an-dr/commits-core-backend/actions/commit";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { act, git, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 let firstHash: string;
@@ -25,7 +23,7 @@ afterAll(() => {
 
 describe("resetToCommit", () => {
   it("soft-resets to a previous commit", async () => {
-    await resetToCommit(simpleGit(repo), {
+    await act(repo, "resetToCommit", {
       commitHash: firstHash,
       resetMode: "soft"
     });
@@ -37,7 +35,7 @@ describe("resetToCommit", () => {
   });
 
   it("mixed-resets to a previous commit", async () => {
-    await resetToCommit(simpleGit(repo), {
+    await act(repo, "resetToCommit", {
       commitHash: firstHash,
       resetMode: "mixed"
     });
@@ -50,7 +48,7 @@ describe("resetToCommit", () => {
   });
 
   it("hard-resets to a previous commit", async () => {
-    await resetToCommit(simpleGit(repo), {
+    await act(repo, "resetToCommit", {
       commitHash: firstHash,
       resetMode: "hard"
     });
@@ -61,7 +59,7 @@ describe("resetToCommit", () => {
 
   it("throws for an invalid commit hash", async () => {
     await expect(
-      resetToCommit(simpleGit(repo), {
+      act(repo, "resetToCommit", {
         commitHash: "0000000000000000000000000000000000000000",
         resetMode: "hard"
       })

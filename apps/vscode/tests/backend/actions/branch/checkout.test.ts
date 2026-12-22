@@ -1,11 +1,9 @@
 import * as cp from "node:child_process";
 import * as fs from "node:fs";
 
-import { checkoutBranch } from "@an-dr/commits-core-backend/actions/branch";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { act, git, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 
@@ -24,7 +22,7 @@ afterAll(() => {
 
 describe("checkoutBranch", () => {
   it("checks out an existing local branch", async () => {
-    await checkoutBranch(simpleGit(repo), {
+    await act(repo, "checkoutBranch", {
       branchName: "other",
       remoteBranch: null
     });
@@ -32,7 +30,7 @@ describe("checkoutBranch", () => {
   });
 
   it("checks back out to main", async () => {
-    await checkoutBranch(simpleGit(repo), {
+    await act(repo, "checkoutBranch", {
       branchName: "main",
       remoteBranch: null
     });
@@ -40,7 +38,7 @@ describe("checkoutBranch", () => {
   });
 
   it("creates and checks out a new branch from a start point", async () => {
-    await checkoutBranch(simpleGit(repo), {
+    await act(repo, "checkoutBranch", {
       branchName: "from-main",
       remoteBranch: "main"
     });
@@ -52,7 +50,7 @@ describe("checkoutBranch", () => {
 
   it("throws when checking out a nonexistent branch", async () => {
     await expect(
-      checkoutBranch(simpleGit(repo), {
+      act(repo, "checkoutBranch", {
         branchName: "nonexistent",
         remoteBranch: null
       })
@@ -61,7 +59,7 @@ describe("checkoutBranch", () => {
 
   it("throws when the new branch name already exists", async () => {
     await expect(
-      checkoutBranch(simpleGit(repo), {
+      act(repo, "checkoutBranch", {
         branchName: "other",
         remoteBranch: "main"
       })

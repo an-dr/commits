@@ -3,11 +3,9 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { pushTag } from "@an-dr/commits-core-backend/actions/tag";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { makeRepo } from "@tests/backend/helpers";
+import { act, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 let bare: string;
@@ -30,7 +28,7 @@ afterAll(() => {
 
 describe("pushTag", () => {
   it("pushes an existing tag to origin", async () => {
-    await pushTag(simpleGit(repo), { tagName: "v1.0", remote: "origin" });
+    await act(repo, "pushTag", { tagName: "v1.0", remote: "origin" });
 
     const tags = cp.execFileSync("git", ["tag", "-l"], { cwd: bare }).toString().trim();
     expect(tags).toBe("v1.0");
@@ -38,7 +36,7 @@ describe("pushTag", () => {
 
   it("throws when the tag does not exist locally", async () => {
     await expect(
-      pushTag(simpleGit(repo), {
+      act(repo, "pushTag", {
         tagName: "v99.0-nonexistent",
         remote: "origin"
       })
