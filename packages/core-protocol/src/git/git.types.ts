@@ -6,11 +6,6 @@ export type GitRef = {
   type: "head" | "tag" | "remote";
 };
 
-export type GitRefData = {
-  head: string | null;
-  refs: GitRef[];
-};
-
 export type GitCommitNode = {
   hash: string;
   parentHashes: string[];
@@ -21,15 +16,6 @@ export type GitCommitNode = {
   refs: GitRef[];
   additions?: number;
   deletions?: number;
-};
-
-export type GitLogEntry = {
-  hash: string;
-  parentHashes: string[];
-  author: string;
-  email: string;
-  date: number;
-  message: string;
 };
 
 export type GitFileChange = {
