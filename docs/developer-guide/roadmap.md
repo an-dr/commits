@@ -49,7 +49,7 @@ Rules for both:
 | Reading and saving reviews in `.commits/`                     | Settings, recent repositories, and secrets                       |
 | Merge and rebase state                                        | Updates, installation, windows, and VS Code's own interface      |
 
-The code comes mostly from the desktop app: `git_parsers.rs`, `graph_backend.rs`, `working_tree_actions.rs`, and `review_store.rs` in `apps/commits/host/src/backend`. It is not moved unchanged, because it runs Git and opens files itself. Where the products differ, the correct behaviour is taken, not the Rust one: the merge and rebase state comes from the extension.
+The code comes mostly from the desktop app: `graph_backend.rs`, `working_tree_actions.rs`, and `review_store.rs` in `apps/commits/host/src/backend`. It is not moved unchanged, because it runs Git and opens files itself. Where the products differ, the correct behaviour is taken, not the Rust one: the merge and rebase state comes from the extension.
 
 ### Stages
 

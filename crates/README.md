@@ -1,6 +1,12 @@
 # Rust libraries
 
-Native modules this application needs and the engine does not provide.
+The Git logic both products share, and native modules the desktop app needs and the engine does not provide.
+
+## `core`: the shared logic
+
+`crates/core` holds what the desktop app and the VS Code extension must do the same way ([ADR-028](../docs/developer-guide/architecture/adr/ADR-028-keep-the-git-logic-in-one-rust-core.md)). It is compiled for WebAssembly too, so it touches nothing itself: no process, file, thread, clock, or network, and no dependency that needs one. The logic moves here in the steps of the [roadmap](../docs/developer-guide/roadmap.md).
+
+## The native modules
 
 The rule that decides what belongs here is the opposite of what it used to be. A crate that could serve another host unchanged does not belong here at all: it belongs in `bones`, where every host gets it. What is left in this directory is what only a git client could want -- spawning `git`, classifying changes from Bones’ folder watcher, and the OS actions that need a repository to mean anything.
 
@@ -10,4 +16,4 @@ Code that only makes sense for the standalone client -- its window, layout or li
 
 Processes spawned here run without a console, because the host is a windowed application with none to inherit and Windows would otherwise give every child its own window.
 
-Native work stays deliberately mechanical here. Decisions about what to request and how to interpret results live in `apps/commits/host`, not in these crates.
+Native work stays deliberately mechanical here. Decisions about what to request and how to interpret results live in `crates/core` or `apps/commits/host`, not in these crates.

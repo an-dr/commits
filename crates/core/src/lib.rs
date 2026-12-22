@@ -1,0 +1,6 @@
+//! The Git logic both products share: the desktop app links it, the VS Code
+//! extension loads it as WebAssembly. It touches nothing itself: no process,
+//! file, thread, clock, or network. Docs: ADR-028
+#![forbid(unsafe_code)]
+
+pub mod git_parsers;
