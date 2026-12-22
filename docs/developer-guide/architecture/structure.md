@@ -76,7 +76,7 @@ The desktop page and the extension's graph tab show the same view. The sidebar i
 | Title bar, app menu, settings editor, themes, Install window, repository chooser, health status, password prompt | Yes          | —                       | —                       | `apps/commits/web/src` |
 | Status bar item, inline blame, settings, password prompt                                                         | —            | VS Code's own interface | VS Code's own interface | `apps/vscode/src`      |
 
-The page is built from layered packages, each importing only from the ones before it ([ADR-015](adr/ADR-015-split-the-shared-core-into-layered-packages.md)): `core-protocol`, `core-review`, `core-ui-widgets`, `core-ui-graph-view`, and `webview-shell` for the page skeleton. [packages/README.md](../../../packages/README.md) says what each holds, and `npm run check` enforces the layers.
+The page is built from layered packages, each importing only from the ones before it ([ADR-029](adr/ADR-029-keep-the-shared-page-in-layered-packages.md)): `core-protocol`, `core-review`, `core-ui-widgets`, `core-ui-graph-view`, and `webview-shell` for the page skeleton. [packages/README.md](../../../packages/README.md) says what each holds, and `npm run check` enforces the layers.
 
 The desktop app adds `apps/commits/web` around the shared page: the title bar, settings editor, repository selector, health states, and session themes. The title bar holds only what the extension does not have ([ADR-020](adr/ADR-020-keep-the-title-bar-for-what-only-the-desktop-app-has.md)).
 
