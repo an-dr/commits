@@ -21,8 +21,17 @@ fn answers_every_shared_case() {
         let repository = Repository { path: directory.path(), runner: GitRunner::new(2) };
         repository.set_up(case["setup"].as_array().unwrap());
         for (step, exchange) in case["exchange"].as_array().unwrap().iter().enumerate() {
+            if let Some(args) = exchange["git"].as_array() {
+                let args: Vec<&str> = args.iter().filter_map(Value::as_str).collect();
+                assert_eq!(repository.git(&args).unwrap(), exchange["prints"], "{}, step {step}", case["name"]);
+                continue;
+            }
             let reply = repository.answer(&repository.fill(&exchange["message"]));
-            assert_eq!(reply, repository.fill(&exchange["reply"]), "{}, step {step}", case["name"]);
+            let mut expected = repository.fill(&exchange["reply"]);
+            if expected["status"] == "{error}" && reply["status"].is_string() {
+                expected["status"] = reply["status"].clone();
+            }
+            assert_eq!(reply, expected, "{}, step {step}", case["name"]);
         }
     }
 }
@@ -76,6 +85,8 @@ impl Repository<'_> {
         match value {
             Value::String(text) => match text.strip_prefix('{').and_then(|rest| rest.strip_suffix('}')) {
                 Some("repo") => json!(self.name()),
+                // Any error text: Git's own words differ between versions.
+                Some("error") => value.clone(),
                 Some(revision) => json!(self.git(&["rev-parse", revision]).unwrap()),
                 None => value.clone(),
             },
@@ -107,7 +118,7 @@ impl Repository<'_> {
                 text("type"),
                 message["staged"].as_bool(),
             ),
-            action => run_action(&self.runner, &repo, action, message).expect("a known command"),
+            _ => run_action(&self.runner, &repo, message).expect("a known command"),
         }
     }
 }

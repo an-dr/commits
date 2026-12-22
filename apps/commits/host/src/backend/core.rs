@@ -39,7 +39,7 @@ use super::settings_doc::{
 };
 use super::skill_updates;
 use super::state::StateStore;
-use super::working_tree_actions::{run_action, update_submodules};
+use super::working_tree_actions::run_action;
 
 const COMMITS_REPO_URL: &str = "https://github.com/an-dr/commits.git";
 
@@ -912,7 +912,8 @@ impl CommitsCore {
                 let runner = self.runner.clone();
                 let tx = self.tx.clone();
                 thread::spawn(move || {
-                    let status = update_submodules(&runner, &root);
+                    let reply = run_action(&runner, &root, &json!({ "command": "submoduleUpdate" }));
+                    let status = reply.and_then(|reply| reply["status"].as_str().map(str::to_string));
                     let _ = tx.send(CoreEvent::SubmoduleUpdated { root, status });
                 });
             }
@@ -961,14 +962,13 @@ impl CommitsCore {
             "runTool" => {
                 self.handle_run_tool(&message);
             }
-            other => {
+            _ => {
                 let repo = self.current_repository.clone().unwrap_or_default();
-                let cmd = other.to_string();
                 let msg_clone = message.clone();
                 let runner = self.runner.clone();
                 let tx = self.tx.clone();
                 thread::spawn(move || {
-                    if let Some(response) = run_action(&runner, &repo, &cmd, &msg_clone) {
+                    if let Some(response) = run_action(&runner, &repo, &msg_clone) {
                         let _ = tx.send(CoreEvent::ActionCompleted { repo, response });
                     }
                 });

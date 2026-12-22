@@ -1409,13 +1409,9 @@ mod tests {
         assert_eq!(diff["newExists"], true);
         assert!(diff["diff"].as_str().unwrap().contains("+world"));
 
-        let staged = run_action(&runner, &repo, "stageFiles", &json!({ "files": ["hello.txt"] })).unwrap();
+        let staged = run_action(&runner, &repo, &json!({ "command": "stageFiles", "files": ["hello.txt"] })).unwrap();
         assert_eq!(staged["status"], Value::Null);
-        let committed = run_action(
-            &runner,
-            &repo,
-            "commitChanges",
-            &json!({ "message": "Second commit", "amend": false }),
+        let committed = run_action(&runner, &repo, &json!({ "command": "commitChanges", "message": "Second commit", "amend": false }),
         )
         .unwrap();
         assert_eq!(committed["status"], Value::Null);
@@ -1496,8 +1492,9 @@ mod tests {
             let res = runner.run_simple(&repo, args.iter().map(|s| (*s).into()).collect(), vec![], 10_000);
             assert!(res.is_ok(), "git {:?} failed: {}", args, res.error_message());
         };
-        let act = |command: &str, message: Value| {
-            let done = run_action(&runner, &repo, command, &message).unwrap();
+        let act = |command: &str, mut message: Value| {
+            message["command"] = json!(command);
+            let done = run_action(&runner, &repo, &message).unwrap();
             assert_eq!(done["status"], Value::Null, "{command}");
         };
         git(&["init", "-b", "main"]);
