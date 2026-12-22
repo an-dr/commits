@@ -1,241 +1,137 @@
-//! Standalone settings document validation, v1/v2/v3 migration, and defaults.
-//! Mirrors `apps/commits/web/src/settings-schema.ts`.
+//! The desktop app's settings document: its defaults, validation, and migration
+//! from versions 1 to 3. The settings themselves are listed in one file that the
+//! extension reads too. Docs: Settings
 
+use std::sync::LazyLock;
+
+use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 const SHARED_PREFIX: &str = "commits.";
 const VSCODE_PREFIX: &str = "commits.vsc.";
 const LEGACY_VSCODE_PREFIX: &str = "commits-vsc.";
+/// The prefix of every key in a version 2 document.
 const LEGACY_PREFIX: &str = "an-dr-com-mit-s.";
 pub const TOOLS_KEY: &str = "external-tools.tools";
 pub const MAX_TOOLS: usize = 5;
 
-const VSCODE_ONLY_KEYS: &[&str] = &[
-    "scmButtons.fetch",
-    "scmButtons.pull",
-    "scmButtons.push",
-    "dateType",
-    "maxDepthOfRepoSearch",
-    "showStatusBarItem",
-    "statusBarIconOnly",
-    "showUncommittedChanges",
-    "blame.inlineMessageEnabled",
-    "inlineBlame.enabled",
-    "blame.inlineMessageFormat",
-    "blame.inlineMessageNoCommit",
-    "blame.inlineMessageMargin",
-    "blame.currentUserAlias",
-    "blame.ignoreWhitespace",
-    "blame.delayBlame",
-    "blame.maxLineCount",
-    "blame.extendedHoverInformation",
-    "blame.detectMoveOrCopyFromOtherFiles",
-    "logLevel",
-    "statusBarItem.dirtyIndicator",
-];
+#[derive(Deserialize)]
+struct Catalogue {
+    core: Vec<Setting>,
+    /// The defaults of what only the desktop app has.
+    app: Map<String, Value>,
+}
 
-fn is_vscode_only(name: &str) -> bool {
-    VSCODE_ONLY_KEYS.contains(&name)
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Setting {
+    name: String,
+    #[serde(default)]
+    vscode_only: bool,
+    kind: Kind,
+    default: Value,
+    options: Option<Vec<Value>>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Kind {
+    Boolean,
+    Number,
+    String,
+    Colours,
+    Columns,
+}
+
+static CATALOGUE: LazyLock<Catalogue> = LazyLock::new(|| {
+    let file = include_str!("../../../../../packages/core-protocol/src/settings.json");
+    serde_json::from_str(file).expect("settings.json lists the settings")
+});
+
+impl Setting {
+    fn key(&self) -> String {
+        let prefix = if self.vscode_only { VSCODE_PREFIX } else { SHARED_PREFIX };
+        format!("{prefix}{}", self.name)
+    }
+
+    fn accepts(&self, value: &Value) -> bool {
+        if let Some(options) = &self.options {
+            return options.contains(value);
+        }
+        match self.kind {
+            Kind::Boolean => value.is_boolean(),
+            Kind::Number => value.is_number(),
+            Kind::String => value.is_string(),
+            Kind::Colours => value.as_array().is_some_and(|colours| {
+                colours.iter().all(|colour| colour.as_str().is_some_and(is_valid_colour))
+            }),
+            // The default names every column there is.
+            Kind::Columns => value.as_object().is_some_and(|columns| {
+                columns.iter().all(|(name, shown)| self.default.get(name).is_some() && shown.is_boolean())
+            }),
+        }
+    }
 }
 
 fn default_core_settings() -> Map<String, Value> {
-    let mut map = Map::new();
-    let mut insert = |name: &str, value: Value| {
-        let prefix = if is_vscode_only(name) {
-            VSCODE_PREFIX
-        } else {
-            SHARED_PREFIX
-        };
-        map.insert(format!("{prefix}{name}"), value);
-    };
-    insert("scmButtons.fetch", json!(true));
-    insert("scmButtons.pull", json!(true));
-    insert("scmButtons.push", json!(true));
-    insert("repository.commits.committedVisual", json!("Avatar"));
-    insert(
-        "repository.commits.avatar.mode",
-        json!("Auto (Fetched then Pattern)"),
-    );
-    insert("repository.commits.avatar.size", json!("Normal"));
-    insert("repository.commits.avatar.shape", json!("Circle"));
-    insert("dateType", json!("Author Date"));
-    insert("fetchAvatars", json!(true));
-    insert(
-        "graphColours",
-        json!(["#6ba2f2", "#ca3a7d", "#f3b33e", "#61aea6", "#ac70f7"]),
-    );
-    insert("graphStyle", json!("rounded"));
-    insert("initialLoadCommits", json!(300));
-    insert("loadMoreCommits", json!(100));
-    insert("maxDepthOfRepoSearch", json!(0));
-    insert("showCurrentBranchByDefault", json!(false));
-    insert("showStatusBarItem", json!(true));
-    insert("statusBarIconOnly", json!(true));
-    insert("showUncommittedChanges", json!(true));
-    insert("blame.inlineMessageEnabled", json!(false));
-    insert("inlineBlame.enabled", json!(false));
-    insert(
-        "blame.inlineMessageFormat",
-        json!("Blame ${author.name} (${time.ago})"),
-    );
-    insert("blame.inlineMessageNoCommit", json!("Not Committed Yet"));
-    insert("blame.inlineMessageMargin", json!(2));
-    insert("blame.currentUserAlias", json!(""));
-    insert("blame.ignoreWhitespace", json!(false));
-    insert("blame.delayBlame", json!(0));
-    insert("blame.maxLineCount", json!(16_384));
-    insert("blame.extendedHoverInformation", json!("off"));
-    insert("blame.detectMoveOrCopyFromOtherFiles", json!(0));
-    insert("logLevel", json!("Info"));
-    insert("statusBarItem.dirtyIndicator", json!("+N -M"));
-    insert("branchPanel.groupsFirst", json!(true));
-    insert("commitPanel.autoTabHeight", json!(480));
-    insert("experimental.newGraphVisual", json!(false));
-    insert("branchPanel.flattenSingleChildGroups", json!(true));
-    insert("dialog.repoInProgress.confirmAbort", json!(true));
-    insert("uiDensity", json!("Normal"));
-    insert(
-        "repository.commits.columnVisibility",
-        json!({ "Diff": true, "Committed": true, "ID": true }),
-    );
-    insert("repository.commits.diffDisplay", json!("Size"));
-    insert("repository.commits.diffSize.smallToMedium", json!(100));
-    insert("repository.commits.diffSize.mediumToLarge", json!(400));
-    insert("repository.commits.diffSize.largeToXl", json!(1000));
-    insert("keyboardShortcut.refresh", json!("CTRL/CMD + R"));
-    map
-}
-
-fn default_vs_code_tool() -> Value {
-    json!({
-        "name": "VS Code",
-        "command": "code",
-        "openArgs": ["{repo}"],
-        "diffArgs": ["--diff", "{left}", "{right}"]
-    })
-}
-
-fn default_app_settings() -> Map<String, Value> {
-    let mut map = Map::new();
-    map.insert("mode".into(), json!("system"));
-    map.insert("lightTheme".into(), json!("paper"));
-    map.insert("darkTheme".into(), json!("graphite"));
-    map.insert("timeFormat".into(), json!("system"));
-    map.insert("updateManifestUrl".into(), json!(""));
-    map.insert("navigationMaxCommits".into(), json!(2000));
-    map.insert(TOOLS_KEY.into(), json!([default_vs_code_tool()]));
-    map
+    CATALOGUE.core.iter().map(|setting| (setting.key(), setting.default.clone())).collect()
 }
 
 pub fn default_settings() -> Value {
-    json!({
-        "version": 3,
-        "core": Value::Object(default_core_settings()),
-        "app": Value::Object(default_app_settings()),
-    })
+    document(default_core_settings(), CATALOGUE.app.clone())
+}
+
+fn document(core: Map<String, Value>, app: Map<String, Value>) -> Value {
+    json!({ "version": 3, "core": core, "app": app })
 }
 
 pub fn parse_settings(bytes: &[u8]) -> Value {
-    if bytes.is_empty() {
-        return default_settings();
-    }
-    match serde_json::from_slice::<Value>(bytes) {
-        Ok(value) => validate_settings(&value),
-        Err(_) => default_settings(),
-    }
+    serde_json::from_slice(bytes).map_or_else(|_| default_settings(), |value| validate_settings(&value))
 }
 
+/// Migrates an older document, and replaces each value that is not valid with
+/// its default. Keys this version does not know are kept.
 pub fn validate_settings(candidate: &Value) -> Value {
-    let value = candidate
-        .as_object()
-        .and_then(|obj| obj.get("settings").filter(|s| s.is_object()))
-        .unwrap_or(candidate);
-    let Some(obj) = value.as_object() else {
-        return default_settings();
-    };
-    let version = obj.get("version").and_then(Value::as_u64);
+    let value = candidate.get("settings").filter(|settings| settings.is_object()).unwrap_or(candidate);
+    let version = value["version"].as_u64();
     if version == Some(1) {
-        return migrate_v1(obj);
+        return migrate_v1(value);
     }
-    if version != Some(2) && version != Some(3) {
-        return default_settings();
-    }
-    let (Some(raw_core), Some(raw_app)) = (
-        obj.get("core").and_then(Value::as_object),
-        obj.get("app").and_then(Value::as_object),
-    ) else {
+    let (Some(2 | 3), Some(core), Some(app)) = (version, value["core"].as_object(), value["app"].as_object()) else {
         return default_settings();
     };
-
-    let stored = if version == Some(2) {
-        rename_legacy_keys(raw_core)
-    } else {
-        rename_legacy_vscode_keys(raw_core)
-    };
-
-    let defaults = default_core_settings();
-    let mut core = stored.clone();
-    for (key, default_val) in defaults {
-        let valid = stored
-            .get(&key)
-            .is_some_and(|val| validates_core_value(&key, val, &default_val));
-        if valid {
-            if let Some(val) = stored.get(&key) {
-                core.insert(key, val.clone());
-            }
-        } else {
-            core.insert(key, default_val);
+    let mut core = rename_old_keys(core);
+    for setting in &CATALOGUE.core {
+        let key = setting.key();
+        if !core.get(&key).is_some_and(|value| setting.accepts(value)) {
+            core.insert(key, setting.default.clone());
         }
     }
+    document(core, validate_app(app))
+}
 
-    let mut app = raw_app.clone();
-    let mode = match raw_app.get("mode").and_then(Value::as_str) {
-        Some("light") => "light",
-        Some("dark") => "dark",
-        _ => "system",
+fn validate_app(stored: &Map<String, Value>) -> Map<String, Value> {
+    let mut app = stored.clone();
+    let mut check = |key: &str, valid: &dyn Fn(&Value) -> bool| {
+        if !stored.get(key).is_some_and(valid) {
+            app.insert(key.into(), CATALOGUE.app[key].clone());
+        }
     };
-    let light_theme = raw_app
-        .get("lightTheme")
-        .and_then(Value::as_str)
-        .unwrap_or("paper");
-    let dark_theme = raw_app
-        .get("darkTheme")
-        .and_then(Value::as_str)
-        .unwrap_or("graphite");
-    let time_format = match raw_app.get("timeFormat").and_then(Value::as_str) {
-        Some("12h") => "12h",
-        Some("24h") => "24h",
-        _ => "system",
-    };
-    let update_manifest_url = raw_app
-        .get("updateManifestUrl")
-        .and_then(Value::as_str)
-        .unwrap_or("");
-    let nav_max = raw_app
-        .get("navigationMaxCommits")
-        .and_then(Value::as_f64)
-        .filter(|n| n.is_finite() && *n >= 1.0)
-        .map(|n| n.floor() as u64)
-        .unwrap_or(2000);
-
-    let tools = match raw_app.get(TOOLS_KEY).or_else(|| raw_app.get("tools")) {
-        Some(raw_tools) => validate_tools(raw_tools),
-        None => vec![default_vs_code_tool()],
-    };
-
-    app.insert("mode".into(), json!(mode));
-    app.insert("lightTheme".into(), json!(light_theme));
-    app.insert("darkTheme".into(), json!(dark_theme));
-    app.insert("timeFormat".into(), json!(time_format));
-    app.insert("updateManifestUrl".into(), json!(update_manifest_url));
-    app.insert("navigationMaxCommits".into(), json!(nav_max));
-    app.insert(TOOLS_KEY.into(), Value::Array(tools));
-
-    json!({
-        "version": 3,
-        "core": Value::Object(core),
-        "app": Value::Object(app),
-    })
+    check("mode", &|value| ["system", "light", "dark"].iter().any(|mode| value == mode));
+    check("timeFormat", &|value| ["system", "12h", "24h"].iter().any(|format| value == format));
+    for text in ["lightTheme", "darkTheme", "updateManifestUrl"] {
+        check(text, &Value::is_string);
+    }
+    check("navigationMaxCommits", &|value| value.as_f64().is_some_and(|count| count >= 1.0));
+    // Written by hand, it may have a fraction.
+    let count = app["navigationMaxCommits"].as_f64().map_or(0, |count| count as u64);
+    app.insert("navigationMaxCommits".into(), json!(count));
+    // Without the key the document is older than the tools; an empty list is
+    // the user's choice. `tools` was the key's first name.
+    let tools = stored.get(TOOLS_KEY).or_else(|| stored.get("tools"));
+    let tools = tools.map_or_else(|| CATALOGUE.app[TOOLS_KEY].clone(), |tools| validate_tools(tools).into());
+    app.insert(TOOLS_KEY.into(), tools);
+    app
 }
 
 pub fn navigation_max_commits(settings: &Value) -> usize {
@@ -246,6 +142,7 @@ pub fn navigation_max_commits(settings: &Value) -> usize {
         .unwrap_or(2000) as usize
 }
 
+/// Keeps the tools that can be used. One mistyped tool does not cost the user the others.
 fn validate_tools(value: &Value) -> Vec<Value> {
     let Some(items) = value.as_array() else {
         return Vec::new();
@@ -292,81 +189,38 @@ fn string_array(value: Option<&Value>) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn rename_legacy_keys(core: &Map<String, Value>) -> Map<String, Value> {
-    let mut out = Map::new();
-    for (key, value) in core {
-        if let Some(name) = key.strip_prefix(LEGACY_PREFIX) {
-            let prefix = if is_vscode_only(name) {
-                VSCODE_PREFIX
-            } else {
-                SHARED_PREFIX
-            };
-            out.insert(format!("{prefix}{name}"), value.clone());
-        } else if let Some(name) = key.strip_prefix(LEGACY_VSCODE_PREFIX) {
-            out.insert(format!("{VSCODE_PREFIX}{name}"), value.clone());
-        } else {
-            out.insert(key.clone(), value.clone());
+/// Gives each setting the key it has today. Where the document has a value under
+/// that key too, the newer key's value stays.
+fn rename_old_keys(core: &Map<String, Value>) -> Map<String, Value> {
+    let is_current = |key: &String| current_key(key) == *key;
+    let mut renamed: Map<String, Value> =
+        core.iter().filter(|(key, _)| is_current(key)).map(|(key, value)| (key.clone(), value.clone())).collect();
+    // From the newest of the old prefixes to the oldest.
+    for prefix in [VSCODE_PREFIX, LEGACY_VSCODE_PREFIX, LEGACY_PREFIX] {
+        for (key, value) in core.iter().filter(|(key, _)| key.starts_with(prefix) && !is_current(key)) {
+            renamed.entry(current_key(key)).or_insert_with(|| value.clone());
         }
     }
-    out
+    renamed
 }
 
-fn rename_legacy_vscode_keys(core: &Map<String, Value>) -> Map<String, Value> {
-    let mut out = Map::new();
-    for (key, value) in core {
-        if let Some(name) = key.strip_prefix(LEGACY_VSCODE_PREFIX) {
-            let next_key = format!("{VSCODE_PREFIX}{name}");
-            if !core.contains_key(&next_key) {
-                out.insert(next_key, value.clone());
-            }
-        } else {
-            out.insert(key.clone(), value.clone());
-        }
+fn current_key(key: &str) -> String {
+    let setting = |name: &str| CATALOGUE.core.iter().find(|setting| setting.name == name);
+    if let Some(name) = key.strip_prefix(LEGACY_PREFIX) {
+        return setting(name).map_or_else(|| format!("{SHARED_PREFIX}{name}"), Setting::key);
     }
-    out
+    if let Some(name) = key.strip_prefix(VSCODE_PREFIX).or_else(|| key.strip_prefix(LEGACY_VSCODE_PREFIX)) {
+        return setting(name).map_or_else(|| format!("{VSCODE_PREFIX}{name}"), Setting::key);
+    }
+    key.to_string()
 }
 
-fn migrate_v1(obj: &Map<String, Value>) -> Value {
+fn migrate_v1(old: &Value) -> Value {
     let mut core = default_core_settings();
-    if let Some(limit) = obj
-        .get("commitLimit")
-        .and_then(Value::as_f64)
-        .filter(|n| n.is_finite())
-    {
-        core.insert(format!("{SHARED_PREFIX}initialLoadCommits"), json!(limit));
+    if old["commitLimit"].is_number() {
+        core.insert(format!("{SHARED_PREFIX}initialLoadCommits"), old["commitLimit"].clone());
     }
-    let mut app = default_app_settings();
-    if let Some(theme) = obj.get("theme").and_then(Value::as_str) {
-        if matches!(theme, "light" | "dark" | "system") {
-            app.insert("mode".into(), json!(theme));
-        }
-    }
-    json!({
-        "version": 3,
-        "core": Value::Object(core),
-        "app": Value::Object(app),
-    })
-}
-
-fn validates_core_value(key: &str, value: &Value, default_val: &Value) -> bool {
-    if key.ends_with("graphColours") {
-        return value.as_array().is_some_and(|arr| {
-            arr.iter()
-                .all(|item| item.as_str().is_some_and(is_valid_colour))
-        });
-    }
-    if key.ends_with("columnVisibility") {
-        return value.as_object().is_some_and(|map| {
-            map.iter()
-                .all(|(k, v)| (k == "Diff" || k == "Committed" || k == "ID") && v.is_boolean())
-        });
-    }
-    match default_val {
-        Value::Bool(_) => value.is_boolean(),
-        Value::Number(_) => value.as_f64().is_some_and(f64::is_finite),
-        Value::String(_) => value.is_string(),
-        _ => true,
-    }
+    document(core, validate_app(&Map::from_iter([("mode".to_string(), old["theme"].clone())])))
 }
 
 fn is_valid_colour(raw: &str) -> bool {
@@ -394,22 +248,132 @@ fn is_valid_colour(raw: &str) -> bool {
 mod tests {
     use super::*;
 
+    fn read(version: u8, core: Value, app: Value) -> Value {
+        validate_settings(&json!({ "version": version, "core": core, "app": app }))
+    }
+
     #[test]
-    fn migrates_v2_legacy_keys_and_preserves_unknown() {
-        let v2 = json!({
-            "version": 2,
-            "core": {
+    fn uses_defaults_for_what_is_no_settings_document() {
+        let defaults = default_settings();
+        assert_eq!(defaults["core"]["commits.loadMoreCommits"], 100);
+        for bytes in ["", "not json", "[]", r#"{"version":4,"core":{},"app":{}}"#, r#"{"version":3,"core":{}}"#] {
+            assert_eq!(parse_settings(bytes.as_bytes()), defaults, "{bytes}");
+        }
+        assert_eq!(read(3, json!({}), json!({})), defaults);
+    }
+
+    #[test]
+    fn replaces_each_wrong_value_and_keeps_the_rest() {
+        let settings = read(
+            3,
+            json!({
+                "commits.graphStyle": "wavy",
+                "commits.uiDensity": "Compact",
+                "commits.graphColours": ["#fff"],
+                "commits.repository.commits.columnVisibility": { "Diff": false, "Other": true },
+                "commits.initialLoadCommits": "300",
+                "commits.vsc.blame.detectMoveOrCopyFromOtherFiles": 4,
+                "commits.futureSetting": { "a": 1 },
+            }),
+            json!({ "mode": "dusk", "darkTheme": "midnight", "navigationMaxCommits": 0, "future": 1 }),
+        );
+        let core = &settings["core"];
+        assert_eq!(core["commits.graphStyle"], "rounded");
+        assert_eq!(core["commits.uiDensity"], "Compact");
+        assert_eq!(core["commits.graphColours"].as_array().unwrap().len(), 5);
+        assert_eq!(core["commits.repository.commits.columnVisibility"]["Diff"], true);
+        assert_eq!(core["commits.initialLoadCommits"], 300);
+        assert_eq!(core["commits.vsc.blame.detectMoveOrCopyFromOtherFiles"], 0);
+        assert_eq!(core["commits.futureSetting"], json!({ "a": 1 }));
+        let app = &settings["app"];
+        assert_eq!((&app["mode"], &app["darkTheme"]), (&json!("system"), &json!("midnight")));
+        assert_eq!((&app["navigationMaxCommits"], &app["future"]), (&json!(2000), &json!(1)));
+    }
+
+    #[test]
+    fn accepts_the_colours_that_the_extension_accepts() {
+        for colour in ["#6ba2f2", "#6BA2F2ff", " rgb(1, 22,255)", "rgba (1,2,3)"] {
+            assert!(is_valid_colour(colour), "{colour}");
+        }
+        for colour in ["red", "#12345", "rgb(1,2)", "rgb(1,2,3,4)", "rgb(1,2,1000)"] {
+            assert!(!is_valid_colour(colour), "{colour}");
+        }
+    }
+
+    #[test]
+    fn moves_version_2_keys_and_keeps_the_unknown() {
+        let settings = read(
+            2,
+            json!({
                 "an-dr-com-mit-s.initialLoadCommits": 500,
                 "an-dr-com-mit-s.logLevel": "Debug",
-                "an-dr-com-mit-s.futureKey": "keep"
-            },
-            "app": { "mode": "dark" }
-        });
-        let validated = validate_settings(&v2);
-        assert_eq!(validated["version"], 3);
-        assert_eq!(validated["core"]["commits.initialLoadCommits"], 500);
-        assert_eq!(validated["core"]["commits.vsc.logLevel"], "Debug");
-        assert_eq!(validated["core"]["commits.futureKey"], "keep");
-        assert_eq!(validated["app"]["mode"], "dark");
+                "an-dr-com-mit-s.dateType": "Commit Date",
+                "an-dr-com-mit-s.futureKey": "keep",
+            }),
+            json!({ "mode": "dark" }),
+        );
+        assert_eq!((&settings["version"], &settings["app"]["mode"]), (&json!(3), &json!("dark")));
+        let core = &settings["core"];
+        assert_eq!(core["commits.initialLoadCommits"], 500);
+        assert_eq!(core["commits.vsc.logLevel"], "Debug");
+        assert_eq!(core["commits.dateType"], "Commit Date");
+        assert_eq!(core["commits.futureKey"], "keep");
+        assert!(core.as_object().unwrap().keys().all(|key| !key.starts_with(LEGACY_PREFIX)));
+    }
+
+    #[test]
+    fn moves_the_keys_of_settings_the_app_did_not_use_before() {
+        let settings = read(
+            3,
+            json!({
+                "commits-vsc.showStatusBarItem": false,
+                "commits-vsc.logLevel": "Debug",
+                "commits.vsc.logLevel": "Warning",
+                "commits.vsc.dateType": "Commit Date",
+                "commits-vsc.dateType": "Author Date",
+                "commits.vsc.showUncommittedChanges": false,
+                "commits.showUncommittedChanges": true,
+            }),
+            json!({}),
+        );
+        let core = &settings["core"];
+        assert_eq!(core["commits.vsc.showStatusBarItem"], false);
+        assert_eq!(core["commits.vsc.logLevel"], "Warning");
+        assert_eq!(core["commits.dateType"], "Commit Date");
+        assert_eq!(core["commits.showUncommittedChanges"], true);
+        for old in ["commits-vsc.logLevel", "commits.vsc.dateType", "commits.vsc.showUncommittedChanges"] {
+            assert_eq!(core.get(old), None, "{old}");
+        }
+    }
+
+    #[test]
+    fn migrates_version_1_from_either_place_it_was_kept_in() {
+        let old = json!({ "version": 1, "commitLimit": 750, "includeRemotes": false, "theme": "light" });
+        for candidate in [old.clone(), json!({ "settings": old, "state": { "recent": [] } })] {
+            let settings = validate_settings(&candidate);
+            assert_eq!(settings["version"], 3);
+            assert_eq!(settings["core"]["commits.initialLoadCommits"], 750);
+            assert_eq!(settings["app"]["mode"], "light");
+        }
+    }
+
+    #[test]
+    fn keeps_the_usable_tools_in_order() {
+        let tools = |app: Value| read(3, json!({}), app)["app"][TOOLS_KEY].clone();
+        assert_eq!(tools(json!({})), CATALOGUE.app[TOOLS_KEY]);
+        assert_eq!(tools(json!({ TOOLS_KEY: [] })), json!([]));
+        let kept = json!([
+            { "name": "meld", "command": "meld", "openArgs": [], "diffArgs": [] },
+            { "name": "K", "command": "kdiff3", "openArgs": [], "diffArgs": ["{left}", "{right}"] },
+        ]);
+        let written = json!([
+            { "name": "No command" },
+            { "command": "meld" },
+            { "name": "K", "command": "kdiff3", "openArgs": "{repo}", "diffArgs": ["{left}", 7, "{right}"] },
+            "not a tool",
+        ]);
+        assert_eq!(tools(json!({ "tools": written })), kept);
+        let many = vec![json!({ "command": "a" }); MAX_TOOLS + 2];
+        assert_eq!(tools(json!({ TOOLS_KEY: many })).as_array().unwrap().len(), MAX_TOOLS);
     }
 }

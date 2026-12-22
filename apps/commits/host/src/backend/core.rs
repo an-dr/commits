@@ -36,7 +36,7 @@ use super::settings_doc::{
 };
 use super::skill_updates;
 use super::state::StateStore;
-use super::queries::GitQueries;
+use super::queries::{context, GitQueries};
 use super::working_tree_actions::run_action;
 
 const COMMITS_REPO_URL: &str = "https://github.com/an-dr/commits.git";
@@ -1075,9 +1075,10 @@ impl CommitsCore {
                                 "hard": true,
                             });
                             let queries = Arc::clone(&self.queries);
+                            let context = context(&self.settings);
                             let tx = self.tx.clone();
                             thread::spawn(move || {
-                                if let Some(reply) = queries.answer(&repo, &message) {
+                                if let Some(reply) = queries.answer(&repo, &message, context) {
                                     let _ = tx.send(CoreEvent::PageMessage(reply));
                                 }
                                 let _ = tx.send(CoreEvent::PageMessage(json!({
@@ -1164,9 +1165,10 @@ impl CommitsCore {
             self.latest_queries.insert(kind, request);
         }
         let queries = Arc::clone(&self.queries);
+        let context = context(&self.settings);
         let tx = self.tx.clone();
         thread::spawn(move || {
-            if let Some(reply) = queries.answer(&repo, &message) {
+            if let Some(reply) = queries.answer(&repo, &message, context) {
                 let _ = tx.send(CoreEvent::QueryAnswered { request, repo, reply });
             }
         });
