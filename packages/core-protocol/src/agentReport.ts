@@ -6,15 +6,6 @@ export const REPORT_FOLDER = ".transparent-agent";
 /** The id of the temporary section in `AGENTS.md` that says work is running. */
 export const WORK_SECTION = "ai-progress";
 
-/** The id of the permanent section in `AGENTS.md` that explains Commits' folders and skills. */
-export const INSTRUCTIONS_SECTION_ID = "commits";
-
-/** The body of the permanent Commits instructions section in `AGENTS.md`. */
-export const COMMITS_INSTRUCTIONS =
-  "## Commits\n\n" +
-  "- Report work of several steps with the `transparent-agent` skill (writes local progress to `.transparent-agent/`; never commit it).\n" +
-  "- Code reviews live in `.commits/reviews/` (with `.commits/AGENTS.md` describing the format and `.commits/exports/` for exported reports; never commit `.commits/`). Use the `commits-app` skill when asked to fix, answer, or write a review, or to open a branch or commit in Commits.";
-
 /** Whether the repository's `AGENTS.md` has the Commits AI instructions section. */
 export type AgentInstructionsState = "missing" | "current" | "outdated";
 
@@ -40,79 +31,6 @@ export interface AgentReport {
   readonly error?: string;
   /** Whether the repository's `AGENTS.md` carries the Commits AI instructions section. */
   readonly instructions?: AgentInstructionsState;
-}
-
-const SECTION_BEGIN_PREFIX = `<!-- ai-section:begin id=${INSTRUCTIONS_SECTION_ID} mode=`;
-const SECTION_END_LINE = `<!-- ai-section:end id=${INSTRUCTIONS_SECTION_ID} -->`;
-
-interface SectionMatch {
-  readonly start: number;
-  readonly end: number;
-  readonly mode: string;
-  readonly body: string;
-}
-
-/** Checks whether `agentsMd` has the permanent Commits AI instructions section and whether it is current. */
-export function inspectAgentInstructions(agentsMd: string | null): AgentInstructionsState {
-  if (agentsMd === null) return "missing";
-  const match = findSection(agentsMd);
-  if (match === null) return "missing";
-  return match.mode === "permanent" && match.body === COMMITS_INSTRUCTIONS ? "current" : "outdated";
-}
-
-/** Inserts or updates the Commits AI instructions section in `agentsMd`, matching `bones-ai`. */
-export function setAgentInstructions(agentsMd: string | null): string {
-  const existing = agentsMd ?? "";
-  const newline = existing.includes("\r\n") ? "\r\n" : "\n";
-  const body = COMMITS_INSTRUCTIONS.replace(/\n/g, newline);
-  const rendered =
-    `<!-- ai-section:begin id=${INSTRUCTIONS_SECTION_ID} mode=permanent -->${newline}` +
-    `${body}${newline}` +
-    `${SECTION_END_LINE}${newline}`;
-  const range = findSection(existing);
-  if (range !== null) {
-    return existing.slice(0, range.start) + rendered + existing.slice(range.end);
-  }
-  if (existing.length === 0) return rendered;
-  const sep = existing.endsWith("\n") ? newline : `${newline}${newline}`;
-  return existing + sep + rendered;
-}
-
-/** Removes the Commits AI instructions section from `agentsMd`, or returns `null` when nothing else remains. */
-export function removeAgentInstructions(agentsMd: string | null): string | null {
-  if (agentsMd === null) return null;
-  const range = findSection(agentsMd);
-  if (range === null) return agentsMd;
-  let start = range.start;
-  for (const blank of ["\n\r\n", "\n\n"]) {
-    if (agentsMd.slice(0, start).endsWith(blank)) {
-      start -= blank.length - 1;
-      break;
-    }
-  }
-  const next = agentsMd.slice(0, start) + agentsMd.slice(range.end);
-  return next.trim().length === 0 ? null : next;
-}
-
-function findSection(text: string): SectionMatch | null {
-  let offset = 0;
-  let start = -1;
-  let bodyStart = -1;
-  let mode = "";
-  for (const line of text.match(/[^\n]*\n|[^\n]+/g) ?? []) {
-    const lineStart = offset;
-    offset += line.length;
-    const trimmed = line.replace(/\r?\n$/, "").trimEnd();
-    if (start < 0 && trimmed.startsWith(SECTION_BEGIN_PREFIX) && trimmed.endsWith(" -->")) {
-      start = lineStart;
-      bodyStart = offset;
-      mode = trimmed.slice(SECTION_BEGIN_PREFIX.length, -4);
-    } else if (start >= 0 && trimmed === SECTION_END_LINE) {
-      const body = text.slice(bodyStart, lineStart).replace(/\r\n/g, "\n").trim();
-      return { start, end: offset, mode, body };
-    }
-  }
-  return null;
 }
 
 /** Whether `name`, a file in the report folder, belongs to the report. */

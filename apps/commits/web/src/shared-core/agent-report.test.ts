@@ -3,11 +3,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  inspectAgentInstructions,
   isReportFile,
-  readAgentReport,
-  removeAgentInstructions,
-  setAgentInstructions
+  readAgentReport
 } from "@an-dr/commits-core-protocol/agentReport";
 
 const updatedAt = "2026-12-15T16:20:00Z";
@@ -144,28 +141,7 @@ describe("isReportFile", () => {
   });
 });
 
-describe("transparent-agent AGENTS.md instructions", () => {
-  it("detects missing, current, and outdated sections and updates or removes them cleanly", () => {
-    expect(inspectAgentInstructions(null)).toBe("missing");
-    expect(inspectAgentInstructions("# Project\n")).toBe("missing");
-
-    const installed = setAgentInstructions("# Project\n");
-    expect(inspectAgentInstructions(installed)).toBe("current");
-    expect(installed).toContain("# Project");
-
-    const outdated = installed.replace("Report work of several steps", "Old instructions");
-    expect(inspectAgentInstructions(outdated)).toBe("outdated");
-
-    const updated = setAgentInstructions(outdated);
-    expect(inspectAgentInstructions(updated)).toBe("current");
-
-    const removed = removeAgentInstructions(updated);
-    expect(removed).toBe("# Project\n");
-    expect(inspectAgentInstructions(removed)).toBe("missing");
-
-    expect(removeAgentInstructions(setAgentInstructions(null))).toBeNull();
-  });
-
+describe("optional report fields", () => {
   it("reads optional step status on active plan items and drops it on done items", () => {
     const parsed = read({
       ...minimal,
@@ -201,26 +177,5 @@ describe("transparent-agent AGENTS.md instructions", () => {
     };
     const parsed = read({ ...minimal, extensions: ["an-dr-agents"] }, { "progress.an-dr-agents.json": JSON.stringify(ext) });
     expect(parsed.progress?.extensions).toEqual([{ name: "an-dr-agents", title: "an-dr agents", items: ext.items }]);
-  });
-
-  it("preserves CRLF line endings and handles trailing spaces on AGENTS.md section markers", async () => {
-    const {
-      inspectAgentInstructions,
-      removeAgentInstructions,
-      setAgentInstructions
-    } = await import("@an-dr/commits-core-protocol/agentReport");
-
-    const crlf = "# Project\r\n\r\nNotes.\r\n";
-    const installed = setAgentInstructions(crlf);
-    expect(installed).not.toMatch(/(?<!\r)\n/);
-    expect(inspectAgentInstructions(installed)).toBe("current");
-
-    const withTrailingSpaces =
-      "<!-- ai-section:begin id=commits mode=permanent -->   \nOld body\n<!-- ai-section:end id=commits -->  \n";
-    expect(inspectAgentInstructions(withTrailingSpaces)).toBe("outdated");
-    const updated = setAgentInstructions(withTrailingSpaces);
-    expect(updated.match(/ai-section:begin/g)?.length).toBe(1);
-    expect(inspectAgentInstructions(updated)).toBe("current");
-    expect(removeAgentInstructions(withTrailingSpaces)).toBeNull();
   });
 });

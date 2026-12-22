@@ -8,6 +8,8 @@
 
 ### Fixed
 
+- An author whose email address has capital letters gets their own Gravatar picture
+- Installing or removing the Commits AI instructions leaves `AGENTS.md` alone, and says why, when the end of the section is missing
 - The settings `commits.commitPanel.autoTabHeight` and `commits.experimental.newGraphVisual` take effect
 - The diff panel shows Git's own diff when an external diff tool is configured with `diff.external`
 - The details of a repository's first commit no longer show an empty parent

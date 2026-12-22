@@ -3,6 +3,8 @@
 
 use std::cell::RefCell;
 
+use commits_core::agent_instructions::{self, Change};
+use commits_core::avatar::{gravatar_url, Unknown};
 use commits_core::git_parsers::parse_submodule_entries;
 use commits_core::operation::Operation;
 use commits_core::system::Answer;
@@ -14,9 +16,12 @@ use serde_json::{json, Value};
 mod boundary;
 
 #[derive(Deserialize)]
-#[serde(tag = "name", rename_all = "camelCase")]
+#[serde(tag = "name", rename_all = "camelCase", rename_all_fields = "camelCase")]
 enum Call {
     ParseSubmoduleEntries { output: String },
+    InspectAgentInstructions { agents_md: Option<String> },
+    ChangeAgentInstructions { agents_md: Option<String>, change: Change },
+    GravatarUrl { email: String, unknown: Unknown },
 }
 
 /// Runs one call. A request it cannot read is a mistake in the caller.
@@ -24,6 +29,14 @@ pub fn answer(request: &str) -> String {
     let call = serde_json::from_str(request).expect("a call the core knows");
     let reply: Value = match call {
         Call::ParseSubmoduleEntries { output } => json!(parse_submodule_entries(&output)),
+        Call::InspectAgentInstructions { agents_md } => json!(agent_instructions::inspect(agents_md.as_deref())),
+        Call::ChangeAgentInstructions { agents_md, change } => {
+            match agent_instructions::change(agents_md.as_deref(), change) {
+                Ok(text) => json!({ "text": text }),
+                Err(error) => json!({ "error": error }),
+            }
+        }
+        Call::GravatarUrl { email, unknown } => json!(gravatar_url(&email, unknown)),
     };
     reply.to_string()
 }
