@@ -4,6 +4,9 @@ use commits_git::GitRunner;
 use serde_json::{json, Value};
 
 use commits_core::git_parsers::author_identity_args;
+use commits_core::operation::Operation;
+
+use super::core_host::run_operation;
 
 const DEFAULT_TIMEOUT_MS: u32 = 30_000;
 const LONG_TIMEOUT_MS: u32 = 120_000;
@@ -41,13 +44,12 @@ pub fn run_action(runner: &GitRunner, repo: &str, command: &str, message: &Value
 
     let status = match command {
         "stageFiles" => {
-            let files = str_array("files");
-            if files.is_empty() {
-                None
+            if repo.is_empty() {
+                Some("No repository is open.".into())
             } else {
-                let mut args = vec!["add".into(), "--".into()];
-                args.extend(files);
-                run(args, DEFAULT_TIMEOUT_MS)
+                let files = str_array("files");
+                let status = run_operation(runner, repo, Operation::StageFiles { files });
+                status.as_str().map(str::to_string)
             }
         }
         "unstageFiles" => {

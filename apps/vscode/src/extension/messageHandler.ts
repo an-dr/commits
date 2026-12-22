@@ -31,9 +31,9 @@ import {
   cleanWorkingTree,
   discardFiles,
   setAuthorIdentity,
-  stageFiles,
   unstageFiles
 } from "@an-dr/commits-core-backend/actions/workingTree";
+import { stageFiles, workingTreeChanges } from "@an-dr/commits-core-backend/coreHost";
 import { createGit, GitClient } from "@an-dr/commits-core-backend/gitClient";
 import { authorIdentity } from "@an-dr/commits-core-backend/queries/authorIdentity";
 import { commitComparison } from "@an-dr/commits-core-backend/queries/commitComparison";
@@ -41,7 +41,6 @@ import { commitDetails } from "@an-dr/commits-core-backend/queries/commitDetails
 import { commitFileStats } from "@an-dr/commits-core-backend/queries/commitFileStats";
 import { fullDiffContent } from "@an-dr/commits-core-backend/queries/fullDiffContent";
 import { submoduleStatus } from "@an-dr/commits-core-backend/queries/submoduleStatus";
-import { workingTreeChanges } from "@an-dr/commits-core-backend/queries/workingTreeChanges";
 import { reviewGit } from "@an-dr/commits-core-backend/reviews/reviewGit";
 import { reviewStore } from "@an-dr/commits-core-backend/reviews/reviewStore";
 import { abbrevCommit } from "@an-dr/commits-core-backend/utils/string";
@@ -200,7 +199,7 @@ export function registerMessageHandlers(
   registerAction("mergeBranch", (msg) => mergeBranch(gitClient.getInstance(), msg));
   registerAction("mergeCommit", (msg) => mergeCommit(gitClient.getInstance(), msg));
   registerAction("rebase", (msg) => rebase(gitClient.getInstance(), msg));
-  registerAction("stageFiles", (msg) => stageFiles(gitClient.getInstance(), msg));
+  registerAction("stageFiles", (msg) => stageFiles(gitClient, msg));
   registerAction("unstageFiles", (msg) => unstageFiles(gitClient.getInstance(), msg));
   registerAction("cleanWorkingTree", (msg) => cleanWorkingTree(gitClient.getInstance(), msg));
   registerAction("discardFiles", (msg) => discardFiles(gitClient.getInstance(), msg));
@@ -259,7 +258,7 @@ export function registerMessageHandlers(
   bridge.onMessage("workingTreeChanges", async () => {
     bridge.post({
       command: "workingTreeChanges",
-      ...(await workingTreeChanges(gitClient.getInstance(), gitClient.withEnv))
+      ...(await workingTreeChanges(gitClient))
     });
   });
 

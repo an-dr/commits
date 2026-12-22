@@ -23,9 +23,19 @@ Commits runs the installed `git` and reads its output. What Git refuses, Commits
 - **Values from the page are not trusted as options.** A branch name that starts with `-` is left out of the history query, and a revision is checked before a diff uses it. Arguments are passed as a list, never through a shell.
 - **The repository's own index is not used for calculations.** Finding renames among untracked files works on a temporary copy.
 
-## One core reads Git's output
+## One core for both products
 
-What both products must do the same way belongs in `crates/core` ([ADR-028](adr/ADR-028-keep-the-git-logic-in-one-rust-core.md)). The desktop app calls it as ordinary Rust. The extension compiles `commits_core.wasm` when it first needs it, which takes a few milliseconds, and runs every call in a new instance, so a call that fails leaves nothing behind.
+What both products must do the same way belongs in `crates/core` ([ADR-028](adr/ADR-028-keep-the-git-logic-in-one-rust-core.md)). The desktop app calls it as ordinary Rust. The extension compiles `commits_core.wasm` when it first needs it, which takes a few milliseconds, and runs every call and operation in a new instance, so one that fails leaves nothing behind.
+
+The core touches nothing itself. When an operation needs Git or a file, its `async` function asks through `System`, and the host does the work:
+
+1. The host starts the operation and gets a list of requests, such as three Git commands.
+2. It carries them out at the same time, and resumes the operation with all the answers.
+3. This repeats until the operation returns its reply.
+
+- **A request is placed when its method is called, not when its result is awaited.** Call several methods first and await them afterwards, and they run together.
+- **A host always answers.** A command that fails or is stopped is an answer too, and the core decides what it means.
+- **The host deletes the temporary copies of Git's index** when the operation ends, even when the core fails.
 
 A failure in the core reaches the extension as an error that names the call and the Rust source line.
 

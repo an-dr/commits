@@ -6,6 +6,7 @@
 
 - The diff panel shows Git's own diff when an external diff tool is configured with `diff.external`
 - The details of a repository's first commit no longer show an empty parent
+- Staging files and reading the working tree stop after a time limit instead of waiting for a hung Git
 
 ## [5.1.0] - 2026-12-21
 
