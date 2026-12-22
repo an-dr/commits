@@ -6,8 +6,7 @@ use std::path::Path;
 use commits_git::GitRunner;
 use serde_json::{json, Value};
 
-use super::graph_backend::GitGraphBackend;
-use super::in_progress::read_in_progress;
+use super::queries::GitQueries;
 use super::working_tree_actions::run_action;
 
 const CASES: &str = include_str!("../../../../../packages/core-protocol/cases/git.json");
@@ -92,33 +91,17 @@ impl Repository<'_> {
             },
             Value::Array(items) => items.iter().map(|item| self.fill(item)).collect(),
             Value::Object(fields) => {
-                Value::Object(fields.iter().map(|(key, field)| (key.clone(), self.fill(field))).collect())
+                let name = |key: &String| self.fill(&json!(key)).as_str().unwrap().to_string();
+                Value::Object(fields.iter().map(|(key, field)| (name(key), self.fill(field))).collect())
             }
             _ => value.clone(),
         }
     }
 
     fn answer(&self, message: &Value) -> Value {
-        let repo = self.name();
-        let graph = GitGraphBackend::new(self.runner.clone());
-        let text = |key: &str| message[key].as_str().unwrap_or_default();
-        match text("command") {
-            "repoInProgress" => {
-                json!({ "command": "repoInProgress", "state": read_in_progress(&self.runner, &repo) })
-            }
-            "commitDetails" => graph.load_commit_details(&repo, text("commitHash")),
-            "commitFileStats" => graph.load_commit_file_stats(&repo, text("commitHash")),
-            "workingTreeChanges" => graph.load_working_tree_changes(&repo),
-            "fullDiffContent" => graph.load_full_diff(
-                &repo,
-                text("fromHash"),
-                text("toHash"),
-                text("oldFilePath"),
-                text("newFilePath"),
-                text("type"),
-                message["staged"].as_bool(),
-            ),
-            _ => run_action(&self.runner, &repo, message).expect("a known command"),
-        }
+        GitQueries::new(self.runner.clone())
+            .answer(&self.name(), message)
+            .or_else(|| run_action(&self.runner, &self.name(), message))
+            .expect("a query or an action")
     }
 }

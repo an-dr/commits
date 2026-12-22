@@ -7,7 +7,6 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Arc;
 use std::thread;
@@ -29,16 +28,15 @@ use crate::sources::SourcesReader;
 
 use super::agent_report::{self, AgentReports};
 use commits_core::git_parsers::{parse_submodule_entries, SubmoduleView};
-use super::graph_backend::{GitGraphBackend, MAX_LOADED_COMMITS};
 use super::gravatar::gravatar_url;
 use super::health::{read_health, RepositoryHealth};
-use super::in_progress::{read_in_progress, InProgressState};
 use super::repo_manager::{normalize_key, RepositoryManager};
 use super::settings_doc::{
     default_settings, navigation_max_commits, parse_settings, validate_settings,
 };
 use super::skill_updates;
 use super::state::StateStore;
+use super::queries::GitQueries;
 use super::working_tree_actions::run_action;
 
 const COMMITS_REPO_URL: &str = "https://github.com/an-dr/commits.git";
@@ -105,21 +103,10 @@ enum CoreEvent {
         generation: u64,
         health: RepositoryHealth,
     },
-    FullDiff {
-        sequence: u64,
-        response: Value,
-    },
-    InProgress {
+    QueryAnswered {
         request: u64,
         repo: String,
-        state: Option<InProgressState>,
-    },
-    Comparison {
-        sequence: u64,
-        response: Value,
-    },
-    CommitsLoaded {
-        response: Value,
+        reply: Value,
     },
     ActionCompleted {
         repo: String,
@@ -152,7 +139,7 @@ enum CoreEvent {
 
 pub struct CommitsCore {
     runner: GitRunner,
-    graph: Arc<GitGraphBackend>,
+    queries: Arc<GitQueries>,
     watcher: RepoWatcher,
     settings_store: SettingsStore,
     state_store: StateStore,
@@ -169,7 +156,9 @@ pub struct CommitsCore {
     watch_request_id: u32,
     latest_health: Option<RepositoryHealth>,
     health_generation: u64,
-    in_progress_request: u64,
+    /// The last request for each kind of query of which only the newest answer counts.
+    latest_queries: HashMap<&'static str, u64>,
+    query_request: u64,
 
     submodules: HashMap<String, Vec<SubmoduleView>>,
     requested_submodule_roots: HashSet<String>,
@@ -186,8 +175,6 @@ pub struct CommitsCore {
     app_version: String,
 
     // Sequencing & launch coordination
-    full_diff_seq: Arc<AtomicU64>,
-    comparison_seq: Arc<AtomicU64>,
     nav_generation: u64,
     startup_launch: Option<LaunchData>,
     last_launch_sequence: Option<u32>,
@@ -226,10 +213,10 @@ impl CommitsCore {
             let repo = repo.to_string_lossy().into_owned();
             let _ = report_tx.send(CoreEvent::AgentReport { repo, report });
         });
-        let graph = Arc::new(GitGraphBackend::new(runner.clone()));
+        let queries = Arc::new(GitQueries::new(runner.clone()));
         Self {
             runner,
-            graph,
+            queries,
             watcher,
             settings_store: SettingsStore::default(),
             state_store: StateStore::open(state_dir),
@@ -245,7 +232,8 @@ impl CommitsCore {
             watch_request_id: 0,
             latest_health: None,
             health_generation: 0,
-            in_progress_request: 0,
+            latest_queries: HashMap::new(),
+            query_request: 0,
             submodules: HashMap::new(),
             requested_submodule_roots: HashSet::new(),
             scanning_submodule_roots: HashSet::new(),
@@ -256,8 +244,6 @@ impl CommitsCore {
             install_status: String::from("hidden"),
             install_registration: String::from("unregistered"),
             app_version: String::from(env!("CARGO_PKG_VERSION")),
-            full_diff_seq: Arc::new(AtomicU64::new(0)),
-            comparison_seq: Arc::new(AtomicU64::new(0)),
             nav_generation: 0,
             startup_launch: Some(startup_launch),
             last_launch_sequence: None,
@@ -632,260 +618,34 @@ impl CommitsCore {
                 }
             }
             "saveRepoState" => {}
-            "loadBranches" => {
-                let show_remote = message
-                    .get("showRemoteBranches")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(true);
-                let hard = message
-                    .get("hard")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false);
-                let Some(repo) = self.current_repository.clone() else {
-                    self.send_page(json!({
-                        "command": "loadBranches",
-                        "branches": [],
-                        "head": null,
-                        "hard": hard,
-                        "isRepo": false,
-                    }));
-                    return;
-                };
-                let graph = Arc::clone(&self.graph);
-                let tx = self.tx.clone();
-                thread::spawn(move || {
-                    let response = graph.load_branches(&repo, show_remote, hard);
-                    let _ = tx.send(CoreEvent::PageMessage(response));
-                });
+            "authorIdentity" | "commitComparison" | "commitDetails" | "commitFileStats" | "fullDiffContent"
+            | "loadBranches" | "repoInProgress" | "workingTreeChanges" => {
+                let repo = self.current_repository.clone().unwrap_or_default();
+                self.ask(repo, message);
             }
             "loadCommits" => {
-                if let Some(repo) = message.get("repo").and_then(Value::as_str) {
-                    if !repo.is_empty() {
-                        self.select_repository(repo, false);
-                    }
+                if let Some(repo) = message["repo"].as_str().filter(|repo| !repo.is_empty()) {
+                    self.select_repository(repo, false);
                 }
-                let hard = message
-                    .get("hard")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false);
-                let Some(repo) = self.current_repository.clone() else {
-                    self.send_page(json!({
-                        "command": "loadCommits",
-                        "commits": [],
-                        "head": null,
-                        "moreCommitsAvailable": false,
-                        "hard": hard,
-                    }));
-                    return;
-                };
-                let branch_name = message
-                    .get("branchName")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_string();
-                let branches: Option<Vec<String>> = message
-                    .get("branches")
-                    .and_then(Value::as_array)
-                    .map(|arr| {
-                        arr.iter()
-                            .filter_map(|v| v.as_str().map(str::to_string))
-                            .collect()
-                    });
-                let max_commits = message
-                    .get("maxCommits")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(300) as usize;
-                let show_remote = message
-                    .get("showRemoteBranches")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(true);
-
-                let graph = Arc::clone(&self.graph);
-                let tx = self.tx.clone();
-                thread::spawn(move || {
-                    let response = graph.load_commits(
-                        &repo,
-                        &branch_name,
-                        branches.as_deref(),
-                        max_commits,
-                        show_remote,
-                        hard,
-                    );
-                    let _ = tx.send(CoreEvent::CommitsLoaded { response });
-                });
-            }
-            "commitStats" => {
-                let Some(repo) = message.get("repo").and_then(Value::as_str).map(str::to_string) else {
-                    return;
-                };
-                let request_id = message["requestId"].clone();
-                let hashes = message["hashes"].clone();
-                let download = message["download"].as_bool().unwrap_or(false);
-                let graph = Arc::clone(&self.graph);
-                let tx = self.tx.clone();
-                thread::spawn(move || {
-                    let hashes: Vec<&str> =
-                        hashes.as_array().into_iter().flatten().filter_map(Value::as_str).collect();
-                    let response = graph.load_commit_stats(&repo, &request_id, &hashes, download);
-                    let _ = tx.send(CoreEvent::PageMessage(response));
-                });
-            }
-            "remoteTags" => {
-                let Some(repo) = message.get("repo").and_then(Value::as_str).map(str::to_string) else {
-                    return;
-                };
-                let graph = Arc::clone(&self.graph);
-                let tx = self.tx.clone();
-                thread::spawn(move || {
-                    let _ = tx.send(CoreEvent::PageMessage(graph.load_remote_tags(&repo)));
-                });
-            }
-            "commitDetails" => {
-                let (Some(repo), Some(hash)) = (
-                    self.current_repository.clone(),
-                    message.get("commitHash").and_then(Value::as_str),
-                ) else {
-                    return;
-                };
-                let hash = hash.to_string();
-                let graph = Arc::clone(&self.graph);
-                let tx = self.tx.clone();
-                thread::spawn(move || {
-                    let response = graph.load_commit_details(&repo, &hash);
-                    let _ = tx.send(CoreEvent::PageMessage(response));
-                });
-            }
-            "commitFileStats" => {
-                let (Some(repo), Some(hash)) = (
-                    self.current_repository.clone(),
-                    message.get("commitHash").and_then(Value::as_str),
-                ) else {
-                    return;
-                };
-                let hash = hash.to_string();
-                let graph = Arc::clone(&self.graph);
-                let tx = self.tx.clone();
-                thread::spawn(move || {
-                    let response = graph.load_commit_file_stats(&repo, &hash);
-                    let _ = tx.send(CoreEvent::PageMessage(response));
-                });
-            }
-            "workingTreeChanges" => {
                 let repo = self.current_repository.clone().unwrap_or_default();
-                let graph = Arc::clone(&self.graph);
-                let tx = self.tx.clone();
-                thread::spawn(move || {
-                    let response = graph.load_working_tree_changes(&repo);
-                    let _ = tx.send(CoreEvent::PageMessage(response));
-                });
+                self.ask(repo, message);
             }
-            "reviewStore" | "reviewGit" => {
-                let repo = message
-                    .get("repo")
-                    .and_then(Value::as_str)
-                    .map(str::to_string)
-                    .or_else(|| self.current_repository.clone());
-                let Some(repo) = repo else {
+            // These name their repository: a review stays open when another one is selected.
+            "commitStats" | "remoteTags" | "reviewGit" => {
+                let repo = message["repo"].as_str().map(str::to_string);
+                if let Some(repo) = repo.or_else(|| self.current_repository.clone()) {
+                    self.ask(repo, message);
+                }
+            }
+            "reviewStore" => {
+                let repo = message["repo"].as_str().map(str::to_string);
+                let Some(repo) = repo.or_else(|| self.current_repository.clone()) else {
                     return;
                 };
-                let graph = Arc::clone(&self.graph);
-                let tx = self.tx.clone();
-                let is_store = command == "reviewStore";
-                let message = message.clone();
-                thread::spawn(move || {
-                    let response = if is_store {
-                        super::review_store::handle(&repo, &message)
-                    } else {
-                        graph.review_git(&repo, &message)
-                    };
-                    let _ = tx.send(CoreEvent::PageMessage(response));
-                });
-            }
-            "commitComparison" => {
-                let Some(repo) = self.current_repository.clone() else {
-                    return;
-                };
-                let from_hash = message
-                    .get("fromHash")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_string();
-                let to_hash = message
-                    .get("toHash")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_string();
-                let seq = self.comparison_seq.fetch_add(1, Ordering::Relaxed) + 1;
-                let graph = Arc::clone(&self.graph);
                 let tx = self.tx.clone();
                 thread::spawn(move || {
-                    let response = graph.load_comparison(&repo, &from_hash, &to_hash);
-                    let _ = tx.send(CoreEvent::Comparison {
-                        sequence: seq,
-                        response,
-                    });
+                    let _ = tx.send(CoreEvent::PageMessage(super::review_store::handle(&repo, &message)));
                 });
-            }
-            "fullDiffContent" => {
-                let Some(repo) = self.current_repository.clone() else {
-                    return;
-                };
-                let from_hash = message
-                    .get("fromHash")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_string();
-                let to_hash = message
-                    .get("toHash")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_string();
-                let old_path = message
-                    .get("oldFilePath")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_string();
-                let new_path = message
-                    .get("newFilePath")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_string();
-                let change_type = message
-                    .get("type")
-                    .and_then(Value::as_str)
-                    .unwrap_or("M")
-                    .to_string();
-                let staged = message.get("staged").and_then(Value::as_bool);
-                let seq = self.full_diff_seq.fetch_add(1, Ordering::Relaxed) + 1;
-                let graph = Arc::clone(&self.graph);
-                let tx = self.tx.clone();
-                thread::spawn(move || {
-                    let response = graph.load_full_diff(
-                        &repo,
-                        &from_hash,
-                        &to_hash,
-                        &old_path,
-                        &new_path,
-                        &change_type,
-                        staged,
-                    );
-                    let _ = tx.send(CoreEvent::FullDiff {
-                        sequence: seq,
-                        response,
-                    });
-                });
-            }
-            "authorIdentity" => {
-                let repo = self.current_repository.clone().unwrap_or_default();
-                let graph = Arc::clone(&self.graph);
-                let tx = self.tx.clone();
-                thread::spawn(move || {
-                    let response = graph.load_author_identity(&repo);
-                    let _ = tx.send(CoreEvent::PageMessage(response));
-                });
-            }
-            "repoInProgress" => {
-                self.send_in_progress();
             }
             "submoduleStatus" => {
                 let repo = self.current_repository.clone().unwrap_or_default();
@@ -1217,31 +977,10 @@ impl CommitsCore {
                 self.latest_health = Some(health);
                 self.send_page(payload);
             }
-            CoreEvent::FullDiff { sequence, response } => {
-                if sequence == self.full_diff_seq.load(Ordering::Relaxed) {
-                    self.send_page(response);
-                }
-            }
-            CoreEvent::InProgress { request, repo, state } => {
-                let same_repo = self.current_repository.as_deref() == Some(repo.as_str());
-                if same_repo && request == self.in_progress_request {
-                    self.send_page(json!({ "command": "repoInProgress", "state": state }));
-                }
-            }
-            CoreEvent::Comparison { sequence, response } => {
-                if sequence == self.comparison_seq.load(Ordering::Relaxed) {
-                    self.send_page(response);
-                }
-            }
-            CoreEvent::CommitsLoaded { response } => {
-                self.send_page(response);
-                if let Some(target) = self.pending_navigation.take() {
-                    self.execute_navigation(target);
-                }
-            }
+            CoreEvent::QueryAnswered { request, repo, reply } => self.receive_reply(request, &repo, reply),
             CoreEvent::ActionCompleted { repo, response } => {
                 if !repo.is_empty() {
-                    self.graph.invalidate(&repo);
+                    self.queries.invalidate(&repo);
                 }
                 self.send_page(response);
                 self.refresh_health();
@@ -1263,7 +1002,7 @@ impl CommitsCore {
                 }
             }
             CoreEvent::SubmoduleUpdated { root, status } => {
-                self.graph.invalidate(&root);
+                self.queries.invalidate(&root);
                 self.send_page(json!({
                     "command": "submoduleUpdate",
                     "status": status,
@@ -1305,7 +1044,7 @@ impl CommitsCore {
                 }
                 match event.kind {
                     WatchKind::Full => {
-                        self.graph.invalidate(&event.repository);
+                        self.queries.invalidate(&event.repository);
                         self.refresh_health();
                         self.send_page(json!({ "command": "refresh", "scope": "all" }));
                     }
@@ -1326,21 +1065,21 @@ impl CommitsCore {
                 match hash {
                     Some(hash) => {
                         if let Some(repo) = self.current_repository.clone() {
-                            let max_commits =
-                                navigation_max_commits(&self.settings).clamp(1, MAX_LOADED_COMMITS);
+                            let max_commits = navigation_max_commits(&self.settings);
                             let branch_name = if is_branch { label } else { String::new() };
-                            let graph = Arc::clone(&self.graph);
+                            let message = json!({
+                                "command": "loadCommits",
+                                "branchName": branch_name,
+                                "maxCommits": max_commits,
+                                "showRemoteBranches": true,
+                                "hard": true,
+                            });
+                            let queries = Arc::clone(&self.queries);
                             let tx = self.tx.clone();
                             thread::spawn(move || {
-                                let response = graph.load_commits(
-                                    &repo,
-                                    &branch_name,
-                                    None,
-                                    max_commits,
-                                    true,
-                                    true,
-                                );
-                                let _ = tx.send(CoreEvent::PageMessage(response));
+                                if let Some(reply) = queries.answer(&repo, &message) {
+                                    let _ = tx.send(CoreEvent::PageMessage(reply));
+                                }
                                 let _ = tx.send(CoreEvent::PageMessage(json!({
                                     "command": "standaloneNavigate",
                                     "hash": hash,
@@ -1417,19 +1156,43 @@ impl CommitsCore {
         });
     }
 
-    fn send_in_progress(&mut self) {
-        let Some(repo) = self.current_repository.clone() else {
-            self.send_page(json!({ "command": "repoInProgress", "state": null }));
-            return;
-        };
-        self.in_progress_request += 1;
-        let request = self.in_progress_request;
-        let runner = self.runner.clone();
+    /// Answers a query on a thread of its own.
+    fn ask(&mut self, repo: String, message: Value) {
+        self.query_request += 1;
+        let request = self.query_request;
+        if let Some(kind) = newest_only(&message) {
+            self.latest_queries.insert(kind, request);
+        }
+        let queries = Arc::clone(&self.queries);
         let tx = self.tx.clone();
         thread::spawn(move || {
-            let state = read_in_progress(&runner, &repo);
-            let _ = tx.send(CoreEvent::InProgress { request, repo, state });
+            if let Some(reply) = queries.answer(&repo, &message) {
+                let _ = tx.send(CoreEvent::QueryAnswered { request, repo, reply });
+            }
         });
+    }
+
+    fn receive_reply(&mut self, request: u64, repo: &str, reply: Value) {
+        if newest_only(&reply).is_some_and(|kind| self.latest_queries.get(kind) != Some(&request)) {
+            return;
+        }
+        let of_another = self.current_repository.as_deref().unwrap_or_default() != repo;
+        if reply["command"] == "repoInProgress" && of_another {
+            return;
+        }
+        let commits = reply["command"] == "loadCommits";
+        self.send_page(reply);
+        // The page can go to a commit once it has the list.
+        if commits {
+            if let Some(target) = self.pending_navigation.take() {
+                self.execute_navigation(target);
+            }
+        }
+    }
+
+    fn send_in_progress(&mut self) {
+        let repo = self.current_repository.clone().unwrap_or_default();
+        self.ask(repo, json!({ "command": "repoInProgress" }));
     }
 
     fn send_repos(&mut self) {
@@ -1557,7 +1320,7 @@ impl CommitsCore {
         let diff = message.get("diff").cloned();
         let repo = self.current_repository.clone().unwrap_or_default();
         let runner = self.runner.clone();
-        let graph = Arc::clone(&self.graph);
+        let queries = Arc::clone(&self.queries);
         let tx = self.tx.clone();
 
         thread::spawn(move || {
@@ -1576,7 +1339,7 @@ impl CommitsCore {
                     .and_then(Value::as_str)
                     .unwrap_or("");
                 let change_type = diff_obj.get("type").and_then(Value::as_str).unwrap_or("M");
-                let base = graph.resolve_diff_base(&repo, from_hash, to_hash);
+                let base = queries.diff_base(&repo, from_hash, to_hash);
                 let left_bytes = if change_type == "A" {
                     Vec::new()
                 } else {
@@ -1862,6 +1625,12 @@ fn installed_message(fresh: bool) -> &'static str {
     } else {
         "Commits is installed. Restart it to use the new version."
     }
+}
+
+/// The page shows one of these at a time and does not say which it waits for,
+/// so an answer that a newer request overtook is dropped.
+fn newest_only(message: &Value) -> Option<&'static str> {
+    ["commitComparison", "fullDiffContent", "repoInProgress"].into_iter().find(|kind| message["command"] == *kind)
 }
 
 /// The rows of the repository dropdown: every repository the user opened, at
