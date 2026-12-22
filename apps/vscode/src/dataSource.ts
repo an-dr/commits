@@ -323,6 +323,7 @@ export class DataSource {
     try {
       return await this.gitFactory(repo, this.getGitPath()).raw([
         "diff",
+        "--no-ext-diff",
         "--submodule=log",
         ...revisions,
         "--",

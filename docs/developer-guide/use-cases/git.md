@@ -53,7 +53,7 @@ Everyday work with a repository: reading its history and changing it.
 - **Actor**: Developer.
 - **Goal**: combine finished work.
 - **Flow**: right-click a branch → Merge into current branch… → confirm.
-- **Success**: the current branch contains the other's commits. When Git finds conflicts, Commits says that a merge is in progress and offers to continue or abort it. The desktop app does not do this yet (BUG-010 in [Technical debt](../techdebt.md)).
+- **Success**: the current branch contains the other's commits. When Git finds conflicts, Commits says that a merge is in progress and offers to continue or abort it.
 
 ### UC-GIT-08: Exchange work with a remote
 
