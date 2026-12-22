@@ -17,6 +17,8 @@ pub struct GitCommand {
     /// What the command reads from its standard input.
     pub input: String,
     pub env: BTreeMap<String, String>,
+    /// The command may ask for a password. The host gives it its prompt.
+    pub credentials: bool,
     pub timeout_ms: u32,
 }
 
@@ -52,6 +54,9 @@ pub enum Request {
     /// when the operation ends, however it ends.
     #[serde(rename_all = "camelCase")]
     CopyIndex { git_dir: String },
+    /// Which of these files or folders exist. A path is relative to the
+    /// repository, or absolute where Git names it so.
+    FilesExist { paths: Vec<String> },
 }
 
 /// The host's answer to a [`Request`] of the same kind.
@@ -61,6 +66,7 @@ pub enum Answer {
     Git(GitOutput),
     /// Where the copy is, or nothing when it could not be made.
     CopyIndex { path: Option<String> },
+    FilesExist { exist: Vec<bool> },
 }
 
 #[derive(Default)]
@@ -94,6 +100,16 @@ impl System {
             match answer.await {
                 Answer::CopyIndex { path } => path,
                 other => panic!("a copy of the index was answered with {other:?}"),
+            }
+        }
+    }
+
+    pub fn files_exist(&self, paths: Vec<String>) -> impl Future<Output = Vec<bool>> {
+        let answer = self.ask(Request::FilesExist { paths });
+        async {
+            match answer.await {
+                Answer::FilesExist { exist } => exist,
+                other => panic!("a check for files was answered with {other:?}"),
             }
         }
     }
