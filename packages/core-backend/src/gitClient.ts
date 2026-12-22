@@ -155,7 +155,9 @@ export function gitClientFactory(repoPath: string, gitPath: string, askpass?: As
 
   return {
     getInstance: (): SimpleGit => git,
-    run: (command: GitCommand): Promise<GitOutput> => runGit(repoPath, gitPath, command, askpass),
+    /** Runs in `repo`, for work that must not follow when another repository is selected. */
+    run: (command: GitCommand, repo = repoPath): Promise<GitOutput> =>
+      runGit(repo, gitPath, command, askpass),
     getRepo: () => repoPath,
     setRepo(newRepoPath: string) {
       repoPath = newRepoPath;
