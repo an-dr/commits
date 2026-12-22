@@ -47,9 +47,14 @@ fn carry_out(runner: &GitRunner, repo: &str, request: Request) -> (Answer, Optio
             let path = copy.as_ref().map(|(_, path)| path.clone());
             (Answer::CopyIndex { path }, copy.map(|(folder, _)| folder))
         }
+        Request::FilesExist { paths } => {
+            let exist = paths.iter().map(|path| Path::new(repo).join(path).exists()).collect();
+            (Answer::FilesExist { exist }, None)
+        }
     }
 }
 
+/// `credentials` changes nothing here: every command gets the app's password prompt.
 fn run_git(runner: &GitRunner, repo: &str, command: GitCommand) -> GitOutput {
     let env = command.env.into_iter().collect();
     let result = runner.run_with_input(repo, command.args, env, command.timeout_ms, command.input.into_bytes());
