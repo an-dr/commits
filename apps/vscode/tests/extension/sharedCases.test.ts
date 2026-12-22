@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DataSource } from "@/dataSource";
 import { registerMessageHandlers } from "@/extension/messageHandler";
+import { type RemoteOperation, runRemoteOperationWithGit } from "@/extension/remoteOperations";
 
 /**
  * Runs the cases both products must answer the same way. The desktop app runs
@@ -16,7 +17,8 @@ import { registerMessageHandlers } from "@/extension/messageHandler";
  */
 
 type Step = { write?: string; text?: string; delete?: string; git?: string[]; fails?: boolean };
-type Exchange = { message: { command: string }; reply: unknown };
+/** A page message with its reply, or a Git command that shows what the messages did. */
+type Exchange = { message: { command: string }; reply: object } | { git: string[]; prints: string };
 type Case = { name: string; setup: Step[]; exchange: Exchange[] };
 
 const CASES: Case[] = JSON.parse(
@@ -54,11 +56,17 @@ function setUp(steps: Step[]) {
   }
 }
 
-/** Replaces `{repo}` with the path and `{<revision>}` with its hash. */
+/**
+ * Replaces `{repo}` with the path and `{<revision>}` with its hash. `{error}`
+ * stands for any error text: Git's own words differ between versions.
+ */
 function fill<T>(value: T): T {
   return JSON.parse(JSON.stringify(value), (_key, field) => {
     const name = typeof field === "string" ? /^\{(.+)\}$/.exec(field)?.[1] : undefined;
-    return name === undefined ? field : name === "repo" ? repo : git(["rev-parse", name]);
+    if (name === undefined) {
+      return field;
+    }
+    return name === "repo" ? repo : name === "error" ? { error: true } : git(["rev-parse", name]);
   });
 }
 
@@ -78,7 +86,9 @@ function createHandlers() {
       gitClient,
       dataSource: new DataSource(gitClient, () => "git"),
       gitStatusMonitor: { selectRepo: vi.fn() },
-      repoFileWatcher: { start: vi.fn() }
+      repoFileWatcher: { start: vi.fn() },
+      runRemoteOperation: (operation: RemoteOperation) =>
+        runRemoteOperationWithGit(() => "git")(operation, repo, {})
     } as never
   );
   void handlers.get("selectRepo")!({ command: "selectRepo", repo } as never);
@@ -96,10 +106,19 @@ describe("shared cases", () => {
   it.each(CASES)("$name", async ({ setup, exchange }) => {
     setUp(setup);
     const answer = createHandlers();
-    for (const { message, reply } of exchange) {
+    for (const step of exchange) {
+      if ("git" in step) {
+        expect(git(step.git)).toBe(step.prints);
+        continue;
+      }
       // Each message sees what the one before it did.
       // eslint-disable-next-line no-await-in-loop
-      expect(await answer(fill(message))).toEqual(fill(reply));
+      const actual = await answer(fill(step.message));
+      const expected = fill(step.reply) as { status?: unknown };
+      if (typeof expected.status === "object" && expected.status !== null) {
+        expected.status = expect.stringMatching(/./);
+      }
+      expect(actual).toEqual(expected);
     }
   });
 });

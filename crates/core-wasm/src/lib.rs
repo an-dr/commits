@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 
 use commits_core::git_parsers::{
-    author_identity_args, parse_author_identity, parse_remotes, parse_submodule_entries,
+    parse_author_identity, parse_remotes, parse_submodule_entries,
     parse_upstreams,
 };
 use commits_core::operation::Operation;
@@ -23,7 +23,6 @@ enum Call {
     ParseRemotes { output: String },
     ParseSubmoduleEntries { output: String },
     ParseAuthorIdentity { output: String },
-    AuthorIdentityArgs { user: String, email: String, scope: String },
 }
 
 /// Runs one call. A request it cannot read is a mistake in the caller.
@@ -34,9 +33,6 @@ pub fn answer(request: &str) -> String {
         Call::ParseRemotes { output } => json!(parse_remotes(&output)),
         Call::ParseSubmoduleEntries { output } => json!(parse_submodule_entries(&output)),
         Call::ParseAuthorIdentity { output } => json!(parse_author_identity(&output)),
-        Call::AuthorIdentityArgs { user, email, scope } => {
-            json!(author_identity_args(&user, &email, &scope))
-        }
     };
     reply.to_string()
 }
@@ -74,8 +70,8 @@ mod tests {
 
     #[test]
     fn an_operation_stops_for_git_and_ends_with_its_reply() {
-        let step: Value = serde_json::from_str(&start(r#"{"name":"stageFiles","files":["a"]}"#)).unwrap();
-        let command = json!({ "kind": "git", "args": ["add", "--", "a"], "input": "", "env": {}, "credentials": false, "timeoutMs": 120_000 });
+        let step: Value = serde_json::from_str(&start(r#"{"name":"action","message":{"command":"stageFiles","files":["a"]}}"#)).unwrap();
+        let command = json!({ "kind": "git", "args": ["add", "--", "a"], "input": "", "env": {}, "credentials": false, "timeoutMs": 600_000 });
         assert_eq!(step, json!({ "requests": [[1, command]] }));
         let answer = r#"[[1,{"kind":"git","exitCode":1,"stdout":"","stderr":"no","failure":null}]]"#;
         assert_eq!(resume(answer), r#"{"done":"no"}"#);

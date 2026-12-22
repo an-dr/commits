@@ -1,6 +1,5 @@
-import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
+import { type AskpassEnvironment, gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
 import type { AskedView, CoveringView, ResponseMessage } from "@an-dr/commits-core-protocol/types";
-import type { SimpleGit } from "simple-git";
 import * as vscode from "vscode";
 
 import type { AgentStatusItem } from "@/ai/agentStatusItem";
@@ -39,7 +38,8 @@ export interface GraphServices {
   gitStatusMonitor: GitStatusMonitor;
   agentProgress: Pick<AgentStatusItem, "current" | "onDidChange" | "applyInstructions">;
   runRemoteOperation: (operation: "fetch" | "pull" | "push") => Promise<string | null>;
-  credentialGit: (repo: string) => SimpleGit;
+  /** Lets Git ask the user for a password. */
+  askpassEnv: AskpassEnvironment;
 }
 
 /**
@@ -118,7 +118,11 @@ export function attachGraphSurface(
   const { config, extensionPath, extensionState, avatarManager, repoManager } = services;
   const disposables: vscode.Disposable[] = [];
 
-  const gitClient = gitClientFactory(extensionState.getLastActiveRepo() ?? "", config.gitPath());
+  const gitClient = gitClientFactory(
+    extensionState.getLastActiveRepo() ?? "",
+    config.gitPath(),
+    services.askpassEnv
+  );
   const dataSource = new DataSource(gitClient, config.gitPath);
   let isGraphLoaded = false;
   let wasVisible = host.visible;
@@ -194,7 +198,6 @@ export function attachGraphSurface(
     avatarManager,
     repoFileWatcher,
     runRemoteOperation: services.runRemoteOperation,
-    credentialGit: services.credentialGit,
     onViewSelectedRepo: (repo) => {
       followedRepo = repo;
     },

@@ -1,39 +1,4 @@
-import {
-  checkoutBranch,
-  createBranch,
-  deleteBranch,
-  pruneLocalBranches,
-  renameBranch
-} from "@an-dr/commits-core-backend/actions/branch";
-import {
-  checkoutCommit,
-  cherrypickCommit,
-  rebase,
-  resetToCommit,
-  revertCommit
-} from "@an-dr/commits-core-backend/actions/commit";
-import { runInProgressOperation } from "@an-dr/commits-core-backend/actions/inProgress";
-import { mergeBranch, mergeCommit } from "@an-dr/commits-core-backend/actions/merge";
-import {
-  addRemote,
-  deleteRemoteBranch,
-  pullBranch,
-  pushBranch,
-  removeRemote,
-  renameRemote,
-  setDefaultRemote,
-  setRemoteUrl
-} from "@an-dr/commits-core-backend/actions/remote";
-import { updateSubmodules } from "@an-dr/commits-core-backend/actions/submodule";
-import { addTag, deleteTag, pushTag } from "@an-dr/commits-core-backend/actions/tag";
-import {
-  commitChanges,
-  cleanWorkingTree,
-  discardFiles,
-  setAuthorIdentity,
-  unstageFiles
-} from "@an-dr/commits-core-backend/actions/workingTree";
-import { stageFiles, workingTreeChanges } from "@an-dr/commits-core-backend/coreHost";
+import { type Action, runAction, workingTreeChanges } from "@an-dr/commits-core-backend/coreHost";
 import { createGit, GitClient } from "@an-dr/commits-core-backend/gitClient";
 import { authorIdentity } from "@an-dr/commits-core-backend/queries/authorIdentity";
 import { commitComparison } from "@an-dr/commits-core-backend/queries/commitComparison";
@@ -45,7 +10,6 @@ import { reviewGit } from "@an-dr/commits-core-backend/reviews/reviewGit";
 import { reviewStore } from "@an-dr/commits-core-backend/reviews/reviewStore";
 import { abbrevCommit } from "@an-dr/commits-core-backend/utils/string";
 import type { AgentInstructionsAction } from "@an-dr/commits-core-protocol/agentReport";
-import type { RepoInProgressType } from "@an-dr/commits-core-protocol/git";
 import { GitFileChangeType } from "@an-dr/commits-core-protocol/git";
 import type {
   AskedView,
@@ -53,7 +17,6 @@ import type {
   RequestMessage,
   ResponseMessage
 } from "@an-dr/commits-core-protocol/types";
-import type { SimpleGit } from "simple-git";
 import * as vscode from "vscode";
 
 import { AvatarManager } from "@/avatarManager";
@@ -111,6 +74,41 @@ function viewDiff(
   });
 }
 
+/** The page messages the shared core carries out. Remote operations go through the public commands. */
+const ACTIONS = [
+  "addRemote",
+  "addTag",
+  "checkoutBranch",
+  "checkoutCommit",
+  "cherrypickCommit",
+  "cleanWorkingTree",
+  "commitChanges",
+  "createBranch",
+  "deleteBranch",
+  "deleteRemoteBranch",
+  "deleteTag",
+  "discardFiles",
+  "inProgressAction",
+  "mergeBranch",
+  "mergeCommit",
+  "pruneLocalBranches",
+  "pullBranch",
+  "pushBranch",
+  "pushTag",
+  "rebase",
+  "removeRemote",
+  "renameBranch",
+  "renameRemote",
+  "resetToCommit",
+  "revertCommit",
+  "setAuthorIdentity",
+  "setDefaultRemote",
+  "setRemoteUrl",
+  "stageFiles",
+  "submoduleUpdate",
+  "unstageFiles"
+] as const satisfies readonly Action["command"][];
+
 export function registerMessageHandlers(
   bridge: WebviewBridge,
   deps: {
@@ -128,11 +126,6 @@ export function registerMessageHandlers(
      */
     runRemoteOperation: (operation: "fetch" | "pull" | "push") => Promise<string | null>;
     /**
-     * A Git instance for a repository that can prompt for credentials, for
-     * every action that talks to a remote.
-     */
-    credentialGit: (repo: string) => SimpleGit;
-    /**
      * Called before this view's own repository selection becomes the active
      * repository, so the caller does not echo it back to the view.
      */
@@ -147,12 +140,6 @@ export function registerMessageHandlers(
     onAgentInstructions?: (action: AgentInstructionsAction) => Promise<string | null>;
     /** Called after a review file was written or deleted, so other surfaces refresh their marks. */
     onReviewsChanged?: () => void;
-    /** Test seam for the non-interactive Git operation runner. */
-    runInProgressOperation?: (
-      repo: string,
-      type: RepoInProgressType,
-      action: "continue" | "abort"
-    ) => Promise<void>;
   }
 ) {
   const {
@@ -185,69 +172,18 @@ export function registerMessageHandlers(
 
   // --- Action handlers ---
 
-  registerAction("addTag", (msg) => addTag(gitClient.getInstance(), msg));
-  registerAction("deleteTag", (msg) => deleteTag(gitClient.getInstance(), msg));
-  registerAction("createBranch", (msg) => createBranch(gitClient.getInstance(), msg));
-  registerAction("deleteBranch", (msg) => deleteBranch(gitClient.getInstance(), msg));
-  registerAction("pruneLocalBranches", (msg) => pruneLocalBranches(gitClient.getInstance(), msg));
-  registerAction("renameBranch", (msg) => renameBranch(gitClient.getInstance(), msg));
-  registerAction("checkoutBranch", (msg) => checkoutBranch(gitClient.getInstance(), msg));
-  registerAction("checkoutCommit", (msg) => checkoutCommit(gitClient.getInstance(), msg));
-  registerAction("cherrypickCommit", (msg) => cherrypickCommit(gitClient.getInstance(), msg));
-  registerAction("revertCommit", (msg) => revertCommit(gitClient.getInstance(), msg));
-  registerAction("resetToCommit", (msg) => resetToCommit(gitClient.getInstance(), msg));
-  registerAction("mergeBranch", (msg) => mergeBranch(gitClient.getInstance(), msg));
-  registerAction("mergeCommit", (msg) => mergeCommit(gitClient.getInstance(), msg));
-  registerAction("rebase", (msg) => rebase(gitClient.getInstance(), msg));
-  registerAction("stageFiles", (msg) => stageFiles(gitClient, msg));
-  registerAction("unstageFiles", (msg) => unstageFiles(gitClient.getInstance(), msg));
-  registerAction("cleanWorkingTree", (msg) => cleanWorkingTree(gitClient.getInstance(), msg));
-  registerAction("discardFiles", (msg) => discardFiles(gitClient.getInstance(), msg));
-  registerAction("commitChanges", (msg) => commitChanges(gitClient.getInstance(), msg));
-  registerAction("setAuthorIdentity", (msg) => setAuthorIdentity(gitClient.getInstance(), msg));
-  registerAction("addRemote", (msg) => addRemote(gitClient.getInstance(), msg));
-  registerAction("renameRemote", (msg) => renameRemote(gitClient.getInstance(), msg));
-  registerAction("removeRemote", (msg) => removeRemote(gitClient.getInstance(), msg));
-  registerAction("setRemoteUrl", (msg) => setRemoteUrl(gitClient.getInstance(), msg));
-  registerAction("setDefaultRemote", (msg) => setDefaultRemote(gitClient.getInstance(), msg));
-
-  /** The selected repository's credential-carrying Git, or a failure the view shows. */
-  function remoteGit(): SimpleGit {
-    if (currentRepo === null) {
-      throw new Error(vscode.l10n.t("No repository is selected."));
-    }
-    return deps.credentialGit(currentRepo);
+  for (const action of ACTIONS) {
+    registerAction(action, async (msg) => {
+      if (currentRepo === null) {
+        throw new Error(vscode.l10n.t("No repository is selected."));
+      }
+      await runAction(gitClient, msg);
+    });
   }
-  registerAction("pushTag", (msg) => pushTag(remoteGit(), msg));
-  registerAction("pushBranch", (msg) => pushBranch(remoteGit(), msg));
-  registerAction("pullBranch", (msg) => pullBranch(remoteGit(), msg.remote, msg.branchName));
-  registerAction("deleteRemoteBranch", (msg) =>
-    deleteRemoteBranch(remoteGit(), msg.remote, msg.branchName)
-  );
-  registerAction("submoduleUpdate", () => updateSubmodules(remoteGit()));
   // Tools are a desktop setting: this host configures none, so the view never
   // offers one, and a stray request gets a plain answer rather than silence.
   registerAction("runTool", async () => {
     throw new Error(vscode.l10n.t("External tools are not available in VS Code."));
-  });
-  registerAction("inProgressAction", async (msg) => {
-    if (msg.action !== "continue" && msg.action !== "abort") {
-      throw new Error(vscode.l10n.t("Unsupported repository operation action."));
-    }
-    if (currentRepo === null) {
-      throw new Error(vscode.l10n.t("No repository is selected."));
-    }
-    const state = await dataSource.getRepoInProgress(currentRepo);
-    if (state === null || state.type !== msg.operationType) {
-      throw new Error(
-        vscode.l10n.t("The repository operation has changed. Refresh and try again.")
-      );
-    }
-    if (deps.runInProgressOperation) {
-      await deps.runInProgressOperation(currentRepo, msg.operationType, msg.action);
-    } else {
-      await runInProgressOperation(config.gitPath(), currentRepo, msg.operationType, msg.action);
-    }
   });
 
   // --- Query handlers ---

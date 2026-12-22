@@ -16,11 +16,7 @@ import { DiffDocProvider } from "@/diffDocProvider";
 import { registerGraphViews } from "@/extension/graphViews";
 import { createMaxDepthTracker } from "@/extension/maxDepthTracker";
 import { registerPublicCommands } from "@/extension/publicCommands";
-import {
-  createCredentialGit,
-  createRemoteCommands,
-  runRemoteOperationWithGit
-} from "@/extension/remoteOperations";
+import { createRemoteCommands, runRemoteOperationWithGit } from "@/extension/remoteOperations";
 import { createRepositoryCommands } from "@/extension/repositoryCommands";
 import { registerStatusBarCommands } from "@/extension/statusBarCommands";
 import { ExtensionState } from "@/extensionState";
@@ -102,7 +98,6 @@ export function initExtension(
     );
     ctx.subscriptions.push(...registerStatusBarCommands(repoManager, gitStatusMonitor, dataSource));
 
-    const credentialGit = createCredentialGit(config.gitPath);
     ctx.subscriptions.push(
       ...registerGraphViews(ctx, {
         config,
@@ -113,7 +108,7 @@ export function initExtension(
         gitStatusMonitor,
         agentProgress: agentStatusItem,
         runRemoteOperation: (operation) => remoteCommands.runQuietly(operation),
-        credentialGit: (repo) => credentialGit(repo, askpassEnv)
+        askpassEnv: () => askpassEnv
       })
     );
     ctx.subscriptions.push(

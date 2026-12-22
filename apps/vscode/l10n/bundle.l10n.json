@@ -47,8 +47,6 @@
   "Deleted in {0}": "Deleted in {0}",
   "No repository is selected.": "No repository is selected.",
   "External tools are not available in VS Code.": "External tools are not available in VS Code.",
-  "Unsupported repository operation action.": "Unsupported repository operation action.",
-  "The repository operation has changed. Refresh and try again.": "The repository operation has changed. Refresh and try again.",
   "Commits could not finish loading. Please retry.": "Commits could not finish loading. Please retry.",
   "Git is requesting credentials": "Git is requesting credentials",
   "Replace Them": "Replace Them",

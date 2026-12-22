@@ -131,6 +131,3 @@ export const parseSubmoduleEntries = (output: string) =>
 export const parseAuthorIdentity = (output: string) =>
   call<AuthorIdentity>({ name: "parseAuthorIdentity", output });
 
-/** The `git config` calls that write an identity at one level. */
-export const authorIdentityArgs = (user: string, email: string, scope: "local" | "global") =>
-  call<string[][]>({ name: "authorIdentityArgs", user, email, scope });
