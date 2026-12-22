@@ -1,8 +1,6 @@
-# ADR-004: Take the shared packages from the Commits submodule
+# ADR-VSC-004: Take the shared packages from the Commits submodule
 
-> Superseded in part by [ADR-005](ADR-005-build-the-sidebar-from-the-shared-widgets.md): the integration contract now names the `core-*` packages.
-
-Supersedes [ADR-003](ADR-003-host-independent-core-package.md) on where the core lives. Its boundary — a package consumed by name, with no `vscode` import inside it — stands.
+Superseded by [ADR-017](../ADR-017-keep-the-vs-code-extension-in-this-repository.md).
 
 ## Problem
 
@@ -17,7 +15,7 @@ The standalone Commits app copied `packages/core` from this extension and then g
 
 ## Rationale
 
-One copy of the view and its protocol is the only way the two hosts keep the same foundation. ADR-003 deferred a submodule because the interface was still moving and every edit would cost two commits and a pointer bump; the interface has since been settled by the app, and the cost of drift has proved larger than the cost of the pointer.
+One copy of the view and its protocol is the only way the two hosts keep the same foundation. ADR-VSC-003 deferred a submodule because the interface was still moving and every edit would cost two commits and a pointer bump; the interface has since been settled by the app, and the cost of drift has proved larger than the cost of the pointer.
 
 ## Consequences
 

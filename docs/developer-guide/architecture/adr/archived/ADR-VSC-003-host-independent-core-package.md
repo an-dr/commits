@@ -1,6 +1,6 @@
-# ADR-003: A host-independent core in a nested workspace package
+# ADR-VSC-003: A host-independent core in a nested workspace package
 
-Superseded by [ADR-004](ADR-004-take-the-shared-packages-from-the-commits-submodule.md).
+Superseded by [ADR-VSC-004](ADR-VSC-004-take-the-shared-packages-from-the-commits-submodule.md).
 
 ## Problem
 

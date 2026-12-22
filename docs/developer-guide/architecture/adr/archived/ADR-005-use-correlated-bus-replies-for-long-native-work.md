@@ -1,5 +1,7 @@
 # ADR-005: Use correlated bus replies for long native work
 
+Superseded by [ADR-016](../ADR-016-replace-wasm-component-with-native-bones-module.md).
+
 ## Problem
 
 Synchronous bones `send` executes inside the current frame phase. Git, file

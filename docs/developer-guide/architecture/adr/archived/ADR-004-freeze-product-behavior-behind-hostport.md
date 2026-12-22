@@ -1,5 +1,7 @@
 # ADR-004: Freeze product behavior behind HostPort
 
+Superseded by [ADR-016](../ADR-016-replace-wasm-component-with-native-bones-module.md).
+
 ## Problem
 
 The same product core must eventually run in bones and in the VS Code

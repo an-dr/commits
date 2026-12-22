@@ -1,8 +1,10 @@
 # ADR-006: Serve the webview page from the host at run time
 
+Superseded by [ADR-016](../ADR-016-replace-wasm-component-with-native-bones-module.md).
+
 > The license boundary named under Problem no longer exists: the repository is
 > MIT throughout as of
-> [ADR-011](ADR-011-relicense-the-repository-to-mit.md). The decision stands on
+> [ADR-011](../ADR-011-relicense-the-repository-to-mit.md). The decision stands on
 > its build-time argument, which is unaffected.
 
 ## Problem

@@ -1,5 +1,7 @@
 # ADR-008: Modify the shared core in place for multi-branch selection
 
+Superseded by [ADR-017](../ADR-017-keep-the-vs-code-extension-in-this-repository.md).
+
 Supersedes the unmodified-snapshot rule stated in `docs/shared-core.md`. The
 license boundary is unchanged; only the promise that `packages/core` is a
 byte-for-byte import no longer holds.

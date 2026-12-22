@@ -7,7 +7,7 @@ The desktop app draws its own title bar above the page it shares with the VS Cod
 ## Decision
 
 - The title bar holds only what the extension does not have: the window buttons, the application menu, the desktop app's own settings and updates, and tools that only the desktop app runs.
-- Anything both products have is part of the shared page: its state is in the main bar, and its details open over the graph, as reviews do ([ADR-019](ADR-019-run-review-logic-in-the-page.md)).
+- Anything both products have is part of the shared page: its state is in the main bar, and its details open over the graph, as reviews do ([ADR-019](archived/ADR-019-run-review-logic-in-the-page.md)).
 - The extension may also show the same state in VS Code's own places, such as the status bar and its sidebar; a click there opens the shared page.
 
 ## Rationale
