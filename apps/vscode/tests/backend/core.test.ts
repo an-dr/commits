@@ -3,35 +3,27 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import {
-  type CoreAnswer,
-  authorIdentityArgs,
-  parseRemotes,
-  runInCore
-} from "@an-dr/commits-core-backend/core";
+import { type CoreAnswer, parseRemotes, runInCore } from "@an-dr/commits-core-backend/core";
 import { workingTreeChanges } from "@an-dr/commits-core-backend/coreHost";
 import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeRepo } from "@tests/backend/helpers";
 
 /** Stages a file on a host whose Git fails after a delay, naming the file. */
 const stage = (file: string, delay: number) =>
-  runInCore({ name: "stageFiles", files: [file] }, async (): Promise<CoreAnswer> => {
-    await new Promise((resolve) => setTimeout(resolve, delay));
-    return { kind: "git", exitCode: 1, stdout: "", stderr: file, failure: null };
-  });
+  runInCore(
+    { name: "action", message: { command: "stageFiles", files: [file] } },
+    async (): Promise<CoreAnswer> => {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      return { kind: "git", exitCode: 1, stdout: "", stderr: file, failure: null };
+    }
+  );
 
 describe("the shared core", () => {
   it("exchanges text that is not ASCII, in any length", () => {
     const url = `https://example.com/${"ж🙂".repeat(50_000)}`;
     expect(parseRemotes(`origin\t${url} (fetch)\n`)).toEqual({ origin: url });
-    expect(authorIdentityArgs("Ада", "a@x.org", "local")[0]).toEqual([
-      "config",
-      "--local",
-      "user.name",
-      "Ада"
-    ]);
   });
 
   it("says where in the core a call failed, and answers the next one", () => {
@@ -84,12 +76,27 @@ describe("the core's host", () => {
     expect(Date.now() - started).toBeLessThan(2000);
   });
 
+  it("gives the password prompt only to a command that may need it, and never an editor", async () => {
+    vi.stubEnv("GIT_ASKPASS", "inherited");
+    const client = gitClientFactory(repo, "git", () => ({ GIT_ASKPASS: "prompt" }));
+    const show = "!echo $GIT_ASKPASS,$GIT_EDITOR";
+    const ask = async (credentials: boolean) => {
+      const args = ["-c", `alias.show-env=${show}`, "show-env"];
+      return (await client.run({ args, input: "", env: {}, credentials })).stdout.trim();
+    };
+
+    expect(await ask(true)).toBe("prompt,true");
+    expect(await ask(false)).toBe(",true");
+    vi.unstubAllEnvs();
+  });
+
   it("deletes the copy of the index when the operation ends", async () => {
     fs.renameSync(path.join(repo, "f"), path.join(repo, "g"));
     const client = gitClientFactory(repo, "git");
     let copy = "";
 
     const { changes } = await workingTreeChanges({
+      getRepo: client.getRepo,
       run: (command) => {
         copy = command.env["GIT_INDEX_FILE"] ?? copy;
         return client.run(command);

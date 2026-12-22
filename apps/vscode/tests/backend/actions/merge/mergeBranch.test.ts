@@ -2,11 +2,9 @@ import * as cp from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { mergeBranch } from "@an-dr/commits-core-backend/actions/merge";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { act, git, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 
@@ -25,7 +23,7 @@ afterAll(() => {
 
 describe("mergeBranch", () => {
   it("merges a branch with fast-forward by default", async () => {
-    await mergeBranch(simpleGit(repo), {
+    await act(repo, "mergeBranch", {
       branchName: "feature",
       createNewCommit: false
     });
@@ -41,7 +39,7 @@ describe("mergeBranch", () => {
     git(["commit", "-m", "feature2 commit"], repo);
     git(["checkout", "main"], repo);
 
-    await mergeBranch(simpleGit(repo), {
+    await act(repo, "mergeBranch", {
       branchName: "feature2",
       createNewCommit: true
     });
@@ -52,7 +50,7 @@ describe("mergeBranch", () => {
 
   it("throws when the branch does not exist", async () => {
     await expect(
-      mergeBranch(simpleGit(repo), {
+      act(repo, "mergeBranch", {
         branchName: "nonexistent-branch",
         createNewCommit: false
       })

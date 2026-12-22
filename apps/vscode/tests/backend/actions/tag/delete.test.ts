@@ -1,11 +1,9 @@
 import * as cp from "node:child_process";
 import * as fs from "node:fs";
 
-import { deleteTag } from "@an-dr/commits-core-backend/actions/tag";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { makeRepo } from "@tests/backend/helpers";
+import { act, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 let commitHash: string;
@@ -23,13 +21,13 @@ describe("deleteTag", () => {
   it("deletes an existing tag", async () => {
     cp.execFileSync("git", ["tag", "v1.0", commitHash], { cwd: repo });
 
-    await deleteTag(simpleGit(repo), { tagName: "v1.0" });
+    await act(repo, "deleteTag", { tagName: "v1.0" });
 
     const tags = cp.execFileSync("git", ["tag"], { cwd: repo }).toString().trim();
     expect(tags).not.toContain("v1.0");
   });
 
   it("throws when the tag does not exist", async () => {
-    await expect(deleteTag(simpleGit(repo), { tagName: "nonexistent" })).rejects.toThrow();
+    await expect(act(repo, "deleteTag", { tagName: "nonexistent" })).rejects.toThrow();
   });
 });

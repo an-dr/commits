@@ -1,11 +1,9 @@
 import * as cp from "node:child_process";
 import * as fs from "node:fs";
 
-import { createBranch } from "@an-dr/commits-core-backend/actions/branch";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { makeRepo } from "@tests/backend/helpers";
+import { act, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 let commitHash: string;
@@ -21,7 +19,7 @@ afterAll(() => {
 
 describe("createBranch", () => {
   it("creates a new branch at the given commit", async () => {
-    await createBranch(simpleGit(repo), {
+    await act(repo, "createBranch", {
       branchName: "new-branch",
       commitHash,
       force: false
@@ -36,7 +34,7 @@ describe("createBranch", () => {
 
   it("throws when the branch already exists", async () => {
     await expect(
-      createBranch(simpleGit(repo), {
+      act(repo, "createBranch", {
         branchName: "main",
         commitHash,
         force: false
@@ -45,7 +43,7 @@ describe("createBranch", () => {
   });
 
   it("moves an existing branch when forced", async () => {
-    await createBranch(simpleGit(repo), {
+    await act(repo, "createBranch", {
       branchName: "moved",
       commitHash,
       force: false
@@ -55,7 +53,7 @@ describe("createBranch", () => {
     });
     const next = cp.execFileSync("git", ["rev-parse", "HEAD"], { cwd: repo }).toString().trim();
 
-    await createBranch(simpleGit(repo), {
+    await act(repo, "createBranch", {
       branchName: "moved",
       commitHash: next,
       force: true
@@ -67,7 +65,7 @@ describe("createBranch", () => {
 
   it("throws when the commit hash is invalid", async () => {
     await expect(
-      createBranch(simpleGit(repo), {
+      act(repo, "createBranch", {
         branchName: "bad-branch",
         commitHash: "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
         force: false
