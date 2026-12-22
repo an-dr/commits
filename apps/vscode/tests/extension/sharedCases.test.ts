@@ -45,7 +45,9 @@ function setUp(steps: Step[]) {
   git(["config", "core.autocrlf", "false"]);
   for (const step of steps) {
     if (step.write !== undefined) {
-      fs.writeFileSync(path.join(repo, step.write), step.text!);
+      const file = path.join(repo, step.write);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, step.text!);
     } else if (step.delete !== undefined) {
       fs.rmSync(path.join(repo, step.delete));
     } else if (step.fails) {

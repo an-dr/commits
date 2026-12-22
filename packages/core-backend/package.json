@@ -13,7 +13,7 @@
     "./parsers/parsers": "./src/parsers/parsers.ts",
     "./queries/repoSearch": "./src/queries/repoSearch.ts",
     "./queries/submoduleStatus": "./src/queries/submoduleStatus.ts",
-    "./reviews/reviewStore": "./src/reviews/reviewStore.ts",
+    "./repositoryFiles": "./src/repositoryFiles.ts",
     "./utils/git": "./src/utils/git.ts",
     "./utils/nonce": "./src/utils/nonce.ts",
     "./utils/path": "./src/utils/path.ts",
