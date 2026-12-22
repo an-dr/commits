@@ -76,17 +76,17 @@ describe("the core's host", () => {
     expect(Date.now() - started).toBeLessThan(2000);
   });
 
-  it("gives the password prompt only to a command that may need it, and never an editor", async () => {
+  it("gives the password prompt only to a command that may need it", async () => {
     vi.stubEnv("GIT_ASKPASS", "inherited");
     const client = gitClientFactory(repo, "git", () => ({ GIT_ASKPASS: "prompt" }));
-    const show = "!echo $GIT_ASKPASS,$GIT_EDITOR";
+    const show = "!echo $GIT_ASKPASS,";
     const ask = async (credentials: boolean) => {
       const args = ["-c", `alias.show-env=${show}`, "show-env"];
       return (await client.run({ args, input: "", env: {}, credentials })).stdout.trim();
     };
 
-    expect(await ask(true)).toBe("prompt,true");
-    expect(await ask(false)).toBe(",true");
+    expect(await ask(true)).toBe("prompt,");
+    expect(await ask(false)).toBe(",");
     vi.unstubAllEnvs();
   });
 

@@ -91,12 +91,6 @@ export function createGit(
 /** What answers Git's questions for a password, as environment variables. */
 export type AskpassEnvironment = () => Readonly<Record<string, string>>;
 
-/**
- * Git takes the message it prepared instead of opening an editor, which this
- * host does not have: it would fail, or wait for a user who sees nothing.
- */
-const NO_EDITOR = { GIT_EDITOR: "true", GIT_SEQUENCE_EDITOR: "true" } as const;
-
 /** The helpers the host itself was started with, then its own prompt. */
 function credentialEnvironment(askpass: AskpassEnvironment): Record<string, string> {
   const env: Record<string, string> = {};
@@ -120,7 +114,6 @@ function runGit(
     const child = spawn(gitPath, command.args, {
       cwd: repoPath,
       env: gitEnvironment({
-        ...NO_EDITOR,
         ...(command.credentials ? credentialEnvironment(askpass) : {}),
         ...command.env
       }),
