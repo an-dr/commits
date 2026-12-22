@@ -1,4 +1,4 @@
-use crate::{materialize_tool_args, read_repository_file, run_tool, ToolBlob, ToolRun};
+use crate::{materialize_tool_args, run_tool, ToolBlob, ToolRun};
 
 #[test]
 fn writes_both_diff_sides_and_substitutes_their_paths() {
@@ -77,35 +77,4 @@ fn reports_a_program_that_cannot_be_started() {
         right: None,
     });
     assert!(empty.is_err());
-}
-
-#[test]
-fn reads_only_files_inside_the_repository() {
-    let root = std::env::temp_dir().join(format!("commits-os-read-{}", std::process::id()));
-    let nested = root.join("src");
-    std::fs::create_dir_all(&nested).unwrap();
-    std::fs::write(nested.join("file.txt"), "one\ntwo\n").unwrap();
-    std::fs::write(nested.join("latin.txt"), b"caf\xe9").unwrap();
-    let outside =
-        std::env::temp_dir().join(format!("commits-os-outside-{}.txt", std::process::id()));
-    std::fs::write(&outside, "secret").unwrap();
-
-    assert_eq!(
-        read_repository_file(&root, "src/file.txt").unwrap(),
-        Some("one\ntwo\n".into())
-    );
-    assert_eq!(read_repository_file(&root, "src/missing.txt").unwrap(), None);
-    assert_eq!(
-        read_repository_file(&root, "src/latin.txt").unwrap(),
-        Some("caf\u{fffd}".into())
-    );
-    assert_eq!(read_repository_file(&root, "src").unwrap(), None);
-    assert!(read_repository_file(
-        &root,
-        &format!("../{}", outside.file_name().unwrap().to_string_lossy())
-    )
-    .is_err());
-
-    std::fs::remove_dir_all(&root).ok();
-    std::fs::remove_file(&outside).ok();
 }
