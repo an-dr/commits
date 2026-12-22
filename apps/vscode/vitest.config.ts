@@ -8,10 +8,6 @@ const alias = [
     replacement: path.resolve(__dirname, "../../packages/core-protocol/src") + "/"
   },
   {
-    find: /^@an-dr\/commits-core-backend\//,
-    replacement: path.resolve(__dirname, "../../packages/core-backend/src") + "/"
-  },
-  {
     find: /^@an-dr\/commits-core-review\//,
     replacement: path.resolve(__dirname, "../../packages/core-review/src") + "/"
   },
@@ -33,7 +29,6 @@ const alias = [
   },
   // The shared packages sit outside this folder, so their own imports would not
   // find this extension's node_modules on their own.
-  { find: /^simple-git$/, replacement: path.resolve(__dirname, "node_modules/simple-git") },
   {
     find: /^highlight\.js\//,
     replacement: path.resolve(__dirname, "node_modules/highlight.js") + "/"

@@ -17,7 +17,6 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 /** What each package may import, innermost layer first. Apps may import any package. */
 export const LAYERS = {
   "core-protocol": [],
-  "core-backend": ["core-protocol"],
   "core-review": ["core-protocol"],
   "core-ui-widgets": ["core-protocol", "core-review"],
   "core-ui-graph-view": ["core-protocol", "core-review", "core-ui-widgets"],

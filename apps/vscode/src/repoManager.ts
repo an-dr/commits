@@ -1,13 +1,13 @@
-import { createGit } from "@an-dr/commits-core-backend/gitClient";
-import { submoduleStatus } from "@an-dr/commits-core-backend/queries/submoduleStatus";
-import { isGitRepository } from "@an-dr/commits-core-backend/utils/git";
-import { getPathFromStr } from "@an-dr/commits-core-backend/utils/path";
-import { evalPromises } from "@an-dr/commits-core-backend/utils/promise";
 import type { SubmoduleView } from "@an-dr/commits-core-protocol/models";
 import { GitRepoSet, GitRepoState } from "@an-dr/commits-core-protocol/types";
 
 import { Config } from "@/config";
 import { ExtensionState } from "@/extensionState";
+import { createGit } from "@/git/gitClient";
+import { isGitRepository } from "@/git/repository";
+import { submoduleStatus } from "@/git/submoduleStatus";
+import { getPathFromStr } from "@/lib/path";
+import { evalPromises } from "@/lib/promise";
 import { StatusBarItem } from "@/statusBarItem";
 import { getSortedRepositoryPaths } from "@/utils";
 

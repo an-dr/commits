@@ -1,16 +1,10 @@
-import { spawn } from "node:child_process";
+import type { BlameLineInfo } from "@an-dr/commits-core-protocol/models";
+import type { SimpleGit } from "simple-git";
+import type * as vscode from "vscode";
 
-import { createGit } from "@an-dr/commits-core-backend/gitClient";
-import { parseBlameIncrementalOutput } from "@an-dr/commits-core-backend/parsers/parsers";
-import { getPathFromStr } from "@an-dr/commits-core-backend/utils/path";
-import {
-  BlameLineInfo,
-  GitChangeCounts,
-  GitWorkingTreeChange,
-  HeadInfo
-} from "@an-dr/commits-core-protocol/models";
-import type { FileStatusResult, SimpleGit } from "simple-git";
-import * as vscode from "vscode";
+import { readBlame, readRepositoryStatus, type RepositoryStatus } from "@/core/coreHost";
+import { createGit, type GitCommand, runGit } from "@/git/gitClient";
+import { getPathFromStr } from "@/lib/path";
 
 type GitFactory = (repo: string, gitPath: string) => SimpleGit;
 
@@ -42,28 +36,6 @@ function toLines(stdout: string): string[] {
     .filter((line) => line !== "");
 }
 
-function mapStatus(code: string): GitWorkingTreeChange["status"] {
-  if (code === "A" || code === "D" || code === "R") {
-    return code;
-  }
-  if (code === "?" || code === "U") {
-    return "U";
-  }
-  return "M";
-}
-
-function createChange(file: FileStatusResult, code: string, staged: boolean): GitWorkingTreeChange {
-  return {
-    path: file.path,
-    oldPath: file.from,
-    status: mapStatus(code),
-    staged,
-    additions: null,
-    deletions: null,
-    submodule: null
-  };
-}
-
 /** Typed Git façade shared by extension views and status services. */
 export class DataSource {
   constructor(
@@ -71,51 +43,9 @@ export class DataSource {
     private readonly gitFactory: GitFactory = createGit
   ) {}
 
-  /** Reads checked-out revision, upstream, and remote information. */
-  public async getHeadInfo(repo: string): Promise<HeadInfo | null> {
-    const git = this.gitFactory(repo, this.getGitPath());
-    try {
-      const [branchName, headHash, remotes] = await Promise.all([
-        git.raw(["branch", "--show-current"]).then((value) => value.trim()),
-        git
-          .revparse(["HEAD"])
-          .then((value) => value.trim())
-          .catch(() => null),
-        git.getRemotes()
-      ]);
-      const remoteNames = remotes.map((remote) => remote.name);
-      const upstreamRef =
-        branchName === ""
-          ? null
-          : await git
-              .revparse(["--abbrev-ref", "--symbolic-full-name", "@{upstream}"])
-              .then((value) => value.trim())
-              .catch(() => null);
-      const upstreamRemote =
-        upstreamRef === null
-          ? null
-          : (remoteNames
-              .filter((remote) => upstreamRef.startsWith(remote + "/"))
-              .toSorted((a, b) => b.length - a.length)[0] ?? null);
-      return { branchName, headHash, upstreamRemote, upstreamRef, remoteNames };
-    } catch {
-      return null;
-    }
-  }
-
-  /**
-   * Counts the commits HEAD has that its upstream lacks (ahead) and the other
-   * way round (behind). Null when the branch has no upstream or Git fails.
-   */
-  public async getAheadBehind(repo: string): Promise<{ ahead: number; behind: number } | null> {
-    const git = this.gitFactory(repo, this.getGitPath());
-    try {
-      const stdout = await git.raw(["rev-list", "--left-right", "--count", "HEAD...@{upstream}"]);
-      const [ahead, behind] = stdout.trim().split(/\s+/).map(Number);
-      return Number.isFinite(ahead) && Number.isFinite(behind) ? { ahead, behind } : null;
-    } catch {
-      return null;
-    }
+  /** Reads the branch, the commit, and the number of changes. */
+  public getRepositoryStatus(repo: string): Promise<RepositoryStatus | null> {
+    return readRepositoryStatus(this.host(repo));
   }
 
   /** Local and remote-tracking branch names, for a checkout picker. */
@@ -164,48 +94,6 @@ export class DataSource {
     } catch (error) {
       return error instanceof Error ? error.message : String(error);
     }
-  }
-
-  /** Reads staged and unstaged working-tree entries. */
-  public async getWorkingTreeChanges(repo: string): Promise<GitWorkingTreeChange[] | null> {
-    try {
-      const status = await this.gitFactory(repo, this.getGitPath()).status();
-      const changes: GitWorkingTreeChange[] = [];
-      for (const file of status.files) {
-        if (file.index === "?" && file.working_dir === "?") {
-          changes.push(createChange(file, "?", false));
-          continue;
-        }
-        if (file.index !== " " && file.index !== ".") {
-          changes.push(createChange(file, file.index, true));
-        }
-        if (file.working_dir !== " " && file.working_dir !== ".") {
-          changes.push(createChange(file, file.working_dir, false));
-        }
-      }
-      return changes;
-    } catch {
-      return null;
-    }
-  }
-
-  /** Counts modified and deleted staged/unstaged entries. */
-  public async getStatusCounts(repo: string): Promise<GitChangeCounts | null> {
-    const changes = await this.getWorkingTreeChanges(repo);
-    if (changes === null) {
-      return null;
-    }
-    return changes.reduce(
-      (counts, change) => {
-        if (change.status === "D") {
-          counts.deleted++;
-        } else {
-          counts.modified++;
-        }
-        return counts;
-      },
-      { modified: 0, deleted: 0 }
-    );
   }
 
   /** Writes a Git archive without invoking a shell. */
@@ -307,57 +195,34 @@ export class DataSource {
   }
 
   /**
-   * Reads per-line authorship for a file.
-   *
-   * Spawned directly rather than through simple-git because blame on a large
-   * file must be abandonable: the caller re-blames on every document change,
-   * so a superseded run has to be killed rather than left to finish. Resolves
-   * to an empty map when cancelled or when Git fails, so callers render
-   * nothing instead of stale authorship.
+   * Reads who wrote each line of a file. The caller blames again on every
+   * change of the document, so cancelling stops Git. The result is empty then,
+   * and when Git fails, so nothing outdated is shown.
    */
-  public getBlameFile(
+  public async getBlameFile(
     repo: string,
     filePath: string,
     options: BlameOptions,
     token?: vscode.CancellationToken
   ): Promise<ReadonlyMap<number, BlameLineInfo>> {
-    const relativeFilePath = toRepoRelativePath(repo, filePath);
-    const args = ["blame", "--incremental"];
-    if (options.ignoreWhitespace) {
-      args.push("-w");
+    const abort = new AbortController();
+    const subscription = token?.onCancellationRequested(() => abort.abort());
+    try {
+      return await readBlame(this.host(repo, abort.signal), {
+        path: toRepoRelativePath(repo, filePath),
+        ignoreWhitespace: options.ignoreWhitespace,
+        copyDetection: options.detectMoveOrCopyFromOtherFiles
+      });
+    } finally {
+      subscription?.dispose();
     }
-    for (let i = 0; i < options.detectMoveOrCopyFromOtherFiles; i++) {
-      args.push("-C");
-    }
-    args.push("--", relativeFilePath);
+  }
 
-    return new Promise((resolve) => {
-      const child = spawn(this.getGitPath(), args, { cwd: repo });
-      let stdout = "";
-      let settled = false;
-
-      const finish = (value: ReadonlyMap<number, BlameLineInfo>) => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        subscription?.dispose();
-        resolve(value);
-      };
-
-      const subscription = token?.onCancellationRequested(() => {
-        child.kill();
-        finish(new Map());
-      });
-
-      child.stdout.setEncoding("utf8");
-      child.stdout.on("data", (chunk: string) => {
-        stdout += chunk;
-      });
-      child.on("error", () => finish(new Map()));
-      child.on("close", (code) => {
-        finish(code === 0 ? parseBlameIncrementalOutput(stdout) : new Map());
-      });
-    });
+  /** Runs what the shared core asks for in `repo`, until `signal` stops it. */
+  private host(repo: string, signal?: AbortSignal) {
+    return {
+      getRepo: () => repo,
+      run: (command: GitCommand) => runGit(repo, this.getGitPath(), command, undefined, signal)
+    };
   }
 }

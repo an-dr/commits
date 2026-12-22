@@ -1,8 +1,8 @@
-import type { GitCommand, GitOutput } from "@an-dr/commits-core-backend/gitClient";
 import type { RequestMessage, ResponseMessage } from "@an-dr/commits-core-protocol/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { registerMessageHandlers } from "@/extension/messageHandler";
+import type { GitCommand, GitOutput } from "@/git/gitClient";
 
 const utilityMocks = vi.hoisted(() => ({
   archive: vi.fn(),

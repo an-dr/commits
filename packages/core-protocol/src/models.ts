@@ -1,12 +1,3 @@
-/** The checked-out revision and upstream state of a repository. */
-export interface HeadInfo {
-  readonly branchName: string;
-  readonly headHash: string | null;
-  readonly upstreamRemote: string | null;
-  readonly upstreamRef: string | null;
-  readonly remoteNames: string[];
-}
-
 /** A staged or unstaged working-tree entry. */
 export interface GitWorkingTreeChange {
   readonly path: string;

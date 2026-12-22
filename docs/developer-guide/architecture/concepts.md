@@ -7,7 +7,6 @@ Rules that hold in every part of Commits.
 A *host* is the process behind the page: the native host in the desktop app, the extension host in VS Code. The page never knows which one it talks to; it sends the same [messages](../design/page-messages.md) to both.
 
 - Product behaviour that both products have belongs in `packages/`. Adding it under `apps/commits/web` hides it from the extension.
-- The desktop app never imports `core-backend`. The extension reaches the shared core through it.
 - Settings belong to the host. The page asks for a change with a message, and the host stores it in [its settings file](../../user-guide/reference/settings.md) or in VS Code's configuration.
 
 ## Dependencies point one way

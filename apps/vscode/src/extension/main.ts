@@ -1,13 +1,13 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { setCoreFile } from "@an-dr/commits-core-backend/core";
-import { findGitRepos } from "@an-dr/commits-core-backend/queries/repoSearch";
-import { getGitVersion } from "@an-dr/commits-core-backend/utils/git";
 import * as vscode from "vscode";
 
+import { setCoreFile } from "@/core/core";
 import { initExtension } from "@/extension/initExtension";
 import { watchForRepos } from "@/extension/watchForRepos";
+import { findGitRepos } from "@/git/repoSearch";
+import { getGitVersion } from "@/git/repository";
 import { logger } from "@/host/logger";
 import { config, vscodeConfigPort } from "@/host/vscodeConfigPort";
 import { vscodeWorkspacePort } from "@/host/vscodeHostPorts";

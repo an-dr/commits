@@ -9,6 +9,7 @@ import type {
   QueryRequest,
   QueryResponse
 } from "@an-dr/commits-core-protocol/git";
+import type { BlameLineInfo, GitChangeCounts } from "@an-dr/commits-core-protocol/models";
 import type {
   RequestDeleteRemoteBranch,
   RequestInProgressAction,
@@ -19,15 +20,15 @@ import type {
   ResponseRepoInProgress
 } from "@an-dr/commits-core-protocol/types";
 
-import { type CoreAnswer, type CoreRequest, runInCore } from "./core";
-import type { GitClient } from "./gitClient";
+import { type CoreAnswer, type CoreRequest, runInCore } from "@/core/core";
 import {
   deleteFromRepository,
   listRepositoryFolder,
   moveRepositoryFile,
   readRepositoryFile,
   writeRepositoryFile
-} from "./repositoryFiles";
+} from "@/core/repositoryFiles";
+import type { GitClient } from "@/git/gitClient";
 
 /**
  * The operations of the shared core, with Node.js doing what the core asks for:
@@ -82,10 +83,46 @@ export function answerQuery<Q extends Query>(
   return run(client, { name: "query", message, context }, message.command);
 }
 
+const noGit = () => Promise.reject(new Error("Review files need no Git"));
+
 /** Reads or writes review files of a repository, which need not be the client's. */
-export function answerReviewStore(repo: string, message: ReviewStoreMessage): Promise<ReviewStoreReply> {
-  const noGit = () => Promise.reject(new Error("Review files need no Git"));
+export function answerReviewStore(
+  repo: string,
+  message: ReviewStoreMessage
+): Promise<ReviewStoreReply> {
   return run({ getRepo: () => repo, run: noGit }, { name: "reviewStore", message });
+}
+
+/** What the status bar shows of a repository. */
+export interface RepositoryStatus {
+  /** `null` while HEAD is detached. */
+  readonly branchName: string | null;
+  /** `null` before the first commit. */
+  readonly headHash: string | null;
+  readonly counts: GitChangeCounts;
+  /** Commits to push and to pull; `null` without an upstream. */
+  readonly sync: { ahead: number; behind: number } | null;
+}
+
+/** Reads the branch and the number of changes, or `null` when Git cannot. */
+export const readRepositoryStatus = (client: Host): Promise<RepositoryStatus | null> =>
+  run(client, { name: "repositoryStatus" });
+
+/** What to blame. `copyDetection`: how far to look in other files, from 0 to 3. */
+export type BlameRequest = { path: string; ignoreWhitespace: boolean; copyDetection: number };
+
+/** Who wrote each line of a file, by line from 0. Empty when Git cannot tell. */
+export async function readBlame(
+  client: Host,
+  request: BlameRequest
+): Promise<ReadonlyMap<number, BlameLineInfo>> {
+  const { commits, lines } = await run<{ commits: BlameLineInfo[]; lines: (number | null)[] }>(
+    client,
+    { name: "blame", ...request }
+  );
+  return new Map(
+    lines.flatMap((commit, line) => (commit === null ? [] : [[line, commits[commit]] as const]))
+  );
 }
 
 async function run<T>(
@@ -112,13 +149,14 @@ async function run<T>(
           exist: await Promise.all(request.paths.map((file) => exists(repo, file)))
         };
       case "readFile":
-        return { kind: "readFile", text: await readRepositoryFile(repo, request.path, request.maxBytes) };
+        return {
+          kind: "readFile",
+          text: await readRepositoryFile(repo, request.path, request.maxBytes)
+        };
       case "readGitFiles":
         return {
           kind: "readGitFiles",
-          texts: await Promise.all(
-            request.paths.map((file) => readText(path.resolve(repo, file)))
-          )
+          texts: await Promise.all(request.paths.map((file) => readText(path.resolve(repo, file))))
         };
       case "listFolder":
         return listRepositoryFolder(repo, request.path).then(
@@ -145,17 +183,16 @@ async function run<T>(
   try {
     return await runInCore<T>(operation, carryOut, name);
   } finally {
-    for (const folder of copies) {
-      await fs.rm(folder, { recursive: true, force: true }).catch(() => {});
-    }
+    await Promise.all(
+      copies.map((folder) => fs.rm(folder, { recursive: true, force: true }).catch(() => {}))
+    );
   }
 }
 
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
-const failureOf = (work: Promise<void>): Promise<string | null> =>
-  work.then(() => null, messageOf);
+const failureOf = (work: Promise<void>): Promise<string | null> => work.then(() => null, messageOf);
 
 const exists = (repo: string, file: string): Promise<boolean> =>
   fs.access(path.resolve(repo, file)).then(

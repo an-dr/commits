@@ -10,8 +10,8 @@ import {
   type QuerySettings,
   type Reply,
   runAction
-} from "@an-dr/commits-core-backend/coreHost";
-import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
+} from "@/core/coreHost";
+import { gitClientFactory } from "@/git/gitClient";
 
 export function git(args: string[], cwd: string) {
   cp.execFileSync("git", args, { cwd, stdio: "pipe" });

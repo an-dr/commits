@@ -3,14 +3,11 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import {
-  type CoreAnswer,
-  parseSubmoduleEntries,
-  runInCore
-} from "@an-dr/commits-core-backend/core";
-import { answerQuery, runAction } from "@an-dr/commits-core-backend/coreHost";
-import { type GitCommand, gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { type CoreAnswer, parseSubmoduleEntries, runInCore } from "@/core/core";
+import { answerQuery, runAction } from "@/core/coreHost";
+import { type GitCommand, gitClientFactory } from "@/git/gitClient";
 
 import { makeRepo } from "@tests/backend/helpers";
 

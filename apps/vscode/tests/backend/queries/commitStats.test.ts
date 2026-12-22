@@ -3,14 +3,10 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { answerQuery } from "@an-dr/commits-core-backend/coreHost";
-import {
-  createGit,
-  type GitClient,
-  type GitCommand,
-  gitClientFactory
-} from "@an-dr/commits-core-backend/gitClient";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { answerQuery } from "@/core/coreHost";
+import { createGit, type GitClient, type GitCommand, gitClientFactory } from "@/git/gitClient";
 
 import { git, makeRepo } from "@tests/backend/helpers";
 

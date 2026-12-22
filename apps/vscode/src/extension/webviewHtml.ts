@@ -1,4 +1,3 @@
-import { getNonce } from "@an-dr/commits-core-backend/utils/nonce";
 import { createViewState } from "@an-dr/commits-core-protocol/settings";
 import { buildGraphShell, createLocalizedStrings } from "@an-dr/commits-webview-shell";
 import * as vscode from "vscode";
@@ -8,6 +7,7 @@ import { EXTENSION_NAME } from "@/constant/const";
 import { loadFileIcons } from "@/extension/fileIcons";
 import { ExtensionState } from "@/extensionState";
 import { buildExtensionUri } from "@/host/hostPaths";
+import { getNonce } from "@/lib/nonce";
 import { RepoManager } from "@/repoManager";
 import { buildSidebarShell } from "@/sidebar/sidebarShell";
 

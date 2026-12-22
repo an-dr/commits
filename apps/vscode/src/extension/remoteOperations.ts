@@ -1,7 +1,7 @@
-import { runAction } from "@an-dr/commits-core-backend/coreHost";
-import { type AskpassEnvironment, gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
 import * as vscode from "vscode";
 
+import { runAction } from "@/core/coreHost";
+import { type AskpassEnvironment, gitClientFactory } from "@/git/gitClient";
 import { GitStatusMonitor } from "@/gitStatusMonitor";
 import { showErrorMessage } from "@/utils";
 

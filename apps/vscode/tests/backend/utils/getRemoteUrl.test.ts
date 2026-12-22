@@ -1,7 +1,8 @@
 import * as fs from "node:fs";
 
-import { getRemoteUrl } from "@an-dr/commits-core-backend/utils/git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { getRemoteUrl } from "@/git/repository";
 
 import { git, makeRepo } from "@tests/backend/helpers";
 

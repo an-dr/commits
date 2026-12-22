@@ -1,6 +1,7 @@
-import { parseSubmoduleEntries } from "../core";
 import type { SubmoduleView } from "@an-dr/commits-core-protocol/models";
 import type { SimpleGit } from "simple-git";
+
+import { parseSubmoduleEntries } from "@/core/core";
 
 /** Every submodule of the repository and how its checkout stands. */
 export async function submoduleStatus(git: SimpleGit): Promise<SubmoduleView[]> {

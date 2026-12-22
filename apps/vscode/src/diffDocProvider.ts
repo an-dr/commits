@@ -1,8 +1,8 @@
-import { GitInstance } from "@an-dr/commits-core-backend/gitClient";
-import { getPathFromStr } from "@an-dr/commits-core-backend/utils/path";
 import * as vscode from "vscode";
 
 import { getVirtualDocumentScheme } from "@/constant/const";
+import { GitInstance } from "@/git/gitClient";
+import { getPathFromStr } from "@/lib/path";
 
 export class DiffDocProvider implements vscode.TextDocumentContentProvider {
   public static scheme = getVirtualDocumentScheme();
