@@ -2,7 +2,6 @@ import * as cp from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { reviewStore } from "@an-dr/commits-core-backend/reviews/reviewStore";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { ask, git, makeRepo } from "@tests/backend/helpers";
@@ -22,68 +21,6 @@ function repo(): string {
 
 const rev = (dir: string, ref: string) =>
   cp.execFileSync("git", ["rev-parse", ref], { cwd: dir }).toString().trim();
-
-describe("reviewStore", () => {
-  it("writes, lists and deletes review files, and ignores the folder in Git", async () => {
-    const dir = repo();
-    expect(await reviewStore(dir, 1, { op: "list" })).toEqual({
-      requestId: 1,
-      op: "list",
-      files: [],
-      error: null
-    });
-    expect((await reviewStore(dir, 2, { op: "write", id: "r-1", content: "{}" })).error).toBeNull();
-    expect(fs.readFileSync(path.join(dir, ".commits/.gitignore"), "utf8")).toBe("*\n");
-    expect((await reviewStore(dir, 3, { op: "list" })).files).toEqual([
-      { id: "r-1", content: "{}" }
-    ]);
-    await reviewStore(dir, 4, { op: "delete", id: "r-1" });
-    expect((await reviewStore(dir, 5, { op: "list" })).files).toEqual([]);
-    expect(cp.execFileSync("git", ["status", "--porcelain"], { cwd: dir }).toString()).toBe("");
-  });
-
-  it("moves the reviews of an older version without overwriting", async () => {
-    const dir = repo();
-    const old = path.join(dir, ".tmp-code-review");
-    const oldReview = path.join(old, "reviews/r-1.json");
-    fs.mkdirSync(path.dirname(oldReview), { recursive: true });
-    fs.writeFileSync(path.join(old, ".gitignore"), "*\n");
-    fs.writeFileSync(path.join(old, "AGENTS.md"), "old guide");
-    fs.writeFileSync(oldReview, "1");
-    const files = [{ id: "r-1", content: "1" }];
-    expect((await reviewStore(dir, 1, { op: "list" })).files).toEqual(files);
-    expect(fs.existsSync(old)).toBe(false);
-    expect(fs.readFileSync(path.join(dir, ".commits/AGENTS.md"), "utf8")).toBe("old guide");
-    expect(cp.execFileSync("git", ["status", "--porcelain"], { cwd: dir }).toString()).toBe("");
-
-    fs.mkdirSync(path.dirname(oldReview), { recursive: true });
-    fs.writeFileSync(oldReview, "other");
-    expect((await reviewStore(dir, 2, { op: "list" })).files).toEqual(files);
-    expect(fs.readFileSync(oldReview, "utf8")).toBe("other");
-  });
-
-  it("refuses names that leave the folder", async () => {
-    const dir = repo();
-    expect((await reviewStore(dir, 1, { op: "write", id: "../x", content: "{}" })).error).toMatch(
-      /not a valid/
-    );
-    expect(
-      (await reviewStore(dir, 2, { op: "export", fileName: "../x.md", content: "" })).error
-    ).toMatch(/not a valid/);
-  });
-
-  it("writes the agent to-do at the root and other exports under exports", async () => {
-    const dir = repo();
-    await reviewStore(dir, 1, {
-      op: "export",
-      fileName: "tmp-code-review-latest.md",
-      content: "todo"
-    });
-    expect(fs.readFileSync(path.join(dir, "tmp-code-review-latest.md"), "utf8")).toBe("todo");
-    const result = await reviewStore(dir, 2, { op: "export", fileName: "r-1.md", content: "md" });
-    expect(fs.readFileSync(result.path!, "utf8")).toBe("md");
-  });
-});
 
 describe("reviewGit", () => {
   it("answers the review Git reads like the desktop host", async () => {

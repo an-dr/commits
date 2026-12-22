@@ -88,7 +88,8 @@ export async function deleteReview(repo: string, id: string): Promise<void> {
 
 /** Writes an export and returns where it went. */
 export async function exportFile(repo: string, fileName: string, content: string): Promise<string> {
-  return check(await ask<StoreAnswer>("reviewStore", repo, { op: "export", fileName, content })).path ?? fileName;
+  const { path } = check(await ask<StoreAnswer>("reviewStore", repo, { op: "export", fileName, content }));
+  return `${repo}/${path ?? fileName}`;
 }
 
 export async function changedFiles(repo: string, base: string, head: string): Promise<GitFileChange[]> {

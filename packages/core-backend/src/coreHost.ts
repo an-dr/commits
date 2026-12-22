@@ -21,6 +21,13 @@ import type {
 
 import { type CoreAnswer, type CoreRequest, runInCore } from "./core";
 import type { GitClient } from "./gitClient";
+import {
+  deleteFromRepository,
+  listRepositoryFolder,
+  moveRepositoryFile,
+  readRepositoryFile,
+  writeRepositoryFile
+} from "./repositoryFiles";
 
 /**
  * The operations of the shared core, with Node.js doing what the core asks for:
@@ -47,6 +54,9 @@ export async function runAction(client: Host, message: Action): Promise<void> {
   }
 }
 
+type ReviewStoreMessage = Extract<QueryRequest, { command: "reviewStore" }>;
+type ReviewStoreReply = Extract<QueryResponse, { command: "reviewStore" }>;
+
 /** A page message that reads the repository. Files of reviews are no part of Git. */
 export type Query = Exclude<QueryRequest, { command: "reviewStore" }> | RequestRepoInProgress;
 
@@ -70,6 +80,12 @@ export function answerQuery<Q extends Query>(
 ): Promise<Reply<Q["command"]>> {
   const context = { now: Math.floor(Date.now() / 1000), ...settings };
   return run(client, { name: "query", message, context }, message.command);
+}
+
+/** Reads or writes review files of a repository, which need not be the client's. */
+export function answerReviewStore(repo: string, message: ReviewStoreMessage): Promise<ReviewStoreReply> {
+  const noGit = () => Promise.reject(new Error("Review files need no Git"));
+  return run({ getRepo: () => repo, run: noGit }, { name: "reviewStore", message });
 }
 
 async function run<T>(
@@ -96,13 +112,33 @@ async function run<T>(
           exist: await Promise.all(request.paths.map((file) => exists(repo, file)))
         };
       case "readFile":
-        return { kind: "readFile", text: await readRepositoryFile(repo, request.path) };
+        return { kind: "readFile", text: await readRepositoryFile(repo, request.path, request.maxBytes) };
       case "readGitFiles":
         return {
           kind: "readGitFiles",
           texts: await Promise.all(
             request.paths.map((file) => readText(path.resolve(repo, file)))
           )
+        };
+      case "listFolder":
+        return listRepositoryFolder(repo, request.path).then(
+          (names) => ({ kind: "listFolder", names, error: null }),
+          (error: unknown) => ({ kind: "listFolder", names: [], error: messageOf(error) })
+        );
+      case "writeFile":
+        return {
+          kind: "writeFile",
+          error: await failureOf(writeRepositoryFile(repo, request.path, request.text))
+        };
+      case "moveFile":
+        return {
+          kind: "moveFile",
+          error: await failureOf(moveRepositoryFile(repo, request.from, request.to))
+        };
+      case "delete":
+        return {
+          kind: "delete",
+          error: await failureOf(deleteFromRepository(repo, request.path))
         };
     }
   };
@@ -115,6 +151,12 @@ async function run<T>(
   }
 }
 
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+const failureOf = (work: Promise<void>): Promise<string | null> =>
+  work.then(() => null, messageOf);
+
 const exists = (repo: string, file: string): Promise<boolean> =>
   fs.access(path.resolve(repo, file)).then(
     () => true,
@@ -123,28 +165,6 @@ const exists = (repo: string, file: string): Promise<boolean> =>
 
 const readText = (file: string): Promise<string | null> =>
   fs.readFile(file, "utf8").catch(() => null);
-
-/** The same limit as in the desktop app, `crates/os`. */
-const MAX_FILE_BYTES = 4 * 1024 * 1024;
-
-/**
- * Reads a file of the working tree, but none outside the repository: the path
- * comes from the page, and a link can lead anywhere.
- */
-async function readRepositoryFile(repo: string, file: string): Promise<string | null> {
-  try {
-    const root = await fs.realpath(repo);
-    const target = await fs.realpath(path.resolve(root, file));
-    const inside = path.relative(root, target);
-    if (inside === ".." || inside.startsWith(`..${path.sep}`) || path.isAbsolute(inside)) {
-      return null;
-    }
-    const { size } = await fs.stat(target);
-    return size > MAX_FILE_BYTES ? null : await readText(target);
-  } catch {
-    return null;
-  }
-}
 
 async function copyIndex(gitDir: string, copies: string[]): Promise<string> {
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), "commits-index-"));

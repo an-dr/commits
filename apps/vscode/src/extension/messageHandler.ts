@@ -1,12 +1,12 @@
 import {
   type Action,
   answerQuery,
+  answerReviewStore,
   type Query,
   runAction
 } from "@an-dr/commits-core-backend/coreHost";
 import { GitClient, gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
 import { submoduleStatus } from "@an-dr/commits-core-backend/queries/submoduleStatus";
-import { reviewStore } from "@an-dr/commits-core-backend/reviews/reviewStore";
 import { abbrevCommit } from "@an-dr/commits-core-backend/utils/string";
 import type { AgentInstructionsAction } from "@an-dr/commits-core-protocol/agentReport";
 import { GitFileChangeType } from "@an-dr/commits-core-protocol/git";
@@ -243,10 +243,9 @@ export function registerMessageHandlers(
   });
 
   bridge.onMessage("reviewStore", async (msg) => {
-    const { command: _command, repo, requestId, ...request } = msg;
-    const answer = await reviewStore(repo, requestId, request);
-    bridge.post({ command: "reviewStore", ...answer });
-    if (answer.error === null && (request.op === "write" || request.op === "delete")) {
+    const answer = await answerReviewStore(msg.repo, msg);
+    bridge.post(answer);
+    if (answer.error === null && (msg.op === "write" || msg.op === "delete")) {
       deps.onReviewsChanged?.();
     }
   });

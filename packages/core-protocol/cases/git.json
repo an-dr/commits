@@ -1043,5 +1043,79 @@
         "reply": { "command": "reviewGit", "requestId": 1, "op": "range", "error": "Invalid revision." }
       }
     ]
+  },
+  {
+    "name": "reviews are written, listed, exported, and deleted, and Git ignores them",
+    "setup": [
+      { "write": "a.txt", "text": "a\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "reviewStore", "repo": "{repo}", "requestId": 1, "op": "list" },
+        "reply": { "command": "reviewStore", "requestId": 1, "op": "list", "error": null, "files": [] }
+      },
+      {
+        "message": { "command": "reviewStore", "repo": "{repo}", "requestId": 2, "op": "write", "id": "r-2", "content": "[\"\u00e9\"]" },
+        "reply": { "command": "reviewStore", "requestId": 2, "op": "write", "error": null }
+      },
+      {
+        "message": { "command": "reviewStore", "repo": "{repo}", "requestId": 3, "op": "write", "id": "r-1", "content": "[1]" },
+        "reply": { "command": "reviewStore", "requestId": 3, "op": "write", "error": null }
+      },
+      {
+        "message": { "command": "reviewStore", "repo": "{repo}", "requestId": 4, "op": "list" },
+        "reply": { "command": "reviewStore", "requestId": 4, "op": "list", "error": null, "files": [{ "id": "r-1", "content": "[1]" }, { "id": "r-2", "content": "[\"\u00e9\"]" }] }
+      },
+      {
+        "message": { "command": "reviewStore", "repo": "{repo}", "requestId": 5, "op": "export", "fileName": "review-r-1.md", "content": "# Review\n" },
+        "reply": { "command": "reviewStore", "requestId": 5, "op": "export", "error": null, "path": ".commits/exports/review-r-1.md" }
+      },
+      {
+        "message": { "command": "reviewStore", "repo": "{repo}", "requestId": 6, "op": "export", "fileName": "AGENTS.md", "content": "guide\n" },
+        "reply": { "command": "reviewStore", "requestId": 6, "op": "export", "error": null, "path": ".commits/AGENTS.md" }
+      },
+      { "git": ["status", "--porcelain"], "prints": "" },
+      {
+        "message": { "command": "reviewStore", "repo": "{repo}", "requestId": 7, "op": "export", "fileName": "tmp-code-review-latest.md", "content": "todo\n" },
+        "reply": { "command": "reviewStore", "requestId": 7, "op": "export", "error": null, "path": "tmp-code-review-latest.md" }
+      },
+      { "git": ["status", "--porcelain"], "prints": "?? tmp-code-review-latest.md" },
+      {
+        "message": { "command": "reviewStore", "repo": "{repo}", "requestId": 8, "op": "delete", "id": "r-1" },
+        "reply": { "command": "reviewStore", "requestId": 8, "op": "delete", "error": null }
+      },
+      {
+        "message": { "command": "reviewStore", "repo": "{repo}", "requestId": 9, "op": "delete", "id": "r-1" },
+        "reply": { "command": "reviewStore", "requestId": 9, "op": "delete", "error": null }
+      },
+      {
+        "message": { "command": "reviewStore", "repo": "{repo}", "requestId": 10, "op": "list" },
+        "reply": { "command": "reviewStore", "requestId": 10, "op": "list", "error": null, "files": [{ "id": "r-2", "content": "[\"\u00e9\"]" }] }
+      },
+      {
+        "message": { "command": "reviewStore", "repo": "{repo}", "requestId": 11, "op": "write", "id": "../x", "content": "[1]" },
+        "reply": { "command": "reviewStore", "requestId": 11, "op": "write", "error": "'../x' is not a valid review file name." }
+      }
+    ]
+  },
+  {
+    "name": "reviews of an older version move without overwriting any",
+    "setup": [
+      { "write": ".tmp-code-review/.gitignore", "text": "*\n" },
+      { "write": ".tmp-code-review/AGENTS.md", "text": "old guide\n" },
+      { "write": ".tmp-code-review/reviews/r-1.json", "text": "old" },
+      { "write": ".tmp-code-review/reviews/r-2.json", "text": "2" },
+      { "write": ".tmp-code-review/exports/r-2.md", "text": "md" },
+      { "write": ".commits/reviews/r-1.json", "text": "new" }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "reviewStore", "repo": "{repo}", "requestId": 1, "op": "list" },
+        "reply": { "command": "reviewStore", "requestId": 1, "op": "list", "error": null, "files": [{ "id": "r-1", "content": "new" }, { "id": "r-2", "content": "2" }] }
+      },
+      { "git": ["ls-files", "--others"], "prints": ".commits/.gitignore\n.commits/AGENTS.md\n.commits/exports/r-2.md\n.commits/reviews/r-1.json\n.commits/reviews/r-2.json\n.tmp-code-review/.gitignore\n.tmp-code-review/reviews/r-1.json" }
+    ]
   }
 ]
