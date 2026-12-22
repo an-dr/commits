@@ -2,11 +2,9 @@ import * as cp from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { deleteBranch } from "@an-dr/commits-core-backend/actions/branch";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { act, git, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 
@@ -22,7 +20,7 @@ describe("deleteBranch", () => {
   it("deletes an existing branch", async () => {
     git(["branch", "to-delete"], repo);
 
-    await deleteBranch(simpleGit(repo), {
+    await act(repo, "deleteBranch", {
       branchName: "to-delete",
       forceDelete: false
     });
@@ -42,7 +40,7 @@ describe("deleteBranch", () => {
     git(["checkout", "main"], repo);
 
     await expect(
-      deleteBranch(simpleGit(repo), {
+      act(repo, "deleteBranch", {
         branchName: "unmerged",
         forceDelete: false
       })
@@ -50,7 +48,7 @@ describe("deleteBranch", () => {
   });
 
   it("force-deletes a branch with unmerged changes", async () => {
-    await deleteBranch(simpleGit(repo), {
+    await act(repo, "deleteBranch", {
       branchName: "unmerged",
       forceDelete: true
     });
@@ -64,7 +62,7 @@ describe("deleteBranch", () => {
 
   it("throws when the branch does not exist", async () => {
     await expect(
-      deleteBranch(simpleGit(repo), {
+      act(repo, "deleteBranch", {
         branchName: "nonexistent",
         forceDelete: false
       })

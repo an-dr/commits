@@ -22,9 +22,15 @@ interface CoreExports {
 }
 
 /** What the core asks its host for while an operation runs. `crates/core/src/system.rs` */
-export type CoreRequest = ({ kind: "git" } & GitCommand) | { kind: "copyIndex"; gitDir: string };
+export type CoreRequest =
+  | ({ kind: "git" } & GitCommand)
+  | { kind: "copyIndex"; gitDir: string }
+  | { kind: "filesExist"; paths: string[] };
 
-export type CoreAnswer = ({ kind: "git" } & GitOutput) | { kind: "copyIndex"; path: string | null };
+export type CoreAnswer =
+  | ({ kind: "git" } & GitOutput)
+  | { kind: "copyIndex"; path: string | null }
+  | { kind: "filesExist"; exist: boolean[] };
 
 type Step = { requests: [id: number, request: CoreRequest][] } | { done: unknown };
 
@@ -91,13 +97,14 @@ function call<T>(request: { name: string } & Record<string, string>): T {
 /**
  * Runs an operation of the core to its end. `carryOut` does what the core asks
  * for and never fails: what went wrong is part of its answer. Requests that the
- * core makes together run at the same time.
+ * core makes together run at the same time. `name` is what an error names.
  */
 export async function runInCore<T>(
   operation: { name: string } & Record<string, unknown>,
-  carryOut: (request: CoreRequest) => Promise<CoreAnswer>
+  carryOut: (request: CoreRequest) => Promise<CoreAnswer>,
+  name = operation.name
 ): Promise<T> {
-  const enter = instantiate(operation.name);
+  const enter = instantiate(name);
   let step = enter("start", operation) as Step;
   while ("requests" in step) {
     const answers = await Promise.all(

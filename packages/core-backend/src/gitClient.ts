@@ -8,6 +8,8 @@ export interface GitCommand {
   args: readonly string[];
   input: string;
   env: Readonly<Record<string, string>>;
+  /** The command may ask for a password, so it gets the prompt helper. */
+  credentials?: boolean;
   /** No limit when left out. */
   timeoutMs?: number;
 }
@@ -86,12 +88,42 @@ export function createGit(
   }).env(gitEnvironment(extra));
 }
 
+/** What answers Git's questions for a password, as environment variables. */
+export type AskpassEnvironment = () => Readonly<Record<string, string>>;
+
+/**
+ * Git takes the message it prepared instead of opening an editor, which this
+ * host does not have: it would fail, or wait for a user who sees nothing.
+ */
+const NO_EDITOR = { GIT_EDITOR: "true", GIT_SEQUENCE_EDITOR: "true" } as const;
+
+/** The helpers the host itself was started with, then its own prompt. */
+function credentialEnvironment(askpass: AskpassEnvironment): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const name of ["GIT_ASKPASS", "SSH_ASKPASS"]) {
+    const value = process.env[name];
+    if (value !== undefined) {
+      env[name] = value;
+    }
+  }
+  return { ...env, ...askpass() };
+}
+
 /** Runs one command and always answers, whatever happens to it. */
-function runGit(repoPath: string, gitPath: string, command: GitCommand): Promise<GitOutput> {
+function runGit(
+  repoPath: string,
+  gitPath: string,
+  command: GitCommand,
+  askpass: AskpassEnvironment = () => ({})
+): Promise<GitOutput> {
   return new Promise((resolve) => {
     const child = spawn(gitPath, command.args, {
       cwd: repoPath,
-      env: gitEnvironment(command.env),
+      env: gitEnvironment({
+        ...NO_EDITOR,
+        ...(command.credentials ? credentialEnvironment(askpass) : {}),
+        ...command.env
+      }),
       windowsHide: true
     });
     let stdout = "";
@@ -126,7 +158,7 @@ function runGit(repoPath: string, gitPath: string, command: GitCommand): Promise
   });
 }
 
-export function gitClientFactory(repoPath: string, gitPath: string) {
+export function gitClientFactory(repoPath: string, gitPath: string, askpass?: AskpassEnvironment) {
   let git: SimpleGit = createGit(repoPath, gitPath);
 
   return {
@@ -134,7 +166,8 @@ export function gitClientFactory(repoPath: string, gitPath: string) {
     /** A separate instance on the same repository, with extra environment variables. */
     withEnv: (extra: Readonly<Record<string, string>>): SimpleGit =>
       createGit(repoPath, gitPath, extra),
-    run: (command: GitCommand): Promise<GitOutput> => runGit(repoPath, gitPath, command),
+    run: (command: GitCommand): Promise<GitOutput> => runGit(repoPath, gitPath, command, askpass),
+    getRepo: () => repoPath,
     /** Runs a command that reads `input`, which simple-git cannot give it, and returns its output. */
     pipe: async (
       args: readonly string[],

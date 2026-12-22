@@ -1,11 +1,9 @@
 import * as cp from "node:child_process";
 import * as fs from "node:fs";
 
-import { checkoutCommit } from "@an-dr/commits-core-backend/actions/commit";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { makeRepo } from "@tests/backend/helpers";
+import { act, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 let commitHash: string;
@@ -21,7 +19,7 @@ afterAll(() => {
 
 describe("checkoutCommit", () => {
   it("checks out a commit hash (detaches HEAD)", async () => {
-    await checkoutCommit(simpleGit(repo), { commitHash });
+    await act(repo, "checkoutCommit", { commitHash });
 
     const head = cp.execFileSync("git", ["rev-parse", "HEAD"], { cwd: repo }).toString().trim();
     expect(head).toBe(commitHash);
@@ -29,7 +27,7 @@ describe("checkoutCommit", () => {
 
   it("throws for a nonexistent commit hash", async () => {
     await expect(
-      checkoutCommit(simpleGit(repo), {
+      act(repo, "checkoutCommit", {
         commitHash: "0000000000000000000000000000000000000000"
       })
     ).rejects.toThrow();

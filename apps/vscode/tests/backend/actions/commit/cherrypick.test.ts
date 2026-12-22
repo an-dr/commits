@@ -2,11 +2,9 @@ import * as cp from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { cherrypickCommit } from "@an-dr/commits-core-backend/actions/commit";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { act, git, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 let cherrypickHash: string;
@@ -27,7 +25,7 @@ afterAll(() => {
 
 describe("cherrypickCommit", () => {
   it("cherry-picks a commit onto the current branch", async () => {
-    await cherrypickCommit(simpleGit(repo), {
+    await act(repo, "cherrypickCommit", {
       commitHash: cherrypickHash,
       parentIndex: 0
     });
@@ -36,7 +34,7 @@ describe("cherrypickCommit", () => {
 
   it("throws for a nonexistent commit hash", async () => {
     await expect(
-      cherrypickCommit(simpleGit(repo), {
+      act(repo, "cherrypickCommit", {
         commitHash: "0000000000000000000000000000000000000000",
         parentIndex: 0
       })
