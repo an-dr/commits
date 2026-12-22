@@ -41,6 +41,5 @@ Turns one page message into the Git commands that do it, and reports how it went
 
 ## Limits
 
-- The desktop app never shows Continue and Abort, so `inProgressAction` is reached only in the extension (BUG-010 in [Technical debt](../techdebt.md)).
 - Conflicts are resolved outside Commits, in an editor or a merge tool.
 - Fetch reads all remotes in the desktop app, and Git's default remote in the extension.

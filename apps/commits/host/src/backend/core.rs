@@ -24,7 +24,6 @@ use serde_json::{json, Value};
 use crate::commits_repo::CommitsRepoStore;
 use crate::installation;
 use crate::launch::{LaunchData, LaunchOutcome};
-use crate::repository_state::repository_state;
 use crate::settings::SettingsStore;
 use crate::sources::SourcesReader;
 
@@ -33,6 +32,7 @@ use super::git_parsers::{parse_submodule_entries, SubmoduleView};
 use super::graph_backend::{GitGraphBackend, MAX_LOADED_COMMITS};
 use super::gravatar::gravatar_url;
 use super::health::{read_health, RepositoryHealth};
+use super::in_progress::{read_in_progress, InProgressState};
 use super::repo_manager::{normalize_key, RepositoryManager};
 use super::settings_doc::{
     default_settings, navigation_max_commits, parse_settings, validate_settings,
@@ -109,6 +109,11 @@ enum CoreEvent {
         sequence: u64,
         response: Value,
     },
+    InProgress {
+        request: u64,
+        repo: String,
+        state: Option<InProgressState>,
+    },
     Comparison {
         sequence: u64,
         response: Value,
@@ -164,6 +169,7 @@ pub struct CommitsCore {
     watch_request_id: u32,
     latest_health: Option<RepositoryHealth>,
     health_generation: u64,
+    in_progress_request: u64,
 
     submodules: HashMap<String, Vec<SubmoduleView>>,
     requested_submodule_roots: HashSet<String>,
@@ -239,6 +245,7 @@ impl CommitsCore {
             watch_request_id: 0,
             latest_health: None,
             health_generation: 0,
+            in_progress_request: 0,
             submodules: HashMap::new(),
             requested_submodule_roots: HashSet::new(),
             scanning_submodule_roots: HashSet::new(),
@@ -1215,6 +1222,12 @@ impl CommitsCore {
                     self.send_page(response);
                 }
             }
+            CoreEvent::InProgress { request, repo, state } => {
+                let same_repo = self.current_repository.as_deref() == Some(repo.as_str());
+                if same_repo && request == self.in_progress_request {
+                    self.send_page(json!({ "command": "repoInProgress", "state": state }));
+                }
+            }
             CoreEvent::Comparison { sequence, response } => {
                 if sequence == self.comparison_seq.load(Ordering::Relaxed) {
                     self.send_page(response);
@@ -1405,29 +1418,18 @@ impl CommitsCore {
     }
 
     fn send_in_progress(&mut self) {
-        let op = self
-            .latest_health
-            .as_ref()
-            .and_then(|h| h.facts.operation.clone())
-            .or_else(|| {
-                self.current_repository
-                    .as_deref()
-                    .and_then(|repo| repository_state(Path::new(repo)).operation)
-            });
-        let state = match op.as_deref() {
-            Some("rebase" | "merge" | "cherry-pick" | "revert") => {
-                let wt = self
-                    .latest_health
-                    .as_ref()
-                    .map(|h| json!(h.working_tree))
-                    .unwrap_or_else(
-                        || json!({ "changed": 0, "staged": 0, "conflicts": 0, "untracked": 0 }),
-                    );
-                json!({ "operation": op, "workingTree": wt })
-            }
-            _ => Value::Null,
+        let Some(repo) = self.current_repository.clone() else {
+            self.send_page(json!({ "command": "repoInProgress", "state": null }));
+            return;
         };
-        self.send_page(json!({ "command": "repoInProgress", "state": state }));
+        self.in_progress_request += 1;
+        let request = self.in_progress_request;
+        let runner = self.runner.clone();
+        let tx = self.tx.clone();
+        thread::spawn(move || {
+            let state = read_in_progress(&runner, &repo);
+            let _ = tx.send(CoreEvent::InProgress { request, repo, state });
+        });
     }
 
     fn send_repos(&mut self) {

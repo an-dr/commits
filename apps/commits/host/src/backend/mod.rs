@@ -4,6 +4,7 @@ pub mod git_parsers;
 pub mod graph_backend;
 pub mod gravatar;
 pub mod health;
+pub mod in_progress;
 pub mod module;
 pub mod repo_manager;
 pub mod review_store;
