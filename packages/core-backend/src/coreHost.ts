@@ -64,6 +64,15 @@ async function run<T>(
           kind: "filesExist",
           exist: await Promise.all(request.paths.map((file) => exists(client.getRepo(), file)))
         };
+      case "readFile":
+        return { kind: "readFile", text: await readRepositoryFile(client.getRepo(), request.path) };
+      case "readGitFiles":
+        return {
+          kind: "readGitFiles",
+          texts: await Promise.all(
+            request.paths.map((file) => readText(path.resolve(client.getRepo(), file)))
+          )
+        };
     }
   };
   try {
@@ -80,6 +89,31 @@ const exists = (repo: string, file: string): Promise<boolean> =>
     () => true,
     () => false
   );
+
+const readText = (file: string): Promise<string | null> =>
+  fs.readFile(file, "utf8").catch(() => null);
+
+/** The same limit as in the desktop app, `crates/os`. */
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
+
+/**
+ * Reads a file of the working tree, but none outside the repository: the path
+ * comes from the page, and a link can lead anywhere.
+ */
+async function readRepositoryFile(repo: string, file: string): Promise<string | null> {
+  try {
+    const root = await fs.realpath(repo);
+    const target = await fs.realpath(path.resolve(root, file));
+    const inside = path.relative(root, target);
+    if (inside === ".." || inside.startsWith(`..${path.sep}`) || path.isAbsolute(inside)) {
+      return null;
+    }
+    const { size } = await fs.stat(target);
+    return size > MAX_FILE_BYTES ? null : await readText(target);
+  } catch {
+    return null;
+  }
+}
 
 async function copyIndex(gitDir: string, copies: string[]): Promise<string> {
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), "commits-index-"));

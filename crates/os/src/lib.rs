@@ -109,7 +109,8 @@ pub fn materialize_tool_args(run: &ToolRun, directory: &Path) -> Result<Vec<Stri
         .collect())
 }
 
-/// Reads `path` only when it resolves inside `repository`.
+/// Reads `path` only when it resolves inside `repository`. A byte that is not
+/// UTF-8 becomes a replacement character.
 pub fn read_repository_file(repository: &Path, path: &str) -> Result<Option<String>, String> {
     let root = repository
         .canonicalize()
@@ -128,7 +129,7 @@ pub fn read_repository_file(repository: &Path, path: &str) -> Result<Option<Stri
     }
     Ok(std::fs::read(&target)
         .ok()
-        .and_then(|bytes| String::from_utf8(bytes).ok()))
+        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned()))
 }
 
 /// Directory shared with `commits-askpass` and `commits-editor`.

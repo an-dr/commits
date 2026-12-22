@@ -25,12 +25,16 @@ interface CoreExports {
 export type CoreRequest =
   | ({ kind: "git" } & GitCommand)
   | { kind: "copyIndex"; gitDir: string }
-  | { kind: "filesExist"; paths: string[] };
+  | { kind: "filesExist"; paths: string[] }
+  | { kind: "readFile"; path: string }
+  | { kind: "readGitFiles"; paths: string[] };
 
 export type CoreAnswer =
   | ({ kind: "git" } & GitOutput)
   | { kind: "copyIndex"; path: string | null }
-  | { kind: "filesExist"; exist: boolean[] };
+  | { kind: "filesExist"; exist: boolean[] }
+  | { kind: "readFile"; text: string | null }
+  | { kind: "readGitFiles"; texts: (string | null)[] };
 
 type Step = { requests: [id: number, request: CoreRequest][] } | { done: unknown };
 

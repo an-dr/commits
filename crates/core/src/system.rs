@@ -20,6 +20,40 @@ pub struct GitCommand {
     /// The command may ask for a password. The host gives it its prompt.
     pub credentials: bool,
     pub timeout_ms: u32,
+    /// The output stays the same until the repository changes, so a host that
+    /// watches the repository may keep it.
+    pub reusable: bool,
+}
+
+/// A large repository on a slow disk takes this long to read, a healthy one does not.
+const READ_TIMEOUT_MS: u32 = 60_000;
+
+impl GitCommand {
+    /// A command that only reads. It takes no lock another Git program could be waiting for.
+    pub fn read(args: &[&str]) -> Self {
+        Self {
+            args: args.iter().map(|arg| arg.to_string()).collect(),
+            env: BTreeMap::from([("GIT_OPTIONAL_LOCKS".into(), "0".into())]),
+            timeout_ms: READ_TIMEOUT_MS,
+            ..Default::default()
+        }
+    }
+
+    pub fn within(mut self, timeout_ms: u32) -> Self {
+        self.timeout_ms = timeout_ms;
+        self
+    }
+
+    pub fn reusable(mut self) -> Self {
+        self.reusable = true;
+        self
+    }
+
+    /// Git is not to download what a partial clone left out.
+    pub fn without_downloads(mut self) -> Self {
+        self.env.insert("GIT_NO_LAZY_FETCH".into(), "1".into());
+        self
+    }
 }
 
 /// How a Git command ended.
@@ -43,6 +77,16 @@ impl GitOutput {
         let said = said.into_iter().map(str::trim).find(|text| !text.is_empty());
         Err(said.map_or_else(|| format!("Git exited with code {}.", self.exit_code), str::to_string))
     }
+
+    /// Like [`Self::text`], with the first line of the message only.
+    pub fn first_line(self) -> Result<String, String> {
+        self.text().map_err(|message| message.lines().next().unwrap_or_default().to_string())
+    }
+
+    /// The output, for a command whose failure means there is nothing to show.
+    pub fn text_or_empty(self) -> String {
+        self.text().unwrap_or_default()
+    }
 }
 
 /// What the host is asked to do.
@@ -57,6 +101,11 @@ pub enum Request {
     /// Which of these files or folders exist. A path is relative to the
     /// repository, or absolute where Git names it so.
     FilesExist { paths: Vec<String> },
+    /// Reads a file of the working tree. The path is relative to the repository,
+    /// and the host refuses one that leads out of it.
+    ReadFile { path: String },
+    /// Reads small files of the Git directory, at the paths Git gave.
+    ReadGitFiles { paths: Vec<String> },
 }
 
 /// The host's answer to a [`Request`] of the same kind.
@@ -67,6 +116,10 @@ pub enum Answer {
     /// Where the copy is, or nothing when it could not be made.
     CopyIndex { path: Option<String> },
     FilesExist { exist: Vec<bool> },
+    /// The text, with a replacement character for each byte that is not UTF-8,
+    /// or nothing when the file is not there or is too large to show.
+    ReadFile { text: Option<String> },
+    ReadGitFiles { texts: Vec<Option<String>> },
 }
 
 #[derive(Default)]
@@ -114,6 +167,26 @@ impl System {
         }
     }
 
+    pub fn read_file(&self, path: String) -> impl Future<Output = Option<String>> {
+        let answer = self.ask(Request::ReadFile { path });
+        async {
+            match answer.await {
+                Answer::ReadFile { text } => text,
+                other => panic!("a read of a file was answered with {other:?}"),
+            }
+        }
+    }
+
+    pub fn read_git_files(&self, paths: Vec<String>) -> impl Future<Output = Vec<Option<String>>> {
+        let answer = self.ask(Request::ReadGitFiles { paths });
+        async {
+            match answer.await {
+                Answer::ReadGitFiles { texts } => texts,
+                other => panic!("a read of Git's files was answered with {other:?}"),
+            }
+        }
+    }
+
     fn ask(&self, request: Request) -> impl Future<Output = Answer> {
         let mut exchange = self.exchange.borrow_mut();
         exchange.last_id += 1;
@@ -124,5 +197,18 @@ impl System {
             Some(answer) => Poll::Ready(answer),
             None => Poll::Pending,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_command_that_was_stopped_says_so_before_what_it_printed() {
+        let output = GitOutput { failure: Some("Stopped.".into()), stderr: "half".into(), ..Default::default() };
+        assert_eq!(output.text(), Err("Stopped.".into()));
+        let silent = GitOutput { exit_code: 3, ..Default::default() };
+        assert_eq!(silent.text(), Err("Git exited with code 3.".into()));
     }
 }
