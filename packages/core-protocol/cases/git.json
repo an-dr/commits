@@ -597,5 +597,451 @@
       {"message": {"command": "inProgressAction", "operationType": "rebase", "action": "continue"}, "reply": {"command": "inProgressAction", "status": null}},
       {"git": ["log", "--format=%s"], "prints": "topic\nmain\nbase"}
     ]
+  },
+  {
+    "name": "branches come with their upstreams, remotes, and tags",
+    "setup": [
+      { "write": "a.txt", "text": "base\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] },
+      { "git": ["branch", "topic"] },
+      { "git": ["tag", "v1"] },
+      { "git": ["remote", "add", "origin", "."] },
+      { "git": ["remote", "add", "fork", "."] },
+      { "git": ["fetch", "fork"] },
+      { "git": ["remote", "set-head", "fork", "main"] },
+      { "git": ["branch", "--set-upstream-to=fork/main", "main"] },
+      { "git": ["config", "remote.pushDefault", "fork"] },
+      { "write": "a.txt", "text": "ahead\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "ahead"] }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "loadBranches", "showRemoteBranches": true, "hard": true },
+        "reply": {
+          "command": "loadBranches",
+          "branches": ["main", "topic", "remotes/fork/main", "remotes/fork/topic"],
+          "head": "main",
+          "hard": true,
+          "isRepo": true,
+          "upstreams": { "main": "fork/main" },
+          "remotes": { "fork": ".", "origin": "." },
+          "defaultRemote": "fork",
+          "tags": ["v1"],
+          "aheadBehind": { "ahead": 1, "behind": 0 }
+        }
+      },
+      {
+        "message": { "command": "remoteTags", "repo": "{repo}" },
+        "reply": { "command": "remoteTags", "repo": "{repo}", "tags": { "v1": "fork" } }
+      },
+      { "git": ["remote", "remove", "fork"], "prints": "" },
+      { "git": ["remote", "remove", "origin"], "prints": "" },
+      {
+        "message": { "command": "remoteTags", "repo": "{repo}" },
+        "reply": { "command": "remoteTags", "repo": "{repo}", "tags": null }
+      }
+    ]
+  },
+  {
+    "name": "the author identity says where each part is set",
+    "setup": [
+      { "write": "a.txt", "text": "base\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "authorIdentity" },
+        "reply": {
+          "command": "authorIdentity",
+          "name": "Case Author",
+          "email": "author@example.com",
+          "nameScope": "local",
+          "emailScope": "local",
+          "error": null
+        }
+      }
+    ]
+  },
+  {
+    "name": "files with unusual names, renames, and binary content in a commit and a comparison",
+    "setup": [
+      { "write": "old name.txt", "text": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\n" },
+      { "write": "é.txt", "text": "one\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] },
+      { "git": ["mv", "old name.txt", "new.txt"] },
+      { "write": "é.txt", "text": "one\ntwo\n" },
+      { "write": "image", "text": "a\u0000b" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "second\n\nBody"] }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "commitDetails", "commitHash": "{HEAD}" },
+        "reply": {
+          "command": "commitDetails",
+          "commitDetails": {
+            "hash": "{HEAD}",
+            "parents": ["{HEAD^1}"],
+            "author": "Case Author",
+            "email": "author@example.com",
+            "date": 1700000000,
+            "committer": "Case Author",
+            "body": "second\n\nBody",
+            "fileChanges": [
+              { "oldFilePath": "image", "newFilePath": "image", "type": "A" },
+              { "oldFilePath": "old name.txt", "newFilePath": "new.txt", "type": "R" },
+              { "oldFilePath": "é.txt", "newFilePath": "é.txt", "type": "M" }
+            ]
+          }
+        }
+      },
+      {
+        "message": { "command": "commitFileStats", "commitHash": "{HEAD}" },
+        "reply": {
+          "command": "commitFileStats",
+          "commitHash": "{HEAD}",
+          "stats": { "image": [null, null], "new.txt": [0, 0], "é.txt": [1, 0] }
+        }
+      },
+      {
+        "message": { "command": "commitDetails", "commitHash": "{HEAD^1}" },
+        "reply": {
+          "command": "commitDetails",
+          "commitDetails": {
+            "hash": "{HEAD^1}",
+            "parents": [],
+            "author": "Case Author",
+            "email": "author@example.com",
+            "date": 1700000000,
+            "committer": "Case Author",
+            "body": "base",
+            "fileChanges": [
+              { "oldFilePath": "old name.txt", "newFilePath": "old name.txt", "type": "A" },
+              { "oldFilePath": "é.txt", "newFilePath": "é.txt", "type": "A" }
+            ]
+          }
+        }
+      },
+      {
+        "message": { "command": "commitComparison", "fromHash": "{HEAD^1}", "toHash": "{HEAD}" },
+        "reply": {
+          "command": "commitComparison",
+          "fileChanges": [
+            {
+              "oldFilePath": "image",
+              "newFilePath": "image",
+              "type": "A",
+              "additions": null,
+              "deletions": null
+            },
+            {
+              "oldFilePath": "old name.txt",
+              "newFilePath": "new.txt",
+              "type": "R",
+              "additions": 0,
+              "deletions": 0
+            },
+            { "oldFilePath": "é.txt", "newFilePath": "é.txt", "type": "M", "additions": 1, "deletions": 0 }
+          ],
+          "error": null
+        }
+      },
+      {
+        "message": { "command": "commitComparison", "fromHash": "*", "toHash": "{HEAD}" },
+        "reply": { "command": "commitComparison", "fileChanges": [], "error": "Only two commits can be compared." }
+      },
+      {
+        "message": { "command": "commitDetails", "commitHash": "--all" },
+        "reply": { "command": "commitDetails", "commitDetails": null }
+      }
+    ]
+  },
+  {
+    "name": "a diff leaves binary content out and carriage returns out of a new file",
+    "setup": [
+      { "write": "image", "text": "a\u0000b" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] },
+      { "write": "image", "text": "a\u0000c" },
+      { "write": "new.txt", "text": "one\r\ntwo" }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "fullDiffContent", "fromHash": "*", "toHash": "*", "oldFilePath": "image", "newFilePath": "image", "type": "M", "staged": false },
+        "reply": {
+          "command": "fullDiffContent",
+          "diff": "diff --git a/image b/image\nindex 20b5be9..88f3700 100644\nBinary files a/image and b/image differ\n",
+          "oldContent": null,
+          "newContent": null,
+          "oldExists": true,
+          "newExists": true,
+          "binary": true
+        }
+      },
+      {
+        "message": { "command": "fullDiffContent", "fromHash": "*", "toHash": "*", "oldFilePath": "new.txt", "newFilePath": "new.txt", "type": "U", "staged": false },
+        "reply": {
+          "command": "fullDiffContent",
+          "diff": "diff --git a/new.txt b/new.txt\nnew file mode 100644\n--- /dev/null\n+++ b/new.txt\n@@ -0,0 +1,2 @@\n+one\n+two\n\\ No newline at end of file\n",
+          "oldContent": null,
+          "newContent": "one\r\ntwo",
+          "oldExists": false,
+          "newExists": true,
+          "binary": false
+        }
+      },
+      {
+        "message": { "command": "fullDiffContent", "fromHash": "--all", "toHash": "--all", "oldFilePath": "image", "newFilePath": "image", "type": "M" },
+        "reply": {
+          "command": "fullDiffContent",
+          "diff": null,
+          "oldContent": null,
+          "newContent": null,
+          "oldExists": false,
+          "newExists": false,
+          "binary": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "the history has a row for each commit with the names that point at it",
+    "setup": [
+      { "write": "a.txt", "text": "1\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "first"] },
+      { "git": ["tag", "-a", "v1", "-m", "one"] },
+      { "git": ["switch", "-c", "topic"] },
+      { "write": "a.txt", "text": "2\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "second"] },
+      { "git": ["switch", "main"] }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "loadCommits", "repo": "{repo}", "branchName": "", "maxCommits": 2, "showRemoteBranches": true, "hard": false },
+        "reply": {
+          "command": "loadCommits",
+          "commits": [
+            {
+              "hash": "{topic}",
+              "parentHashes": ["{main}"],
+              "author": "Case Author",
+              "email": "author@example.com",
+              "date": 1700000000,
+              "message": "second",
+              "refs": [{ "hash": "{topic}", "name": "topic", "type": "head" }]
+            },
+            {
+              "hash": "{main}",
+              "parentHashes": [],
+              "author": "Case Author",
+              "email": "author@example.com",
+              "date": 1700000000,
+              "message": "first",
+              "refs": [
+                { "hash": "{main}", "name": "main", "type": "head" },
+                { "hash": "{main}", "name": "v1", "type": "tag" }
+              ]
+            }
+          ],
+          "head": "{main}",
+          "moreCommitsAvailable": false,
+          "hard": false
+        }
+      },
+      {
+        "message": { "command": "loadCommits", "repo": "{repo}", "branchName": "topic", "branches": ["topic"], "maxCommits": 1, "showRemoteBranches": false, "hard": false },
+        "reply": {
+          "command": "loadCommits",
+          "commits": [
+            {
+              "hash": "{topic}",
+              "parentHashes": ["{main}"],
+              "author": "Case Author",
+              "email": "author@example.com",
+              "date": 1700000000,
+              "message": "second",
+              "refs": [{ "hash": "{topic}", "name": "topic", "type": "head" }]
+            }
+          ],
+          "head": "{main}",
+          "moreCommitsAvailable": true,
+          "hard": false
+        }
+      },
+      {
+        "message": { "command": "commitStats", "repo": "{repo}", "requestId": 3, "hashes": ["{topic}", "{main}", "--all"] },
+        "reply": { "command": "commitStats", "requestId": 3, "stats": { "{topic}": [1, 1], "{main}": [1, 0] } }
+      }
+    ]
+  },
+  {
+    "name": "a cherry-pick that stops on a conflict",
+    "setup": [
+      { "write": "a.txt", "text": "base\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] },
+      { "git": ["switch", "-c", "topic"] },
+      { "write": "a.txt", "text": "topic\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "topic"] },
+      { "git": ["switch", "main"] },
+      { "write": "a.txt", "text": "main\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "main"] },
+      { "git": ["cherry-pick", "topic"], "fails": true }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "repoInProgress" },
+        "reply": {
+          "command": "repoInProgress",
+          "state": {
+            "type": "cherry-pick",
+            "subject": null,
+            "rebaseProgress": null,
+            "rebaseContext": null,
+            "workingTreeStatus": { "changed": 0, "staged": 0, "conflicts": 1, "untracked": 0 }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "a revert that stops on a conflict",
+    "setup": [
+      { "write": "a.txt", "text": "1\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] },
+      { "write": "a.txt", "text": "2\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "second"] },
+      { "write": "a.txt", "text": "3\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "third"] },
+      { "git": ["revert", "--no-edit", "HEAD~1"], "fails": true }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "repoInProgress" },
+        "reply": {
+          "command": "repoInProgress",
+          "state": {
+            "type": "revert",
+            "subject": null,
+            "rebaseProgress": null,
+            "rebaseContext": null,
+            "workingTreeStatus": { "changed": 0, "staged": 0, "conflicts": 1, "untracked": 0 }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "a review reads revisions, files, and branches",
+    "setup": [
+      { "write": "a.txt", "text": "a\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] },
+      { "git": ["switch", "-c", "topic"] },
+      { "write": "b.txt", "text": "b\n" },
+      { "write": "image", "text": "a\u0000b" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "topic"] }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "tree", "hash": "{HEAD}" },
+        "reply": {
+          "command": "reviewGit",
+          "requestId": 1,
+          "op": "tree",
+          "error": null,
+          "paths": ["a.txt", "b.txt", "image"]
+        }
+      },
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "range", "base": "main", "head": "topic" },
+        "reply": { "command": "reviewGit", "requestId": 1, "op": "range", "error": null, "hashes": ["{topic}"] }
+      },
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "resolve", "ref": "main" },
+        "reply": { "command": "reviewGit", "requestId": 1, "op": "resolve", "error": null, "hash": "{main}" }
+      },
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "resolve", "ref": "gone" },
+        "reply": { "command": "reviewGit", "requestId": 1, "op": "resolve", "error": null, "hash": null }
+      },
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "mergeBase", "a": "main", "b": "topic" },
+        "reply": { "command": "reviewGit", "requestId": 1, "op": "mergeBase", "error": null, "hash": "{main}" }
+      },
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "isAncestor", "ancestor": "main", "descendant": "topic" },
+        "reply": { "command": "reviewGit", "requestId": 1, "op": "isAncestor", "error": null, "result": true }
+      },
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "isAncestor", "ancestor": "topic", "descendant": "main" },
+        "reply": { "command": "reviewGit", "requestId": 1, "op": "isAncestor", "error": null, "result": false }
+      },
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "heads" },
+        "reply": {
+          "command": "reviewGit",
+          "requestId": 1,
+          "op": "heads",
+          "error": null,
+          "heads": { "main": "{main}", "topic": "{topic}" }
+        }
+      },
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "files", "base": "main", "head": "topic" },
+        "reply": {
+          "command": "reviewGit",
+          "requestId": 1,
+          "op": "files",
+          "error": null,
+          "fileChanges": [
+            { "oldFilePath": "b.txt", "newFilePath": "b.txt", "type": "A", "additions": 1, "deletions": 0 },
+            {
+              "oldFilePath": "image",
+              "newFilePath": "image",
+              "type": "A",
+              "additions": null,
+              "deletions": null
+            }
+          ]
+        }
+      },
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "show", "hash": "topic", "path": "b.txt" },
+        "reply": { "command": "reviewGit", "requestId": 1, "op": "show", "error": null, "content": "b\n" }
+      },
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "show", "hash": "main", "path": "b.txt" },
+        "reply": { "command": "reviewGit", "requestId": 1, "op": "show", "error": null, "content": null }
+      },
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "show", "hash": "topic", "path": "image" },
+        "reply": { "command": "reviewGit", "requestId": 1, "op": "show", "error": null, "content": null }
+      },
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "author" },
+        "reply": { "command": "reviewGit", "requestId": 1, "op": "author", "error": null, "name": "Case Author" }
+      },
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "show", "hash": "topic", "path": "../x" },
+        "reply": { "command": "reviewGit", "requestId": 1, "op": "show", "error": "Invalid revision." }
+      },
+      {
+        "message": { "command": "reviewGit", "repo": "{repo}", "requestId": 1, "op": "range", "base": "--output=x", "head": "main" },
+        "reply": { "command": "reviewGit", "requestId": 1, "op": "range", "error": "Invalid revision." }
+      }
+    ]
   }
 ]

@@ -47,7 +47,8 @@ describe("pullBranch and deleteRemoteBranch", () => {
 });
 
 describe("submodules", () => {
-  it("reports an uninitialized submodule and initializes it", async () => {
+  // Git runs submodule commands as shell scripts, whose many processes start slowly on Windows.
+  it("reports an uninitialized submodule and initializes it", { timeout: 120_000 }, async () => {
     git(["-c", "protocol.file.allow=always", "submodule", "add", upstream, "sub"], repo);
     git(["commit", "-m", "add sub"], repo);
     git(["submodule", "deinit", "-f", "sub"], repo);
