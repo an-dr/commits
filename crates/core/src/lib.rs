@@ -6,9 +6,11 @@
 pub mod action;
 pub mod agent_instructions;
 pub mod avatar;
+pub mod blame;
 pub mod git_parsers;
 pub mod operation;
 pub mod query;
 pub mod review_store;
+pub mod status;
 pub mod system;
 pub mod task;
