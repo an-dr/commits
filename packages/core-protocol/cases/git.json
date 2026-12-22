@@ -262,5 +262,339 @@
         }
       }
     ]
+  },
+  {
+    "name": "branches are created, moved, switched, renamed, and deleted",
+    "setup": [
+      {"write": "a.txt", "text": "base\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "base"]},
+      {"write": "b.txt", "text": "b\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "second"]}
+    ],
+    "exchange": [
+      {"message": {"command": "createBranch", "branchName": "old", "commitHash": "{HEAD^1}", "force": false}, "reply": {"command": "createBranch", "status": null}},
+      {"message": {"command": "createBranch", "branchName": "old", "commitHash": "{HEAD}", "force": false}, "reply": {"command": "createBranch", "status": "{error}"}},
+      {"git": ["log", "-1", "--format=%s", "old"], "prints": "base"},
+      {"message": {"command": "createBranch", "branchName": "old", "commitHash": "{HEAD}", "force": true}, "reply": {"command": "createBranch", "status": null}},
+      {"git": ["log", "-1", "--format=%s", "old"], "prints": "second"},
+      {"message": {"command": "checkoutBranch", "branchName": "topic", "remoteBranch": "main"}, "reply": {"command": "checkoutBranch", "status": null}},
+      {"message": {"command": "renameBranch", "oldName": "topic", "newName": "feature"}, "reply": {"command": "renameBranch", "status": null}},
+      {"git": ["branch", "--show-current"], "prints": "feature"},
+      {"message": {"command": "checkoutBranch", "branchName": "main", "remoteBranch": null}, "reply": {"command": "checkoutBranch", "status": null}},
+      {"message": {"command": "deleteBranch", "branchName": "old", "forceDelete": false}, "reply": {"command": "deleteBranch", "status": null}},
+      {"message": {"command": "deleteBranch", "branchName": "main", "forceDelete": true}, "reply": {"command": "deleteBranch", "status": "{error}"}},
+      {"git": ["branch", "--format=%(refname:short)"], "prints": "feature\nmain"}
+    ]
+  },
+  {
+    "name": "an unmerged branch is deleted only by force",
+    "setup": [
+      {"write": "a.txt", "text": "base\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "base"]},
+      {"git": ["switch", "-c", "topic"]},
+      {"write": "t.txt", "text": "t\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "topic"]},
+      {"git": ["switch", "main"]}
+    ],
+    "exchange": [
+      {"message": {"command": "deleteBranch", "branchName": "topic", "forceDelete": false}, "reply": {"command": "deleteBranch", "status": "{error}"}},
+      {"git": ["branch", "--format=%(refname:short)"], "prints": "main\ntopic"},
+      {"message": {"command": "deleteBranch", "branchName": "topic", "forceDelete": true}, "reply": {"command": "deleteBranch", "status": null}},
+      {"git": ["branch", "--format=%(refname:short)"], "prints": "main"}
+    ]
+  },
+  {
+    "name": "tags are added, moved, and deleted",
+    "setup": [
+      {"write": "a.txt", "text": "base\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "base"]},
+      {"write": "b.txt", "text": "b\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "second"]}
+    ],
+    "exchange": [
+      {"message": {"command": "addTag", "tagName": "light", "commitHash": "{HEAD^1}", "lightweight": true, "message": "", "force": false}, "reply": {"command": "addTag", "status": null}},
+      {"message": {"command": "addTag", "tagName": "note", "commitHash": "{HEAD^1}", "lightweight": false, "message": "a note", "force": false}, "reply": {"command": "addTag", "status": null}},
+      {"git": ["for-each-ref", "--format=%(objecttype) %(refname:short)", "refs/tags"], "prints": "commit light\ntag note"},
+      {"message": {"command": "addTag", "tagName": "light", "commitHash": "{HEAD}", "lightweight": true, "message": "", "force": false}, "reply": {"command": "addTag", "status": "{error}"}},
+      {"message": {"command": "addTag", "tagName": "light", "commitHash": "{HEAD}", "lightweight": true, "message": "", "force": true}, "reply": {"command": "addTag", "status": null}},
+      {"git": ["log", "-1", "--format=%s", "light"], "prints": "second"},
+      {"message": {"command": "deleteTag", "tagName": "note"}, "reply": {"command": "deleteTag", "status": null}},
+      {"git": ["tag"], "prints": "light"}
+    ]
+  },
+  {
+    "name": "commits are picked, reverted, checked out, and reset",
+    "setup": [
+      {"write": "a.txt", "text": "base\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "base"]},
+      {"git": ["switch", "-c", "topic"]},
+      {"write": "t.txt", "text": "t\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "topic"]},
+      {"git": ["switch", "main"]},
+      {"write": "m.txt", "text": "m\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "main"]},
+      {"git": ["merge", "--no-ff", "-m", "join", "topic"]},
+      {"git": ["switch", "-c", "other", "main^1"]}
+    ],
+    "exchange": [
+      {"message": {"command": "cherrypickCommit", "commitHash": "{topic}", "parentIndex": 0}, "reply": {"command": "cherrypickCommit", "status": null}},
+      {"git": ["log", "-1", "--format=%s"], "prints": "topic"},
+      {"message": {"command": "revertCommit", "commitHash": "{HEAD}", "parentIndex": 0}, "reply": {"command": "revertCommit", "status": null}},
+      {"git": ["ls-files"], "prints": "a.txt\nm.txt"},
+      {"message": {"command": "resetToCommit", "commitHash": "{HEAD^1}", "resetMode": "soft"}, "reply": {"command": "resetToCommit", "status": null}},
+      {"git": ["status", "--porcelain"], "prints": "D  t.txt"},
+      {"message": {"command": "resetToCommit", "commitHash": "{HEAD^1}", "resetMode": "hard"}, "reply": {"command": "resetToCommit", "status": null}},
+      {"git": ["status", "--porcelain"], "prints": ""},
+      {"message": {"command": "cherrypickCommit", "commitHash": "{main}", "parentIndex": 0}, "reply": {"command": "cherrypickCommit", "status": "{error}"}},
+      {"message": {"command": "cherrypickCommit", "commitHash": "{main}", "parentIndex": 1}, "reply": {"command": "cherrypickCommit", "status": null}},
+      {"git": ["ls-files"], "prints": "a.txt\nm.txt\nt.txt"},
+      {"message": {"command": "checkoutCommit", "commitHash": "{main}"}, "reply": {"command": "checkoutCommit", "status": null}},
+      {"message": {"command": "revertCommit", "commitHash": "{main}", "parentIndex": 1}, "reply": {"command": "revertCommit", "status": null}},
+      {"git": ["ls-files"], "prints": "a.txt\nm.txt"}
+    ]
+  },
+  {
+    "name": "branches are merged and rebased",
+    "setup": [
+      {"write": "a.txt", "text": "base\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "base"]},
+      {"git": ["switch", "-c", "topic"]},
+      {"write": "t.txt", "text": "t\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "topic"]},
+      {"git": ["switch", "-c", "late", "main"]},
+      {"write": "l.txt", "text": "l\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "late"]},
+      {"git": ["switch", "main"]}
+    ],
+    "exchange": [
+      {"message": {"command": "mergeBranch", "branchName": "topic", "createNewCommit": true}, "reply": {"command": "mergeBranch", "status": null}},
+      {"git": ["rev-list", "--count", "--first-parent", "HEAD"], "prints": "2"},
+      {"message": {"command": "resetToCommit", "commitHash": "{HEAD^1}", "resetMode": "hard"}, "reply": {"command": "resetToCommit", "status": null}},
+      {"message": {"command": "mergeCommit", "commitHash": "{topic}", "createNewCommit": false}, "reply": {"command": "mergeCommit", "status": null}},
+      {"git": ["log", "-1", "--format=%s"], "prints": "topic"},
+      {"message": {"command": "checkoutBranch", "branchName": "late", "remoteBranch": null}, "reply": {"command": "checkoutBranch", "status": null}},
+      {"message": {"command": "rebase", "commitHash": "{main}", "ignoreDate": false}, "reply": {"command": "rebase", "status": null}},
+      {"git": ["log", "--format=%s"], "prints": "late\ntopic\nbase"}
+    ]
+  },
+  {
+    "name": "files are unstaged and discarded, a rename as a whole",
+    "setup": [
+      {"write": "old.txt", "text": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "base"]},
+      {"write": "b.txt", "text": "b\n"},
+      {"git": ["add", "b.txt"]},
+      {"git": ["commit", "-m", "b"]},
+      {"write": "b.txt", "text": "staged\n"},
+      {"write": "new.txt", "text": "n\n"}
+    ],
+    "exchange": [
+      {"message": {"command": "stageFiles", "files": ["b.txt", "new.txt"]}, "reply": {"command": "stageFiles", "status": null}},
+      {"message": {"command": "unstageFiles", "files": ["b.txt", "new.txt"]}, "reply": {"command": "unstageFiles", "status": null}},
+      {"message": {"command": "unstageFiles", "files": []}, "reply": {"command": "unstageFiles", "status": "Nothing to do."}},
+      {"message": {"command": "discardFiles", "files": ["b.txt"], "untracked": false}, "reply": {"command": "discardFiles", "status": null}},
+      {"git": ["status", "--porcelain"], "prints": "?? new.txt"},
+      {"message": {"command": "discardFiles", "files": ["new.txt"], "untracked": true}, "reply": {"command": "discardFiles", "status": null}},
+      {"message": {"command": "discardFiles", "files": [], "untracked": true}, "reply": {"command": "discardFiles", "status": "Nothing to do."}},
+      {"git": ["status", "--porcelain"], "prints": ""},
+      {"git": ["mv", "old.txt", "moved.txt"], "prints": ""},
+      {"git": ["reset", "--quiet"], "prints": ""},
+      {"message": {"command": "discardFiles", "files": ["moved.txt"], "untracked": true, "renamedFrom": "old.txt"}, "reply": {"command": "discardFiles", "status": null}},
+      {"git": ["status", "--porcelain"], "prints": ""}
+    ]
+  },
+  {
+    "name": "the working tree is stashed with its untracked files, or cleaned",
+    "setup": [
+      {"write": "a.txt", "text": "base\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "base"]},
+      {"write": "a.txt", "text": "changed\n"},
+      {"write": "new.txt", "text": "n\n"}
+    ],
+    "exchange": [
+      {"message": {"command": "cleanWorkingTree", "stash": true, "stashMessage": " keep ", "revertTracked": false, "cleanUntracked": true, "resetSubmodules": false}, "reply": {"command": "cleanWorkingTree", "status": null}},
+      {"git": ["status", "--porcelain"], "prints": ""},
+      {"git": ["stash", "list", "--format=%gs"], "prints": "On main: keep"},
+      {"git": ["stash", "apply", "--quiet"], "prints": ""},
+      {"message": {"command": "cleanWorkingTree", "stash": false, "stashMessage": "", "revertTracked": true, "cleanUntracked": false, "resetSubmodules": false}, "reply": {"command": "cleanWorkingTree", "status": null}},
+      {"git": ["status", "--porcelain"], "prints": "?? new.txt"},
+      {"message": {"command": "cleanWorkingTree", "stash": false, "stashMessage": "", "revertTracked": false, "cleanUntracked": true, "resetSubmodules": false}, "reply": {"command": "cleanWorkingTree", "status": null}},
+      {"git": ["status", "--porcelain"], "prints": ""}
+    ]
+  },
+  {
+    "name": "a commit needs a message, and can change the last one and its author",
+    "setup": [
+      {"write": "a.txt", "text": "base\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "base"]},
+      {"write": "a.txt", "text": "changed\n"},
+      {"git": ["add", "."]}
+    ],
+    "exchange": [
+      {"message": {"command": "commitChanges", "message": " \n ", "amend": false}, "reply": {"command": "commitChanges", "status": "A commit needs a message."}},
+      {"message": {"command": "commitChanges", "message": "  first try \n", "amend": false}, "reply": {"command": "commitChanges", "status": null}},
+      {"message": {"command": "commitChanges", "message": "second try", "amend": true, "author": "Other <other@example.com>"}, "reply": {"command": "commitChanges", "status": null}},
+      {"git": ["log", "--format=%s by %an"], "prints": "second try by Other\nbase by Case Author"},
+      {"message": {"command": "commitChanges", "message": "nothing", "amend": false}, "reply": {"command": "commitChanges", "status": "{error}"}},
+      {"message": {"command": "setAuthorIdentity", "name": " New Name ", "email": "new@example.com", "scope": "local"}, "reply": {"command": "setAuthorIdentity", "status": null}},
+      {"git": ["config", "--local", "user.name"], "prints": "New Name"},
+      {"git": ["config", "--local", "user.email"], "prints": "new@example.com"}
+    ]
+  },
+  {
+    "name": "remotes are added, renamed, pointed elsewhere, and removed",
+    "setup": [
+      {"write": "a.txt", "text": "base\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "base"]}
+    ],
+    "exchange": [
+      {"message": {"command": "addRemote", "name": "one", "url": "./one.git"}, "reply": {"command": "addRemote", "status": null}},
+      {"message": {"command": "addRemote", "name": "one", "url": "./two.git"}, "reply": {"command": "addRemote", "status": "{error}"}},
+      {"message": {"command": "setRemoteUrl", "name": "one", "url": "./two.git"}, "reply": {"command": "setRemoteUrl", "status": null}},
+      {"message": {"command": "setDefaultRemote", "name": "one"}, "reply": {"command": "setDefaultRemote", "status": null}},
+      {"git": ["config", "--local", "remote.pushDefault"], "prints": "one"},
+      {"message": {"command": "renameRemote", "oldName": "one", "newName": "two"}, "reply": {"command": "renameRemote", "status": null}},
+      {"git": ["remote", "-v"], "prints": "two\t./two.git (fetch)\ntwo\t./two.git (push)"},
+      {"message": {"command": "removeRemote", "name": "two"}, "reply": {"command": "removeRemote", "status": null}},
+      {"message": {"command": "removeRemote", "name": "two"}, "reply": {"command": "removeRemote", "status": "{error}"}},
+      {"git": ["remote"], "prints": ""}
+    ]
+  },
+  {
+    "name": "branches and tags are pushed, pulled, and deleted on a remote",
+    "setup": [
+      {"write": "a.txt", "text": "base\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "base"]},
+      {"git": ["init", "--bare", "one.git"]},
+      {"git": ["init", "--bare", "two.git"]},
+      {"git": ["remote", "add", "one", "./one.git"]},
+      {"git": ["remote", "add", "two", "./two.git"]},
+      {"git": ["tag", "v1"]}
+    ],
+    "exchange": [
+      {"message": {"command": "pushBranch", "branchName": "main", "remote": "one", "force": false}, "reply": {"command": "pushBranch", "status": null}},
+      {"message": {"command": "pushBranch", "branchName": "main", "remote": "two", "force": false}, "reply": {"command": "pushBranch", "status": null}},
+      {"message": {"command": "pushTag", "tagName": "v1", "remote": "one"}, "reply": {"command": "pushTag", "status": null}},
+      {"git": ["-C", "one.git", "for-each-ref", "--format=%(refname)"], "prints": "refs/heads/main\nrefs/tags/v1"},
+      {"git": ["commit", "--quiet", "--allow-empty", "--amend", "-m", "rewritten"], "prints": ""},
+      {"message": {"command": "pushBranch", "branchName": "main", "remote": "one", "force": false}, "reply": {"command": "pushBranch", "status": "{error}"}},
+      {"message": {"command": "pushBranch", "branchName": "main", "remote": "one", "force": true}, "reply": {"command": "pushBranch", "status": null}},
+      {"git": ["-C", "one.git", "log", "-1", "--format=%s", "main"], "prints": "rewritten"},
+      {"git": ["-C", "one.git", "branch", "extra", "main"], "prints": ""},
+      {"git": ["-C", "two.git", "branch", "more", "main"], "prints": ""},
+      {"message": {"command": "remoteOperation", "operation": "fetch"}, "reply": {"command": "remoteOperation", "status": null, "operation": "fetch"}},
+      {"git": ["for-each-ref", "--format=%(refname:short)", "refs/remotes"], "prints": "one/extra\none/main\ntwo/main\ntwo/more"},
+      {"git": ["reset", "--quiet", "--hard", "v1"], "prints": ""},
+      {"git": ["commit", "--quiet", "--allow-empty", "-m", "topic"], "prints": ""},
+      {"git": ["push", "--quiet", "one", "HEAD:refs/heads/extra", "--force"], "prints": ""},
+      {"git": ["reset", "--quiet", "--hard", "v1"], "prints": ""},
+      {"message": {"command": "pullBranch", "branchName": "extra", "remote": "one"}, "reply": {"command": "pullBranch", "status": null}},
+      {"git": ["log", "-1", "--format=%s"], "prints": "topic"},
+      {"message": {"command": "deleteRemoteBranch", "branchName": "extra", "remote": "one"}, "reply": {"command": "deleteRemoteBranch", "status": null}},
+      {"message": {"command": "deleteRemoteBranch", "branchName": "extra", "remote": "one"}, "reply": {"command": "deleteRemoteBranch", "status": "{error}"}},
+      {"git": ["-C", "one.git", "branch", "--format=%(refname:short)"], "prints": "main"},
+      {"message": {"command": "remoteOperation", "operation": "push"}, "reply": {"command": "remoteOperation", "status": "{error}", "operation": "push"}}
+    ]
+  },
+  {
+    "name": "cleaning up branches deletes the merged and the gone ones",
+    "setup": [
+      {"write": "a.txt", "text": "base\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "base"]},
+      {"git": ["init", "--bare", "one.git"]},
+      {"git": ["remote", "add", "one", "./one.git"]},
+      {"git": ["branch", "merged"]},
+      {"git": ["switch", "-c", "gone"]},
+      {"write": "g.txt", "text": "g\n"},
+      {"git": ["add", "g.txt"]},
+      {"git": ["commit", "-m", "gone"]},
+      {"git": ["push", "-u", "one", "gone"]},
+      {"git": ["switch", "main"]},
+      {"git": ["-C", "one.git", "update-ref", "-d", "refs/heads/gone"]}
+    ],
+    "exchange": [
+      {"message": {"command": "pruneLocalBranches", "fetchPrune": true, "deleteGone": true, "deleteMerged": true, "forceDeleteGone": false}, "reply": {"command": "pruneLocalBranches", "status": "{error}"}},
+      {"git": ["branch", "--format=%(refname:short)"], "prints": "gone\nmain"},
+      {"message": {"command": "pruneLocalBranches", "fetchPrune": false, "deleteGone": true, "deleteMerged": false, "forceDeleteGone": true}, "reply": {"command": "pruneLocalBranches", "status": null}},
+      {"git": ["branch", "--format=%(refname:short)"], "prints": "main"}
+    ]
+  },
+  {
+    "name": "a stopped merge is continued or aborted, but nothing else is",
+    "setup": [
+      {"write": "a.txt", "text": "base\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "base"]},
+      {"git": ["switch", "-c", "topic"]},
+      {"write": "a.txt", "text": "topic\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "topic"]},
+      {"git": ["switch", "main"]},
+      {"write": "a.txt", "text": "main\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "main"]},
+      {"git": ["merge", "topic"], "fails": true}
+    ],
+    "exchange": [
+      {"message": {"command": "inProgressAction", "operationType": "rebase", "action": "abort"}, "reply": {"command": "inProgressAction", "status": "The repository operation has changed. Refresh and try again."}},
+      {"message": {"command": "inProgressAction", "operationType": "merge", "action": "continue"}, "reply": {"command": "inProgressAction", "status": "{error}"}},
+      {"git": ["status", "--porcelain"], "prints": "UU a.txt"},
+      {"message": {"command": "inProgressAction", "operationType": "merge", "action": "abort"}, "reply": {"command": "inProgressAction", "status": null}},
+      {"git": ["status", "--porcelain"], "prints": ""},
+      {"message": {"command": "inProgressAction", "operationType": "merge", "action": "abort"}, "reply": {"command": "inProgressAction", "status": "The repository operation has changed. Refresh and try again."}},
+      {"message": {"command": "mergeBranch", "branchName": "topic", "createNewCommit": false}, "reply": {"command": "mergeBranch", "status": "{error}"}},
+      {"git": ["checkout", "--quiet", "--theirs", "a.txt"], "prints": ""},
+      {"message": {"command": "stageFiles", "files": ["a.txt"]}, "reply": {"command": "stageFiles", "status": null}},
+      {"message": {"command": "inProgressAction", "operationType": "merge", "action": "continue"}, "reply": {"command": "inProgressAction", "status": null}},
+      {"git": ["log", "-1", "--format=%s"], "prints": "Merge branch 'topic'"}
+    ]
+  },
+  {
+    "name": "a stopped rebase and cherry-pick are continued",
+    "setup": [
+      {"write": "a.txt", "text": "base\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "base"]},
+      {"git": ["switch", "-c", "topic"]},
+      {"write": "a.txt", "text": "topic\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "topic"]},
+      {"git": ["switch", "main"]},
+      {"write": "a.txt", "text": "main\n"},
+      {"git": ["add", "."]},
+      {"git": ["commit", "-m", "main"]}
+    ],
+    "exchange": [
+      {"message": {"command": "cherrypickCommit", "commitHash": "{topic}", "parentIndex": 0}, "reply": {"command": "cherrypickCommit", "status": "{error}"}},
+      {"git": ["checkout", "--quiet", "--theirs", "a.txt"], "prints": ""},
+      {"message": {"command": "stageFiles", "files": ["a.txt"]}, "reply": {"command": "stageFiles", "status": null}},
+      {"message": {"command": "inProgressAction", "operationType": "cherry-pick", "action": "continue"}, "reply": {"command": "inProgressAction", "status": null}},
+      {"git": ["log", "--format=%s"], "prints": "topic\nmain\nbase"},
+      {"message": {"command": "resetToCommit", "commitHash": "{HEAD^1}", "resetMode": "hard"}, "reply": {"command": "resetToCommit", "status": null}},
+      {"message": {"command": "checkoutBranch", "branchName": "topic", "remoteBranch": null}, "reply": {"command": "checkoutBranch", "status": null}},
+      {"message": {"command": "rebase", "commitHash": "{main}", "ignoreDate": false}, "reply": {"command": "rebase", "status": "{error}"}},
+      {"git": ["checkout", "--quiet", "--theirs", "a.txt"], "prints": ""},
+      {"message": {"command": "stageFiles", "files": ["a.txt"]}, "reply": {"command": "stageFiles", "status": null}},
+      {"message": {"command": "inProgressAction", "operationType": "rebase", "action": "continue"}, "reply": {"command": "inProgressAction", "status": null}},
+      {"git": ["log", "--format=%s"], "prints": "topic\nmain\nbase"}
+    ]
   }
 ]
