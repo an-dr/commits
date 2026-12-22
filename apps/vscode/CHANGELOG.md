@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+
+### Fixed
+
+- The diff panel shows Git's own diff when an external diff tool is configured with `diff.external`
+
 ## [5.1.0] - 2026-12-21
 
 ### Added

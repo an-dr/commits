@@ -49,6 +49,23 @@ describe("fullDiffContent", () => {
     expect(result.diff).toContain("+TWO");
   });
 
+  it("ignores the user's external diff tool", async () => {
+    git(["config", "diff.external", "echo external"], repo);
+    try {
+      const result = await fullDiffContent(simpleGit(repo), {
+        repo,
+        fromHash: modifyHash,
+        toHash: modifyHash,
+        oldFilePath: "f",
+        newFilePath: "f",
+        type: "M"
+      });
+      expect(result.diff).toContain("+TWO");
+    } finally {
+      git(["config", "--unset", "diff.external"], repo);
+    }
+  });
+
   it("reports the old side as absent for an added file", async () => {
     const result = await fullDiffContent(simpleGit(repo), {
       repo,
