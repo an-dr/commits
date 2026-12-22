@@ -39,17 +39,18 @@ flowchart TB
 | Page           | A web panel of the desktop app, or a webview of VS Code      | TypeScript bundle from `packages/`                                                                                                      |
 | Native host    | The desktop process                                          | Rust on the [bones](../../../vendor/bones/README.md) engine ([ADR-016](adr/ADR-016-replace-wasm-component-with-native-bones-module.md)) |
 | Launcher       | A short-lived process that starts the newest installed build | Rust                                                                                                                                    |
-| Extension host | VS Code's extension process                                  | TypeScript with simple-git                                                                                                              |
+| Extension host | VS Code's extension process                                  | TypeScript with simple-git, and the shared core as WebAssembly                                                                          |
 
 ### What the products share
 
-| Part                                            | Shared     | How                                                                                                                                                                                                                                            |
-| ----------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| User interface                                  | Yes        | One source in `packages/`; [Components of the page](#components-of-the-page) lists what each product adds                                                                                                                                      |
-| Messages between page and host                  | The format | Defined in `core-protocol`. TypeScript checks the page and the extension host; the native host builds the same JSON by hand                                                                                                                    |
-| AI setup                                        | Yes        | `bones-ai` and the same skills. The desktop app links it, the extension runs it as a command                                                                                                                                                   |
-| Git logic                                       | **No**     | Written twice: in Rust for the native host, in TypeScript (`core-backend`) for the extension host. A change to one needs the same change in the other, until both use one core ([ADR-028](adr/ADR-028-keep-the-git-logic-in-one-rust-core.md)) |
-| Settings store, file watching, password prompts | No         | Each host has its own                                                                                                                                                                                                                          |
+| Part                                            | Shared     | How                                                                                                                                                                                                                     |
+| ----------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| User interface                                  | Yes        | One source in `packages/`; [Components of the page](#components-of-the-page) lists what each product adds                                                                                                               |
+| Messages between page and host                  | The format | Defined in `core-protocol`. TypeScript checks the page and the extension host; the native host builds the same JSON by hand                                                                                             |
+| AI setup                                        | Yes        | `bones-ai` and the same skills. The desktop app links it, the extension runs it as a command                                                                                                                            |
+| Reading Git's output                            | Yes        | The Rust crate `crates/core`. The desktop app links it, the extension loads it as WebAssembly ([ADR-028](adr/ADR-028-keep-the-git-logic-in-one-rust-core.md))                                                           |
+| Other Git logic                                 | **No**     | Written twice: in Rust for the native host, in TypeScript (`core-backend`) for the extension host. A change to one needs the same change in the other, until it moves to the core as the [roadmap](../roadmap.md) plans |
+| Settings store, file watching, password prompts | No         | Each host has its own                                                                                                                                                                                                   |
 
 ## Components of the page
 
@@ -113,7 +114,7 @@ flowchart TB
   sidebar["Sidebar"] --> surface
   surface --> handlers["Message handlers"]
   surface --> monitor["Git status monitor<br/>shared"]
-  handlers --> logic["Queries, actions<br/>core-backend"]
+  handlers --> logic["Queries, actions<br/>core-backend, shared core"]
   logic --> git["git"]
 ```
 
@@ -124,7 +125,8 @@ Each view has its own surface, with its own message handlers. The status monitor
 | Graph surface      | One page in a tab or the sidebar, with its own Git client and file watcher                                                                             | `apps/vscode/src/extension/graphSurface.ts`                  |
 | Sidebar            | Its own page for staging and committing, built from the shared widgets ([ADR-023](adr/ADR-023-build-the-extension-sidebar-from-the-shared-widgets.md)) | `apps/vscode/src/sidebar`, `apps/vscode/src/webview/sidebar` |
 | Message handlers   | Route each page message to a query or an action                                                                                                        | `apps/vscode/src/extension/messageHandler.ts`                |
-| Queries, actions   | Git arguments and parsing, without any VS Code import                                                                                                  | `packages/core-backend`                                      |
+| Shared core        | Reads Git's output, compiled from Rust to `out/commits_core.wasm`                                                                                      | `crates/core`, `crates/core-wasm`                            |
+| Queries, actions   | Git arguments, without any VS Code import                                                                                                              | `packages/core-backend`                                      |
 | Git status monitor | The selected repository and its status, for the status bar and every surface                                                                           | `apps/vscode/src/gitStatusMonitor.ts`                        |
 | Repository manager | The list of repositories every surface shows, with their submodules                                                                                    | `apps/vscode/src/repoManager.ts`                             |
 | Host adapters      | VS Code settings, storage, and file watching behind the ports of `core-protocol`                                                                       | `apps/vscode/src/host`                                       |

@@ -1,4 +1,4 @@
-import { parseSubmoduleEntries } from "../parsers/gitOutputParsers";
+import { parseSubmoduleEntries } from "../core";
 import type { SubmoduleView } from "@an-dr/commits-core-protocol/models";
 import type { SimpleGit } from "simple-git";
 

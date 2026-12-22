@@ -66,6 +66,9 @@ pub fn doctor() -> Result {
     if let Err(error) = configure() {
         missing.push(error.to_string());
     }
+    if let Err(error) = crate::core::require_target() {
+        missing.push(error.to_string());
+    }
     for (tool, hint) in [
         ("node", "install Node.js 22.12 or later with npm"),
         ("cmake", "install CMake"),

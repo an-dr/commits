@@ -6,11 +6,7 @@ import type { QueryResult } from "@an-dr/commits-core-protocol/git";
 import type { GitWorkingTreeChange } from "@an-dr/commits-core-protocol/models";
 import type { SimpleGit } from "simple-git";
 
-import {
-  joinUnstagedRenames,
-  parseNumStatCounts,
-  parseWorkingTreeChanges
-} from "../parsers/gitOutputParsers";
+import { parseWorkingTreeChanges } from "../core";
 
 /** Beyond this many untracked files, looking for renames would cost more than it tells. */
 const MAX_RENAME_CANDIDATES = 1000;
@@ -37,13 +33,11 @@ export async function workingTreeChanges(
     git.raw([...numstat, "--cached"]).catch(() => ""),
     git.raw(numstat).catch(() => "")
   ]);
-  const changes = parseWorkingTreeChanges(
-    status,
-    parseNumStatCounts(staged),
-    parseNumStatCounts(unstaged)
-  );
+  const listings = { status, staged, unstaged };
+  const changes = parseWorkingTreeChanges({ ...listings, renames: "" });
+  const renames = await unstagedRenames(git, withEnv, changes);
   return {
-    changes: joinUnstagedRenames(changes, await unstagedRenames(git, withEnv, changes)),
+    changes: renames === "" ? changes : parseWorkingTreeChanges({ ...listings, renames }),
     error: null
   };
 }

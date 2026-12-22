@@ -13,6 +13,7 @@ Which tests exist, where a new one goes, and how to see a change in the running 
 | The extension host                    | `apps/vscode/tests/extension`, with a mocked `vscode` | `npm test` in `apps/vscode`         |
 | The extension inside VS Code          | `apps/vscode/tests-ext`                               | `npm run test:ext` in `apps/vscode` |
 | An answer both products must give     | `packages/core-protocol/cases/git.json`               | both of the rows above and below    |
+| The shared core                       | `mod tests` in the same file of `crates/core`         | `cargo xtask test -p commits-core`  |
 | The native host and the crates        | `mod tests` in the same Rust file, or `tests.rs`      | `cargo xtask test -p <crate>`       |
 
 - The root `npm test` leaves out `apps/vscode`, and `apps/vscode` has tests of the shared packages. A change in `packages/` needs both.
@@ -37,7 +38,7 @@ npx vitest run packages/core-ui-widgets/src/wordDiff.test.ts
 cargo xtask test -p commits-app parses_
 ```
 
-In `apps/vscode`, `npx vitest run --project webview graph` runs the matching files of one group.
+In `apps/vscode`, `npx vitest run --project webview graph` runs the matching files of one group. Run `npm run core` there first after a change in `crates/core`; `npm test` does it by itself.
 
 ## Seeing a change in the app
 

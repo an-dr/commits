@@ -21,7 +21,7 @@ RUN curl -fsSL https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-li
 ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:$PATH
 ARG CARGO_XWIN_VERSION=0.23.1
 RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable \
- && rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc \
+ && rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc wasm32-unknown-unknown \
  && curl -fsSL https://github.com/rust-cross/cargo-xwin/releases/download/v${CARGO_XWIN_VERSION}/cargo-xwin-v${CARGO_XWIN_VERSION}.x86_64-unknown-linux-musl.tar.gz \
       | tar -xz -C /opt/cargo/bin \
  && chmod -R a+rwX /opt/rustup /opt/cargo

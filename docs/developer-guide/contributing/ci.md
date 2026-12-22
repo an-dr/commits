@@ -43,7 +43,7 @@ The JavaScript and Rust tests, the VS Code extension's included, run in the `lin
 
 ## The VS Code extension
 
-[`.github/workflows/vscode.yml`](../../../.github/workflows/vscode.yml) covers the extension in `apps/vscode`. It runs on pushes and pull requests that touch the extension, the shared `packages/`, the settings catalog, or `xtask/`, and on `vscode-v<version>` tags. It needs no Docker image.
+[`.github/workflows/vscode.yml`](../../../.github/workflows/vscode.yml) covers the extension in `apps/vscode`. It runs on pushes and pull requests that touch the extension, the shared `packages/`, the shared core in `crates/`, the settings catalog, or `xtask/`, and on `vscode-v<version>` tags. It needs no Docker image.
 
 One `.vsix` carries the `bones-ai` command for Windows x64, Windows arm64, and Linux x64, about 1 MB each. Linux uses musl, so the command runs on any distribution. `--commands prebuilt` refuses to package when one is missing. On another platform the extension works without adding AI support to a workspace.
 

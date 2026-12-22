@@ -10,6 +10,7 @@
     "build:bundle": "esbuild apps/commits/web/src/main.ts --bundle --format=iife --target=es2022 --minify --outfile=dist/ui/page.js",
     "build:host": "cargo build --release -p commits-app",
     "build:page": "node apps/commits/scripts/generate-page.mjs",
+    "build:core": "cargo xtask dist --part core",
     "build:web": "npm run check:ui-theme && npm run generate:tabler-icons && npm run build:bundle && npm run build:page",
     "check": "tsc --noEmit && npm run check:boundaries",
     "check:boundaries": "node scripts/check-boundaries.mjs",

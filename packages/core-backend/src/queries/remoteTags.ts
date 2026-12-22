@@ -1,6 +1,6 @@
 import type { SimpleGit } from "simple-git";
 
-import { parseRemotes } from "../parsers/gitOutputParsers";
+import { parseRemotes } from "../core";
 
 /**
  * The tags on the remote that new tags are pushed to, each with that remote's
