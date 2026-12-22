@@ -5,6 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use commits_core::operation::Operation;
 use commits_core::query::{Context, DateType, Query};
+use commits_core::review_store::ReviewStore;
 use commits_git::GitRunner;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -41,6 +42,12 @@ impl GitQueries {
         let operation = Operation::DiffBase { from: from.to_string(), to: to.to_string() };
         run_operation(&self.runner, repo, operation).as_str().unwrap_or_default().to_string()
     }
+}
+
+/// The reply to a page message about review files, or nothing when it is not complete.
+pub fn review_store(runner: &GitRunner, repo: &str, message: &Value) -> Option<Value> {
+    let message = ReviewStore::deserialize(message).ok()?;
+    Some(run_operation(runner, repo, Operation::ReviewStore { message }))
 }
 
 /// What a reply depends on beside the repository, from the app's settings and the clock.

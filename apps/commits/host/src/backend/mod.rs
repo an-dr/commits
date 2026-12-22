@@ -6,7 +6,6 @@ pub mod module;
 pub mod output_cache;
 pub mod queries;
 pub mod repo_manager;
-pub mod review_store;
 pub mod settings_doc;
 #[cfg(test)]
 mod shared_cases;
