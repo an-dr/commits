@@ -4,7 +4,6 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
-
 ### Fixed
 
 - The desktop app shows the merge, rebase, cherry-pick, or revert that is in progress, with **Continue** and **Abort**, and how far a rebase got.

@@ -1,0 +1,105 @@
+import * as cp from "node:child_process";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+
+import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
+import type { RequestMessage } from "@an-dr/commits-core-protocol/types";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { DataSource } from "@/dataSource";
+import { registerMessageHandlers } from "@/extension/messageHandler";
+
+/**
+ * Runs the cases both products must answer the same way. The desktop app runs
+ * the same file. Docs: Testing
+ */
+
+type Step = { write?: string; text?: string; delete?: string; git?: string[]; fails?: boolean };
+type Exchange = { message: { command: string }; reply: unknown };
+type Case = { name: string; setup: Step[]; exchange: Exchange[] };
+
+const CASES: Case[] = JSON.parse(
+  fs.readFileSync(
+    path.resolve(__dirname, "../../../../packages/core-protocol/cases/git.json"),
+    "utf8"
+  )
+);
+const DATE = "1700000000 +0000";
+
+let repo = "";
+
+function git(args: string[]): string {
+  const env = { ...process.env, GIT_AUTHOR_DATE: DATE, GIT_COMMITTER_DATE: DATE };
+  return cp.execFileSync("git", args, { cwd: repo, stdio: "pipe", env }).toString().trim();
+}
+
+function setUp(steps: Step[]) {
+  repo = fs.mkdtempSync(path.join(os.tmpdir(), "commits-case-"));
+  git(["init", "-b", "main"]);
+  git(["config", "user.name", "Case Author"]);
+  git(["config", "user.email", "author@example.com"]);
+  git(["config", "commit.gpgsign", "false"]);
+  git(["config", "core.autocrlf", "false"]);
+  for (const step of steps) {
+    if (step.write !== undefined) {
+      fs.writeFileSync(path.join(repo, step.write), step.text!);
+    } else if (step.delete !== undefined) {
+      fs.rmSync(path.join(repo, step.delete));
+    } else if (step.fails) {
+      expect(() => git(step.git!)).toThrow();
+    } else {
+      git(step.git!);
+    }
+  }
+}
+
+/** Replaces `{repo}` with the path and `{<revision>}` with its hash. */
+function fill<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value), (_key, field) => {
+    const name = typeof field === "string" ? /^\{(.+)\}$/.exec(field)?.[1] : undefined;
+    return name === undefined ? field : name === "repo" ? repo : git(["rev-parse", name]);
+  });
+}
+
+/** The extension's own message handlers on a real repository. */
+function createHandlers() {
+  const handlers = new Map<string, (message: RequestMessage) => void | Promise<void>>();
+  const post = vi.fn();
+  const gitClient = gitClientFactory(repo, "git");
+  registerMessageHandlers(
+    {
+      onMessage: (command: string, handler: (message: RequestMessage) => void) =>
+        handlers.set(command, handler),
+      post
+    } as never,
+    {
+      config: { gitPath: () => "git", dateType: () => "Author Date" },
+      gitClient,
+      dataSource: new DataSource(gitClient, () => "git"),
+      gitStatusMonitor: { selectRepo: vi.fn() },
+      repoFileWatcher: { start: vi.fn() }
+    } as never
+  );
+  void handlers.get("selectRepo")!({ command: "selectRepo", repo } as never);
+  return async (message: { command: string }) => {
+    post.mockClear();
+    await handlers.get(message.command)!(message as never);
+    // As the page receives it: a field that is undefined is not sent.
+    return JSON.parse(JSON.stringify(post.mock.calls[0][0]));
+  };
+}
+
+describe("shared cases", () => {
+  afterEach(() => fs.rmSync(repo, { recursive: true, force: true }));
+
+  it.each(CASES)("$name", async ({ setup, exchange }) => {
+    setUp(setup);
+    const answer = createHandlers();
+    for (const { message, reply } of exchange) {
+      // Each message sees what the one before it did.
+      // eslint-disable-next-line no-await-in-loop
+      expect(await answer(fill(message))).toEqual(fill(reply));
+    }
+  });
+});

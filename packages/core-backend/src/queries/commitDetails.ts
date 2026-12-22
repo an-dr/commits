@@ -34,7 +34,7 @@ async function fetchCommitInfo(
   const commitInfo = lines[0].split(gitLogSeparator);
   return {
     hash: commitInfo[0],
-    parents: commitInfo[1].split(" "),
+    parents: commitInfo[1] === "" ? [] : commitInfo[1].split(" "),
     author: commitInfo[2],
     email: commitInfo[3],
     date: parseInt(commitInfo[4]),

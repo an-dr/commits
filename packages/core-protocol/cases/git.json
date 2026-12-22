@@ -1,0 +1,227 @@
+[
+  {
+    "name": "nothing is in progress in a clean repository",
+    "setup": [
+      { "write": "a.txt", "text": "base\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] }
+    ],
+    "exchange": [
+      { "message": { "command": "repoInProgress" }, "reply": { "command": "repoInProgress", "state": null } }
+    ]
+  },
+  {
+    "name": "a merge that stops on a conflict",
+    "setup": [
+      { "write": "a.txt", "text": "base\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] },
+      { "git": ["switch", "-c", "topic"] },
+      { "write": "a.txt", "text": "topic\n" },
+      { "git": ["commit", "-am", "topic"] },
+      { "git": ["switch", "main"] },
+      { "write": "a.txt", "text": "main\n" },
+      { "git": ["commit", "-am", "main"] },
+      { "git": ["merge", "topic"], "fails": true },
+      { "write": "new.txt", "text": "" }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "repoInProgress" },
+        "reply": {
+          "command": "repoInProgress",
+          "state": {
+            "type": "merge",
+            "subject": null,
+            "rebaseProgress": null,
+            "rebaseContext": null,
+            "workingTreeStatus": { "changed": 0, "staged": 0, "conflicts": 1, "untracked": 1 }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "a rebase that stops on its second commit",
+    "setup": [
+      { "write": "a.txt", "text": "base\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] },
+      { "git": ["switch", "-c", "topic"] },
+      { "write": "b.txt", "text": "b\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "add b"] },
+      { "write": "a.txt", "text": "topic\n" },
+      { "git": ["commit", "-am", "change a"] },
+      { "git": ["switch", "main"] },
+      { "write": "a.txt", "text": "main\n" },
+      { "git": ["commit", "-am", "main"] },
+      { "git": ["switch", "topic"] },
+      { "git": ["rebase", "main"], "fails": true }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "repoInProgress" },
+        "reply": {
+          "command": "repoInProgress",
+          "state": {
+            "type": "rebase",
+            "subject": "change a",
+            "rebaseProgress": { "current": 2, "total": 2 },
+            "rebaseContext": { "branch": "topic", "onto": "main" },
+            "workingTreeStatus": { "changed": 0, "staged": 0, "conflicts": 1, "untracked": 0 }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "a merge commit is compared with its first parent",
+    "setup": [
+      { "write": "a.txt", "text": "base\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] },
+      { "git": ["switch", "-c", "topic"] },
+      { "write": "topic.txt", "text": "one\ntwo\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "topic"] },
+      { "git": ["switch", "main"] },
+      { "write": "main.txt", "text": "main\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "main"] },
+      { "git": ["merge", "--no-ff", "-m", "join topic", "topic"] }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "commitDetails", "commitHash": "{HEAD}" },
+        "reply": {
+          "command": "commitDetails",
+          "commitDetails": {
+            "hash": "{HEAD}",
+            "parents": ["{HEAD^1}", "{HEAD^2}"],
+            "author": "Case Author",
+            "email": "author@example.com",
+            "date": 1700000000,
+            "committer": "Case Author",
+            "body": "join topic",
+            "fileChanges": [{ "oldFilePath": "topic.txt", "newFilePath": "topic.txt", "type": "A" }]
+          }
+        }
+      },
+      {
+        "message": { "command": "commitFileStats", "commitHash": "{HEAD}" },
+        "reply": { "command": "commitFileStats", "commitHash": "{HEAD}", "stats": { "topic.txt": [2, 0] } }
+      }
+    ]
+  },
+  {
+    "name": "the first commit has no parents and adds every file",
+    "setup": [
+      { "write": "a.txt", "text": "base\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "commitDetails", "commitHash": "{HEAD}" },
+        "reply": {
+          "command": "commitDetails",
+          "commitDetails": {
+            "hash": "{HEAD}",
+            "parents": [],
+            "author": "Case Author",
+            "email": "author@example.com",
+            "date": 1700000000,
+            "committer": "Case Author",
+            "body": "base",
+            "fileChanges": [{ "oldFilePath": "a.txt", "newFilePath": "a.txt", "type": "A" }]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "a diff ignores the external diff tool",
+    "setup": [
+      { "write": "a.txt", "text": "one\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] },
+      { "write": "a.txt", "text": "two\n" },
+      { "git": ["commit", "-am", "change"] },
+      { "git": ["config", "diff.external", "echo external"] }
+    ],
+    "exchange": [
+      {
+        "message": {
+          "command": "fullDiffContent",
+          "repo": "{repo}",
+          "fromHash": "{HEAD}",
+          "toHash": "{HEAD}",
+          "oldFilePath": "a.txt",
+          "newFilePath": "a.txt",
+          "type": "M"
+        },
+        "reply": {
+          "command": "fullDiffContent",
+          "diff": "diff --git a/a.txt b/a.txt\nindex 5626abf..f719efd 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-one\n+two\n",
+          "oldContent": "one\n",
+          "newContent": "two\n",
+          "oldExists": true,
+          "newExists": true
+        }
+      }
+    ]
+  },
+  {
+    "name": "a renamed file is one row before and after staging",
+    "setup": [
+      { "write": "old name.txt", "text": "one\ntwo\nthree\nfour\n" },
+      { "git": ["add", "."] },
+      { "git": ["commit", "-m", "base"] },
+      { "delete": "old name.txt" },
+      { "write": "new name.txt", "text": "one\ntwo\nthree\nfour\nfive\n" }
+    ],
+    "exchange": [
+      {
+        "message": { "command": "workingTreeChanges" },
+        "reply": {
+          "command": "workingTreeChanges",
+          "changes": [
+            {
+              "path": "new name.txt",
+              "oldPath": "old name.txt",
+              "status": "R",
+              "staged": false,
+              "additions": 1,
+              "deletions": 0,
+              "submodule": null
+            }
+          ],
+          "error": null
+        }
+      },
+      {
+        "message": { "command": "stageFiles", "files": ["old name.txt", "new name.txt"] },
+        "reply": { "command": "stageFiles", "status": null }
+      },
+      {
+        "message": { "command": "workingTreeChanges" },
+        "reply": {
+          "command": "workingTreeChanges",
+          "changes": [
+            {
+              "path": "new name.txt",
+              "oldPath": "old name.txt",
+              "status": "R",
+              "staged": true,
+              "additions": 1,
+              "deletions": 0,
+              "submodule": null
+            }
+          ],
+          "error": null
+        }
+      }
+    ]
+  }
+]
