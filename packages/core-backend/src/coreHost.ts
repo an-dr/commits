@@ -2,13 +2,21 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import type { ActionPayload, ActionRequest, QueryResult } from "@an-dr/commits-core-protocol/git";
+import type {
+  ActionPayload,
+  ActionRequest,
+  DateType,
+  QueryRequest,
+  QueryResponse
+} from "@an-dr/commits-core-protocol/git";
 import type {
   RequestDeleteRemoteBranch,
   RequestInProgressAction,
   RequestPullBranch,
   RequestRemoteOperation,
-  RequestSubmoduleUpdate
+  RequestRepoInProgress,
+  RequestSubmoduleUpdate,
+  ResponseRepoInProgress
 } from "@an-dr/commits-core-protocol/types";
 
 import { type CoreAnswer, type CoreRequest, runInCore } from "./core";
@@ -39,9 +47,30 @@ export async function runAction(client: Host, message: Action): Promise<void> {
   }
 }
 
-/** Staged and unstaged entries of the working tree, with their line counts. */
-export const workingTreeChanges = (client: Host) =>
-  run<QueryResult<"workingTreeChanges">>(client, { name: "workingTreeChanges" });
+/** A page message that reads the repository. Files of reviews are no part of Git. */
+export type Query = Exclude<QueryRequest, { command: "reviewStore" }> | RequestRepoInProgress;
+
+/** The core's reply to a query, which goes to the page as it is. */
+export type Reply<K extends Query["command"]> = Extract<
+  QueryResponse | ResponseRepoInProgress,
+  { command: K }
+>;
+
+/** What the user's settings say about replies. */
+export interface QuerySettings {
+  dateType: DateType;
+  showUncommittedChanges: boolean;
+}
+
+/** Answers one query about the client's repository. */
+export function answerQuery<Q extends Query>(
+  client: Host,
+  message: Q,
+  settings: QuerySettings
+): Promise<Reply<Q["command"]>> {
+  const context = { now: Math.floor(Date.now() / 1000), ...settings };
+  return run(client, { name: "query", message, context }, message.command);
+}
 
 async function run<T>(
   client: Host,

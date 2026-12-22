@@ -2,13 +2,9 @@ import * as cp from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { workingTreeChanges } from "@an-dr/commits-core-backend/coreHost";
-import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
-import { fullDiffContent } from "@an-dr/commits-core-backend/queries/fullDiffContent";
-import { simpleGit } from "simple-git";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { act, git, makeRepo } from "@tests/backend/helpers";
+import { act, ask, git, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 
@@ -25,8 +21,7 @@ function write(file: string, content: string) {
 }
 
 function read() {
-  const client = gitClientFactory(repo, "git");
-  return workingTreeChanges(client);
+  return ask(repo, "workingTreeChanges", {});
 }
 
 function rows() {
@@ -102,7 +97,7 @@ describe("fullDiffContent for the uncommitted row", () => {
     await act(repo, "stageFiles", { files: ["f"] });
     write("f", "working");
 
-    const result = await fullDiffContent(simpleGit(repo), request(true));
+    const result = await ask(repo, "fullDiffContent", request(true));
 
     expect(result.oldContent).toBe("x");
     expect(result.newContent).toBe("staged");
@@ -114,7 +109,7 @@ describe("fullDiffContent for the uncommitted row", () => {
     await act(repo, "stageFiles", { files: ["f"] });
     write("f", "working");
 
-    const result = await fullDiffContent(simpleGit(repo), request(false));
+    const result = await ask(repo, "fullDiffContent", request(false));
 
     expect(result.oldContent).toBe("staged");
     expect(result.newContent).toBe("working");
@@ -157,7 +152,7 @@ describe("a rename in the working tree", () => {
       ["U", "other.txt", undefined, null, null]
     ]);
     expect(fs.readFileSync(path.join(repo, ".git", "index"))).toEqual(index);
-    const { diff } = await fullDiffContent(simpleGit(repo), request(false));
+    const { diff } = await ask(repo, "fullDiffContent", request(false));
     expect(diff).toContain("+edited");
     expect(diff).not.toContain("-line 1\n");
   });
@@ -172,7 +167,7 @@ describe("a rename in the working tree", () => {
     expect(changes.filter((c) => c.path === "new [1].txt")).toEqual([
       expect.objectContaining({ status: "R", staged: true, editedSinceStaged: true, additions: 2 })
     ]);
-    const result = await fullDiffContent(simpleGit(repo), request());
+    const result = await ask(repo, "fullDiffContent", request());
     expect(result.oldContent).toBe(body);
     expect(result.diff).toContain("+again");
 

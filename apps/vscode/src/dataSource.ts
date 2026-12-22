@@ -1,16 +1,8 @@
 import { spawn } from "node:child_process";
-import * as fs from "node:fs/promises";
-import * as path from "node:path";
 
-import { createGit, type GitClient } from "@an-dr/commits-core-backend/gitClient";
+import { createGit } from "@an-dr/commits-core-backend/gitClient";
 import { parseBlameIncrementalOutput } from "@an-dr/commits-core-backend/parsers/parsers";
-import { commitStats } from "@an-dr/commits-core-backend/queries/commitStats";
-import { loadBranches } from "@an-dr/commits-core-backend/queries/loadBranches";
-import { loadCommits } from "@an-dr/commits-core-backend/queries/loadCommits";
-import { remoteTags } from "@an-dr/commits-core-backend/queries/remoteTags";
-import { getRepoInProgressState } from "@an-dr/commits-core-backend/queries/repoInProgress";
 import { getPathFromStr } from "@an-dr/commits-core-backend/utils/path";
-import type { RepoInProgressState } from "@an-dr/commits-core-protocol/git";
 import {
   BlameLineInfo,
   GitChangeCounts,
@@ -75,30 +67,9 @@ function createChange(file: FileStatusResult, code: string, staged: boolean): Gi
 /** Typed Git façade shared by extension views and status services. */
 export class DataSource {
   constructor(
-    private readonly gitClient: GitClient,
     private readonly getGitPath: () => string,
     private readonly gitFactory: GitFactory = createGit
   ) {}
-
-  /** Loads branches for the repository currently selected by the Git client. */
-  public loadBranches(input: Parameters<typeof loadBranches>[1]) {
-    return loadBranches(this.gitClient.getInstance(), input);
-  }
-
-  /** Loads commits for the repository currently selected by the Git client. */
-  public loadCommits(input: Parameters<typeof loadCommits>[1]) {
-    return loadCommits(this.gitClient.getInstance(), input);
-  }
-
-  /** Counts the changed lines of commits of the repository currently selected by the Git client. */
-  public commitStats(hashes: readonly string[], download = false) {
-    return commitStats(this.gitClient, hashes, download);
-  }
-
-  /** Asks the remote of the repository currently selected by the Git client for its tags. */
-  public remoteTags() {
-    return remoteTags(this.gitClient.getInstance());
-  }
 
   /** Reads checked-out revision, upstream, and remote information. */
   public async getHeadInfo(repo: string): Promise<HeadInfo | null> {
@@ -216,66 +187,6 @@ export class DataSource {
     } catch {
       return null;
     }
-  }
-
-  /**
-   * Reports the operation the repository is part-way through.
-   *
-   * Each state file is resolved with `rev-parse --git-path` rather than
-   * assumed to sit under `<repo>/.git`, because in a linked worktree or a
-   * submodule it lives elsewhere and would otherwise never be found.
-   */
-  public async getRepoInProgress(repo: string): Promise<RepoInProgressState | null> {
-    const git = this.gitFactory(repo, this.getGitPath());
-    const run = async (args: string[]): Promise<string | null> => {
-      try {
-        return await git.raw(args);
-      } catch {
-        return null;
-      }
-    };
-    return getRepoInProgressState({
-      resolveGitPaths: async (names) => {
-        const stdout = await run(["rev-parse", ...names.flatMap((name) => ["--git-path", name])]);
-        return stdout === null
-          ? null
-          : toLines(stdout).map((line) =>
-              path.isAbsolute(line) ? line : path.resolve(repo, line)
-            );
-      },
-      pathExists: async (target) => {
-        try {
-          await fs.stat(target);
-          return true;
-        } catch {
-          return false;
-        }
-      },
-      readTextFile: async (target) => {
-        try {
-          return await fs.readFile(target, "utf8");
-        } catch {
-          // Absent is the normal case: it means the state does not apply.
-          return null;
-        }
-      },
-      readStatusPorcelain: () => run(["status", "--porcelain", "--untracked-files=all"]),
-      nameCommit: async (hash) => {
-        const stdout = await run([
-          "for-each-ref",
-          "--format=%(refname:short)",
-          "--points-at",
-          hash,
-          "refs/heads",
-          "refs/remotes"
-        ]);
-        if (stdout === null) {
-          return null;
-        }
-        const names = toLines(stdout);
-        return names.length > 0 ? names[0] : null;
-      }
-    });
   }
 
   /** Counts modified and deleted staged/unstaged entries. */

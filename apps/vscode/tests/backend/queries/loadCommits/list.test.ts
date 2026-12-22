@@ -2,11 +2,9 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { loadCommits } from "@an-dr/commits-core-backend/queries/loadCommits";
-import { simpleGit } from "simple-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { git, makeRepo } from "@tests/backend/helpers";
+import { ask, git, makeRepo } from "@tests/backend/helpers";
 
 let repo: string;
 let repoWithRemote: string;
@@ -32,13 +30,11 @@ afterAll(() => {
 
 describe("loadCommits", () => {
   it("returns commits with expected fields", async () => {
-    const result = await loadCommits(simpleGit(repo), {
+    const result = await ask(repo, "loadCommits", {
       branchName: "",
       maxCommits: 300,
       showRemoteBranches: false,
-      hard: false,
-      dateType: "Author Date",
-      showUncommittedChanges: false
+      hard: false
     });
     expect(result).toEqual({
       commits: expect.any(Array),
@@ -67,7 +63,7 @@ describe("loadCommits", () => {
       dateType: "Author Date" as const,
       showUncommittedChanges: false
     };
-    expect(await loadCommits(simpleGit(repo), input)).toMatchObject({
+    expect(await ask(repo, "loadCommits", input)).toMatchObject({
       commits: [],
       error: expect.stringContaining("gone")
     });
@@ -75,20 +71,18 @@ describe("loadCommits", () => {
     const empty = fs.mkdtempSync(path.join(os.tmpdir(), "ngg-test-"));
     try {
       git(["init"], empty);
-      expect(await loadCommits(simpleGit(empty), input)).not.toHaveProperty("error");
+      expect(await ask(empty, "loadCommits", input)).not.toHaveProperty("error");
     } finally {
       fs.rmSync(empty, { recursive: true, force: true });
     }
   });
 
   it("attaches HEAD ref to the current commit and sets head correctly", async () => {
-    const result = await loadCommits(simpleGit(repo), {
+    const result = await ask(repo, "loadCommits", {
       branchName: "",
       maxCommits: 300,
       showRemoteBranches: false,
-      hard: false,
-      dateType: "Author Date",
-      showUncommittedChanges: false
+      hard: false
     });
     expect(result.head).not.toBeNull();
     const headCommit = result.commits.find((c) => c.hash === result.head);
@@ -97,13 +91,11 @@ describe("loadCommits", () => {
   });
 
   it("limits to maxCommits and sets moreCommitsAvailable: true", async () => {
-    const result = await loadCommits(simpleGit(repo), {
+    const result = await ask(repo, "loadCommits", {
       branchName: "",
       maxCommits: 1,
       showRemoteBranches: false,
-      hard: false,
-      dateType: "Author Date",
-      showUncommittedChanges: false
+      hard: false
     });
     expect(result).toEqual({
       commits: expect.any(Array),
@@ -115,13 +107,11 @@ describe("loadCommits", () => {
   });
 
   it("moreCommitsAvailable is false when all commits fit", async () => {
-    const result = await loadCommits(simpleGit(repo), {
+    const result = await ask(repo, "loadCommits", {
       branchName: "",
       maxCommits: 300,
       showRemoteBranches: false,
-      hard: false,
-      dateType: "Author Date",
-      showUncommittedChanges: false
+      hard: false
     });
     expect(result).toEqual({
       commits: expect.any(Array),
@@ -132,13 +122,11 @@ describe("loadCommits", () => {
   });
 
   it("filters commits to the given branch", async () => {
-    const result = await loadCommits(simpleGit(repo), {
+    const result = await ask(repo, "loadCommits", {
       branchName: "main",
       maxCommits: 300,
       showRemoteBranches: false,
-      hard: false,
-      dateType: "Author Date",
-      showUncommittedChanges: false
+      hard: false
     });
     expect(result.commits.length).toBeGreaterThan(0);
   });
@@ -147,14 +135,17 @@ describe("loadCommits", () => {
     const dirtyRepo = makeRepo();
     try {
       fs.writeFileSync(path.join(dirtyRepo, "untracked"), "z");
-      const result = await loadCommits(simpleGit(dirtyRepo), {
-        branchName: "",
-        maxCommits: 300,
-        showRemoteBranches: false,
-        hard: false,
-        dateType: "Author Date",
-        showUncommittedChanges: true
-      });
+      const result = await ask(
+        dirtyRepo,
+        "loadCommits",
+        {
+          branchName: "",
+          maxCommits: 300,
+          showRemoteBranches: false,
+          hard: false
+        },
+        { showUncommittedChanges: true }
+      );
       expect(result.commits[0]).toEqual({
         hash: "*",
         parentHashes: [result.head],
@@ -173,13 +164,11 @@ describe("loadCommits", () => {
     const dirtyRepo = makeRepo();
     try {
       fs.writeFileSync(path.join(dirtyRepo, "untracked"), "z");
-      const result = await loadCommits(simpleGit(dirtyRepo), {
+      const result = await ask(dirtyRepo, "loadCommits", {
         branchName: "",
         maxCommits: 300,
         showRemoteBranches: false,
-        hard: false,
-        dateType: "Author Date",
-        showUncommittedChanges: false
+        hard: false
       });
       expect(result.commits[0].hash).not.toBe("*");
     } finally {
@@ -188,39 +177,38 @@ describe("loadCommits", () => {
   });
 
   it("does not include remote refs when showRemoteBranches is false", async () => {
-    const result = await loadCommits(simpleGit(repoWithRemote), {
+    const result = await ask(repoWithRemote, "loadCommits", {
       branchName: "",
       maxCommits: 300,
       showRemoteBranches: false,
-      hard: false,
-      dateType: "Author Date",
-      showUncommittedChanges: false
+      hard: false
     });
     const allRefs = result.commits.flatMap((c) => c.refs);
     expect(allRefs.every((r) => r.type !== "remote")).toBe(true);
   });
 
   it("uses commit date when dateType is Commit Date", async () => {
-    const result = await loadCommits(simpleGit(repo), {
-      branchName: "",
-      maxCommits: 300,
-      showRemoteBranches: false,
-      hard: false,
-      dateType: "Commit Date",
-      showUncommittedChanges: false
-    });
+    const result = await ask(
+      repo,
+      "loadCommits",
+      {
+        branchName: "",
+        maxCommits: 300,
+        showRemoteBranches: false,
+        hard: false
+      },
+      { dateType: "Commit Date" }
+    );
     expect(result.commits.length).toBeGreaterThan(0);
     expect(result.commits[0].date).toBeGreaterThan(0);
   });
 
   it("passes hard flag through to the result", async () => {
-    const result = await loadCommits(simpleGit(repo), {
+    const result = await ask(repo, "loadCommits", {
       branchName: "",
       maxCommits: 300,
       showRemoteBranches: false,
-      hard: true,
-      dateType: "Author Date",
-      showUncommittedChanges: false
+      hard: true
     });
     expect(result).toEqual({
       commits: expect.any(Array),

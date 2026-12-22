@@ -1,7 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
 import { afterEach, describe, expect, it } from "vitest";
 import * as vscode from "vscode";
 
@@ -31,8 +30,8 @@ afterEach(() => {
   }
 });
 
-function makeDataSource(repo: string) {
-  return new DataSource(gitClientFactory(repo, "git"), () => "git");
+function makeDataSource() {
+  return new DataSource(() => "git");
 }
 
 /** A cancellation token that is already, or can later be, cancelled. */
@@ -67,7 +66,7 @@ describe("DataSource.getBlameFile", () => {
     git(["add", "."], repo);
     git(["commit", "-m", "add blamed"], repo);
 
-    const blame = await makeDataSource(repo).getBlameFile(
+    const blame = await makeDataSource().getBlameFile(
       repo,
       path.join(repo, "blamed.txt"),
       DEFAULT_OPTIONS
@@ -86,7 +85,7 @@ describe("DataSource.getBlameFile", () => {
     git(["add", "."], repo);
     git(["commit", "-m", "add blamed"], repo);
 
-    const blame = await makeDataSource(repo).getBlameFile(repo, "blamed.txt", DEFAULT_OPTIONS);
+    const blame = await makeDataSource().getBlameFile(repo, "blamed.txt", DEFAULT_OPTIONS);
 
     expect(blame.size).toBe(1);
   });
@@ -99,7 +98,7 @@ describe("DataSource.getBlameFile", () => {
     git(["commit", "-m", "add blamed"], repo);
     fs.appendFileSync(path.join(repo, "blamed.txt"), "working tree only\n");
 
-    const blame = await makeDataSource(repo).getBlameFile(
+    const blame = await makeDataSource().getBlameFile(
       repo,
       path.join(repo, "blamed.txt"),
       DEFAULT_OPTIONS
@@ -113,7 +112,7 @@ describe("DataSource.getBlameFile", () => {
     const repo = makeRepo();
     cleanup.push(repo);
 
-    const blame = await makeDataSource(repo).getBlameFile(
+    const blame = await makeDataSource().getBlameFile(
       repo,
       path.join(repo, "missing.txt"),
       DEFAULT_OPTIONS
@@ -130,7 +129,7 @@ describe("DataSource.getBlameFile", () => {
     git(["commit", "-m", "add blamed"], repo);
 
     const { token, cancel } = makeToken();
-    const pending = makeDataSource(repo).getBlameFile(
+    const pending = makeDataSource().getBlameFile(
       repo,
       path.join(repo, "blamed.txt"),
       DEFAULT_OPTIONS,
@@ -148,7 +147,7 @@ describe("DataSource.getBlameFile", () => {
     git(["add", "."], repo);
     git(["commit", "-m", "add blamed"], repo);
 
-    const blame = await makeDataSource(repo).getBlameFile(repo, path.join(repo, "blamed.txt"), {
+    const blame = await makeDataSource().getBlameFile(repo, path.join(repo, "blamed.txt"), {
       ignoreWhitespace: true,
       detectMoveOrCopyFromOtherFiles: 2
     });

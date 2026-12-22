@@ -1,12 +1,11 @@
-import { type Action, runAction, workingTreeChanges } from "@an-dr/commits-core-backend/coreHost";
-import { createGit, GitClient } from "@an-dr/commits-core-backend/gitClient";
-import { authorIdentity } from "@an-dr/commits-core-backend/queries/authorIdentity";
-import { commitComparison } from "@an-dr/commits-core-backend/queries/commitComparison";
-import { commitDetails } from "@an-dr/commits-core-backend/queries/commitDetails";
-import { commitFileStats } from "@an-dr/commits-core-backend/queries/commitFileStats";
-import { fullDiffContent } from "@an-dr/commits-core-backend/queries/fullDiffContent";
+import {
+  type Action,
+  answerQuery,
+  type Query,
+  runAction
+} from "@an-dr/commits-core-backend/coreHost";
+import { GitClient, gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
 import { submoduleStatus } from "@an-dr/commits-core-backend/queries/submoduleStatus";
-import { reviewGit } from "@an-dr/commits-core-backend/reviews/reviewGit";
 import { reviewStore } from "@an-dr/commits-core-backend/reviews/reviewStore";
 import { abbrevCommit } from "@an-dr/commits-core-backend/utils/string";
 import type { AgentInstructionsAction } from "@an-dr/commits-core-protocol/agentReport";
@@ -109,6 +108,32 @@ const ACTIONS = [
   "unstageFiles"
 ] as const satisfies readonly Action["command"][];
 
+/** The page messages the shared core answers. */
+const QUERIES = [
+  "authorIdentity",
+  "commitComparison",
+  "commitDetails",
+  "commitFileStats",
+  "commitStats",
+  "fullDiffContent",
+  "loadBranches",
+  "loadCommits",
+  "remoteTags",
+  "repoInProgress",
+  "reviewGit",
+  "workingTreeChanges"
+] as const satisfies readonly Query["command"][];
+
+/**
+ * The page shows one of these at a time and does not say which it waits for, so
+ * an answer that a newer request overtook is dropped.
+ */
+const NEWEST_ONLY: ReadonlySet<Query["command"]> = new Set([
+  "commitComparison",
+  "fullDiffContent",
+  "repoInProgress"
+]);
+
 export function registerMessageHandlers(
   bridge: WebviewBridge,
   deps: {
@@ -188,15 +213,23 @@ export function registerMessageHandlers(
 
   // --- Query handlers ---
 
-  bridge.onMessage("authorIdentity", async () => {
-    bridge.post({ command: "authorIdentity", ...(await authorIdentity(gitClient.getInstance())) });
-  });
-  bridge.onMessage("workingTreeChanges", async () => {
-    bridge.post({
-      command: "workingTreeChanges",
-      ...(await workingTreeChanges(gitClient))
+  const latest = new Map<Query["command"], object>();
+  for (const query of QUERIES) {
+    bridge.onMessage(query, async (msg) => {
+      latest.set(query, msg);
+      // A review stays open when another repository is selected, so it reads its own.
+      const client =
+        msg.command === "reviewGit" ? gitClientFactory(msg.repo, config.gitPath()) : gitClient;
+      const settings = {
+        dateType: config.dateType(),
+        showUncommittedChanges: config.showUncommittedChanges()
+      };
+      const reply = await answerQuery(client, msg, settings);
+      if (!NEWEST_ONLY.has(query) || latest.get(query) === msg) {
+        bridge.post(reply);
+      }
     });
-  });
+  }
 
   bridge.onMessage("submoduleStatus", async () => {
     if (currentRepo === null) {
@@ -206,70 +239,6 @@ export function registerMessageHandlers(
       command: "submoduleStatus",
       repo: currentRepo,
       submodules: await submoduleStatus(gitClient.getInstance())
-    });
-  });
-
-  bridge.onMessage("loadCommits", async (msg) => {
-    bridge.post({
-      command: "loadCommits",
-      ...(await dataSource.loadCommits({
-        branchName: msg.branchName,
-        branches: msg.branches,
-        maxCommits: msg.maxCommits,
-        showRemoteBranches: msg.showRemoteBranches,
-        hard: msg.hard,
-        dateType: config.dateType(),
-        showUncommittedChanges: config.showUncommittedChanges()
-      }))
-    });
-  });
-
-  bridge.onMessage("commitStats", async ({ requestId, hashes, download }) => {
-    bridge.post({
-      command: "commitStats",
-      requestId,
-      stats: await dataSource.commitStats(hashes, download)
-    });
-  });
-
-  bridge.onMessage("remoteTags", async ({ repo }) => {
-    bridge.post({ command: "remoteTags", repo, tags: await dataSource.remoteTags() });
-  });
-
-  bridge.onMessage("loadBranches", async (msg) => {
-    bridge.post({
-      command: "loadBranches",
-      ...(await dataSource.loadBranches({
-        showRemoteBranches: msg.showRemoteBranches,
-        hard: msg.hard,
-        currentRepo: currentRepo!,
-        gitPath: config.gitPath()
-      }))
-    });
-  });
-
-  bridge.onMessage("repoInProgress", async () => {
-    bridge.post({
-      command: "repoInProgress",
-      state: currentRepo === null ? null : await dataSource.getRepoInProgress(currentRepo)
-    });
-  });
-
-  bridge.onMessage("commitDetails", async (msg) => {
-    bridge.post({
-      command: "commitDetails",
-      ...(await commitDetails(gitClient.getInstance(), {
-        commitHash: msg.commitHash,
-        dateType: config.dateType()
-      }))
-    });
-  });
-
-  bridge.onMessage("commitFileStats", async ({ commitHash }) => {
-    bridge.post({
-      command: "commitFileStats",
-      commitHash,
-      stats: await commitFileStats(gitClient.getInstance(), commitHash)
     });
   });
 
@@ -297,41 +266,6 @@ export function registerMessageHandlers(
   bridge.onMessage("agentInstructions", async (msg) => {
     const status = (await deps.onAgentInstructions?.(msg.action)) ?? null;
     bridge.post({ command: "agentInstructions", status });
-  });
-
-  bridge.onMessage("reviewGit", async (msg) => {
-    const { command: _command, repo, requestId, ...request } = msg;
-    bridge.post({
-      command: "reviewGit",
-      // A review stays open when another repository is selected, so it reads
-      // its own rather than the selected one.
-      ...(await reviewGit(createGit(repo, config.gitPath()), requestId, request))
-    });
-  });
-
-  bridge.onMessage("commitComparison", async (msg) => {
-    bridge.post({
-      command: "commitComparison",
-      ...(await commitComparison(gitClient.getInstance(), {
-        fromHash: msg.fromHash,
-        toHash: msg.toHash
-      }))
-    });
-  });
-
-  bridge.onMessage("fullDiffContent", async (msg) => {
-    bridge.post({
-      command: "fullDiffContent",
-      ...(await fullDiffContent(gitClient.getInstance(), {
-        repo: msg.repo,
-        fromHash: msg.fromHash,
-        toHash: msg.toHash,
-        oldFilePath: msg.oldFilePath,
-        newFilePath: msg.newFilePath,
-        type: msg.type,
-        staged: msg.staged
-      }))
-    });
   });
 
   // --- Infrastructure handlers ---
