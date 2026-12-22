@@ -642,7 +642,7 @@ impl GitGraphBackend {
     }
 
     /// Answers one `reviewGit` request: the small Git reads reviews need
-    /// beyond diffs (ADR-019). Every revision is validated before it reaches Git.
+    /// beyond diffs (ADR-027). Every revision is validated before it reaches Git.
     pub fn review_git(&self, repo: &str, message: &Value) -> Value {
         let op = message.get("op").and_then(Value::as_str).unwrap_or("");
         let arg = |key: &str| {

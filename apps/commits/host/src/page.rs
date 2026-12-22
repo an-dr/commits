@@ -4,7 +4,7 @@ use std::path::PathBuf;
 const PAGE_FILE: &str = "page.html";
 
 /// Reads `page.html` beside the running executable so rebuilding the web bundle
-/// does not require recompiling the Rust host (ADR-006).
+/// does not require recompiling the Rust host (ADR-016).
 pub fn read_page_html() -> Result<String, String> {
     let path = resolve_page_path().ok_or_else(|| String::from("could not resolve page path"))?;
     std::fs::read_to_string(&path).map_err(|error| format!("reading {}: {error}", path.display()))

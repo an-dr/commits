@@ -1,7 +1,7 @@
 /**
  * The VS Code side of the review store; the desktop host implements the same
  * contract in Rust (`apps/commits/host/src/backend/review_store.rs`). Files are
- * opaque text here and parsed by the page (ADR-019).
+ * opaque text here and parsed by the page (ADR-027).
  */
 import { access, mkdir, readdir, readFile, rename, rm, rmdir, writeFile } from "node:fs/promises";
 import * as path from "node:path";

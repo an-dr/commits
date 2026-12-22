@@ -5,7 +5,7 @@ name: build
 # cross-compiled there, so the only job outside Docker is windows-tests, which
 # runs the Rust tests on real Windows. A v<version> tag also publishes the
 # builds as a GitHub release, where the installed app looks for updates.
-# See docs/ci.md and docs/updating.md.
+# Docs: Continuous integration; Docs: Releasing the desktop app
 #
 # App tags are v<digit>…; the VS Code extension's tags are vscode-v<version>.
 # The trigger only takes app tags, and each tag check below also excludes
@@ -61,7 +61,7 @@ jobs:
           retention-days: 30
 
   # A cross-compiled binary cannot run in a Linux container, so this is where
-  # Windows-only code is actually executed (docs/ci.md).
+  # Windows-only code is actually executed (Docs: Continuous integration).
   windows-tests:
     name: test (windows-x64, native)
     needs: build

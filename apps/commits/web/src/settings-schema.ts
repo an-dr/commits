@@ -39,7 +39,7 @@ export interface CoreSettingDefinition {
 // Keys meaningful only to VSCode Commits, and so named under VSCODE_PREFIX: its own status bar item,
 // inline editor blame, its SCM view's toolbar buttons, and its Node backend's
 // repo-search/date-type/uncommitted-changes handling (packages/core-backend/src,
-// which the standalone app never invokes -- see docs/shared-core.md). Verified
+// which the standalone app never invokes -- Docs: Concepts). Verified
 // by grepping apps/ and packages/core-ui-* for each key: zero hits
 // outside this file for every one of these.
 const VSCODE_ONLY_KEYS: ReadonlySet<string> = new Set([
@@ -99,7 +99,7 @@ export const CORE_SETTING_DEFINITIONS: readonly CoreSettingDefinition[] = [
   setting("graphStyle", "string", "Graph", "Corner style of the commit graph's branch lines: rounded or angular.", "rounded", ["rounded", "angular"]),
   setting("initialLoadCommits", "number", "Graph", "How many commits to load when a repository is first opened.", 300),
   setting("loadMoreCommits", "number", "Graph", "How many additional commits to load each time more are requested.", 100),
-  setting("maxDepthOfRepoSearch", "number", "General", "How many folder levels deep to search for repositories; 0 searches without a limit.", 0),
+  setting("maxDepthOfRepoSearch", "number", "General", "How many folder levels deep to search for repositories; 0 looks at the workspace folder only.", 0),
   setting("showCurrentBranchByDefault", "boolean", "Graph", "Filters the graph to the current branch by default when a repository opens.", false),
   setting("showStatusBarItem", "boolean", "Status Bar", "Shows a Commits item in the status bar.", true),
   setting("statusBarIconOnly", "boolean", "Status Bar", "Shows only an icon in the status bar item, without a text label.", true),
@@ -157,7 +157,7 @@ export type AppSettings = Readonly<Record<string, unknown>> & {
   readonly lightTheme: string;
   readonly darkTheme: string;
   readonly timeFormat: TimeFormat;
-  /** Manifest URL checked for a newer version at boot; empty disables self-update. */
+  /** Manifest URL checked for a newer version at boot; empty means the latest GitHub release. */
   readonly updateManifestUrl: string;
   /** History searched for a command-line commit or branch; capped at the graph's own load limit of 2,000. */
   readonly navigationMaxCommits: number;

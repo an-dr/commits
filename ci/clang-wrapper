@@ -2,7 +2,7 @@
 # cargo-xwin passes MSVC-style include flags (/imsvc DIR) to every C
 # compiler, but ring builds Windows arm64 with plain clang, which rejects
 # them. Called as clang-cl this passes straight through in cl mode; called
-# as clang it rewrites that flag to -isystem. See docs/ci.md.
+# as clang it rewrites that flag to -isystem. Docs: Continuous integration
 import os
 import sys
 

@@ -1,5 +1,5 @@
 /**
- * Follow-up reviews (UC-REV-10, ADR-018). A branch review is a snapshot; once
+ * Follow-up reviews (UC-REV-10, ADR-025). A branch review is a snapshot; once
  * the branch moves on, the reviewer starts a follow-up at the new head. Each
  * open thread is sorted once -- still applies, code changed, file gone -- and
  * the reviewer keeps or drops the last two kinds. The previous review closes

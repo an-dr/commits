@@ -1,7 +1,7 @@
 /**
  * The review model: what one review file under `.commits/reviews/`
  * holds. A review is a snapshot of the changes between two fixed commits
- * (ADR-018); the base and head never change after it is created.
+ * (ADR-025); the base and head never change after it is created.
  *
  * The format is versioned. A reader that meets a `schemaVersion` it does not
  * know shows the review read-only and never writes it back.

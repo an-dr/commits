@@ -5,7 +5,7 @@
 //! binary here rather than taking the engine's reference `bones-launcher` is
 //! the expected shape: the entry point carries the application's name, not
 //! the engine's, because it is what users see in Explorer and the taskbar.
-//! See `docs/updating.md` for the layout it walks.
+//! The layout it walks is in Docs: Self-updating the standalone app
 
 // Same reasoning as the app: a release build is a desktop entry point, not
 // a console tool, so Windows must not open a terminal behind it. Debug

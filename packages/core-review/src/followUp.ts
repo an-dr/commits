@@ -1,5 +1,5 @@
 /**
- * Follow-up reviews (ADR-018): when a reviewed branch has moved on, a new
+ * Follow-up reviews (ADR-025): when a reviewed branch has moved on, a new
  * review is created at its new head, and each open thread of the previous
  * review is sorted once by comparing its stored line text with the new head.
  */

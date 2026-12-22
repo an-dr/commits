@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the CI job for one platform in the ci/Dockerfile image -- the same
-# command GitHub Actions runs. See docs/ci.md.
+# command GitHub Actions runs. Docs: Continuous integration
 #
 #   scripts/ci-docker.sh <linux-x64|windows-x64|windows-arm64> [tag]
 set -euo pipefail

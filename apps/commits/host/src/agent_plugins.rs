@@ -8,7 +8,7 @@ use bones_kernel::ai::Setup;
 const FOLDER: &str = "agent-plugins";
 
 /// Stands in for the home folder AI tools keep their skills in, so that the
-/// window can be tried without changing them (docs/updating.md).
+/// window can be tried without changing them (Docs: Releasing the desktop app).
 const HOME_VARIABLE: &str = "COMMITS_AI_HOME";
 
 pub fn setup() -> Setup {

@@ -1,6 +1,6 @@
 /**
  * A line diff between two versions of a file, for the Review view. The view
- * gets both versions whole (ADR-019), so it can show the changes alone or the
+ * gets both versions whole (ADR-027), so it can show the changes alone or the
  * whole file with the changes marked, and comment on any line of the new side.
  */
 

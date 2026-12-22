@@ -10,7 +10,7 @@ its own components/ (see xtask/README.md). A fresh install copies
 that shape as-is into ~/.commits/app. It only copies files and never touches
 the operating system: shortcuts, the application list, and "Open in Commits"
 are the installed app's own "Register with system" menu entry (see
-docs/desktop-integration.md). Running this script again once installed does not
+Docs: Desktop integration). Running this script again once installed does not
 touch the live install: it pushes -Source's version folder into its own new
 version folder, exactly as if Update had been clicked in the app, so a
 second run is how a from-source build gets "pushed" without waiting on a
