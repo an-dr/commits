@@ -1,5 +1,5 @@
 # The one build environment for every platform, locally and in CI.
-# docs/ci.md explains the choices; scripts/ci-docker.sh builds and runs it.
+# scripts/ci-docker.sh builds and runs it. Docs: Continuous integration
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -26,7 +26,7 @@ RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-too
       | tar -xz -C /opt/cargo/bin \
  && chmod -R a+rwX /opt/rustup /opt/cargo
 
-# clang 19 for every C build; see docs/ci.md for why the wrapper exists.
+# clang 19 for every C build. The wrapper translates flags that ring's plain clang rejects.
 RUN for tool in clang++ lld lld-link ld.lld llvm-lib llvm-ar llvm-rc llvm-dlltool; do \
       ln -s /usr/lib/llvm-19/bin/$tool /usr/local/bin/$tool; done
 COPY clang-wrapper /usr/local/bin/clang

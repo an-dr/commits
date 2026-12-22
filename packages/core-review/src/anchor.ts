@@ -1,6 +1,6 @@
 /**
  * Placing a comment on lines and finding those lines again in another version
- * of the file. A thread keeps the text of its lines (ADR-018), so finding them
+ * of the file. A thread keeps the text of its lines (ADR-025), so finding them
  * needs only the two texts, never the commits in between.
  */
 

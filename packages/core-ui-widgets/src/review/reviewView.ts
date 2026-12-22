@@ -1,6 +1,6 @@
 /**
  * The Review view: one review on its own surface, apart from the graph
- * (ADR-019). Files on the left, the selected file with its comment threads in
+ * (ADR-027). Files on the left, the selected file with its comment threads in
  * the middle, every comment on the right. Each change is saved at once.
  *
  * The desktop app mounts it over the graph in the one window; the VS Code

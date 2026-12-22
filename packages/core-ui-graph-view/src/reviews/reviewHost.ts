@@ -1,5 +1,5 @@
 /**
- * Where a review opens (ADR-019): over the graph, in the one window of the
+ * Where a review opens (ADR-027): over the graph, in the one window of the
  * desktop app and in the one Commits tab of the VS Code extension, with Back
  * returning to the graph.
  */

@@ -1,4 +1,4 @@
-//! Repository health facts, verdict contract (docs/repository-health.md), and async reader.
+//! Repository health facts, verdict contract, and async reader. Docs: Repository health
 
 use std::path::Path;
 

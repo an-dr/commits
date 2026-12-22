@@ -1,6 +1,6 @@
 //! Native facts about a repository path that Git cannot report for a folder
 //! that is missing or not a repository: whether it exists, whether it is a
-//! repository, and which operation is in progress. See docs/repository-health.md.
+//! repository, and which operation is in progress. Docs: Repository health
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;

@@ -3,14 +3,14 @@ name: vscode
 # The VS Code extension in apps/vscode: checks, tests and the .vsix on every
 # change that can affect it, and a GitHub release for a vscode-v<version> tag.
 # App tags (v<digit>…) never match here, and build.yml never takes vscode-v
-# tags, so each tag series publishes only its own product. See docs/ci.md.
+# tags, so each tag series publishes only its own product.
 #
 # The installed desktop app reads releases/latest for updates, so an
 # extension release is never marked latest.
 #
 # The same .vsix then goes to the Visual Studio Marketplace when the
 # VSCE_PAT secret is set, and to Open VSX when OVSX_PAT is set; a store
-# without its secret is skipped. See docs/ci.md.
+# without its secret is skipped. Docs: Continuous integration
 
 on:
   push:

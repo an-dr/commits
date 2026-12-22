@@ -15,7 +15,7 @@ pub fn identity() -> AppIdentity {
 /// The upgrade configuration for this process. Cheap to call: the release
 /// source is read from `settings.json` once, on first use, and fixed for the
 /// rest of the run, so a changed `app.updateManifestUrl` applies after a
-/// restart (docs/settings.md).
+/// restart.
 pub fn config() -> InstallConfig {
     InstallConfig::new(identity(), release_source(), env!("CARGO_PKG_VERSION"))
 }

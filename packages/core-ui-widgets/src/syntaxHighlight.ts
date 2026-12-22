@@ -74,8 +74,8 @@ import xml from "highlight.js/lib/languages/xml";
 import yaml from "highlight.js/lib/languages/yaml";
 
 /**
- * Only these grammars are bundled; docs/syntax-highlighting.md explains the
- * choice and lists which file names reach each one.
+ * Only these grammars are bundled; the choice and the file names that
+ * reach each one are in Docs: Syntax highlighting
  */
 const GRAMMARS = {
   ada, applescript, autohotkey, awk, bash, c, clojure, cmake, coffeescript, cpp,
