@@ -37,7 +37,7 @@ function createHarness() {
   const gitStatusMonitor = { selectRepo: vi.fn(() => order.push("monitor")) };
   const onViewSelectedRepo = vi.fn(() => order.push("view"));
   const run = vi.fn(async (_command: GitCommand) => printed(""));
-  const gitClient = { setRepo: vi.fn(), run };
+  const gitClient = { setRepo: vi.fn(), getRepo: () => "/repo", run };
   const repoFileWatcher = { start: vi.fn() };
   const runRemoteOperation = vi.fn(async (): Promise<string | null> => null);
   registerMessageHandlers(bridge as never, {

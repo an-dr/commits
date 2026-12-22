@@ -8,7 +8,7 @@ import {
   parseSubmoduleEntries,
   runInCore
 } from "@an-dr/commits-core-backend/core";
-import { answerQuery } from "@an-dr/commits-core-backend/coreHost";
+import { answerQuery, runAction } from "@an-dr/commits-core-backend/coreHost";
 import { type GitCommand, gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -51,6 +51,9 @@ describe("the shared core", () => {
   });
 });
 
+const email = (folder: string) =>
+  cp.execFileSync("git", ["config", "user.email"], { cwd: folder }).toString().trim();
+
 describe("the core's host", () => {
   let repo: string;
 
@@ -92,6 +95,39 @@ describe("the core's host", () => {
     expect(await ask(true)).toBe("prompt,");
     expect(await ask(false)).toBe(",");
     vi.unstubAllEnvs();
+  });
+
+  it("stays in the repository it started in when another one is selected", async () => {
+    const other = makeRepo();
+    try {
+      fs.writeFileSync(path.join(repo, "only-here"), "x");
+      const client = gitClientFactory(repo, "git");
+      const switching = {
+        ...client,
+        run: (...args: Parameters<typeof client.run>) => {
+          const running = client.run(...args);
+          client.setRepo(other);
+          return running;
+        }
+      };
+      const { changes } = await answerQuery(
+        switching,
+        { command: "workingTreeChanges", repo },
+        { dateType: "Author Date", showUncommittedChanges: true }
+      );
+      expect(changes.map((change) => change.path)).toEqual(["only-here"]);
+
+      client.setRepo(repo);
+      await runAction(switching, {
+        command: "setAuthorIdentity",
+        name: "New",
+        email: "new@example.com",
+        scope: "local"
+      });
+      expect([email(repo), email(other)]).toEqual(["new@example.com", "t@t.com"]);
+    } finally {
+      fs.rmSync(other, { recursive: true, force: true });
+    }
   });
 
   it("deletes the copy of the index when the operation ends", async () => {
