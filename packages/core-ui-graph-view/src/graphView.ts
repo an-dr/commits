@@ -76,7 +76,6 @@ import { nextBranchSelection } from "./branchSelection";
 import { ReviewsController } from "./reviews/reviewsController";
 import type { AvatarImageCollection, Config, GitFolder, WebViewState } from "@an-dr/commits-core-ui-widgets/webviewTypes";
 import { l10n } from "@an-dr/commits-core-ui-widgets/strings";
-import { DEFAULT_DIFF_SIZE_LIMITS } from "@an-dr/commits-core-protocol/types";
 import type * as GG from "@an-dr/commits-core-protocol/types";
 
 /** Asks the extension host to run a remote operation for the selected repository. */
@@ -1133,8 +1132,8 @@ export class GitGraphView {
         "beforeend",
         renderDiffStat(
           commit,
-          viewState.diffDisplay ?? "Size",
-          viewState.diffSizeLimits ?? DEFAULT_DIFF_SIZE_LIMITS
+          viewState.diffDisplay,
+          viewState.diffSizeLimits
         )
       );
       // Only here: a row that is drawn again has its size already.
@@ -1547,7 +1546,7 @@ export class GitGraphView {
       messageIndent,
       rowIndent: (i) => this.graph.getRowIndent(i),
       showDiff,
-      diffDisplay: viewState.diffDisplay ?? "Size",
+      diffDisplay: viewState.diffDisplay,
       diffSizeLimits: viewState.diffSizeLimits,
       showCommitted,
       showId,

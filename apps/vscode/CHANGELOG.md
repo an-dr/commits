@@ -2,8 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `commits.vsc.dateType` and `commits.vsc.showUncommittedChanges` are now `commits.dateType` and `commits.showUncommittedChanges`, because the desktop app has them too; values under the old names are still read
+
 ### Fixed
 
+- The settings `commits.commitPanel.autoTabHeight` and `commits.experimental.newGraphVisual` take effect
 - The diff panel shows Git's own diff when an external diff tool is configured with `diff.external`
 - The details of a repository's first commit no longer show an empty parent
 - Staging files and reading the working tree stop after a time limit instead of waiting for a hung Git

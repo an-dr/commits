@@ -35,8 +35,8 @@ describe("settings namespaces", () => {
     mock.resolved.set("commits.fetchAvatars", true);
     mock.resolved.set("commits.graphStyle", "angular");
 
-    expect(config.fetchAvatars()).toBe(true);
-    expect(config.graphStyle()).toBe("angular");
+    expect(config.read("fetchAvatars")).toBe(true);
+    expect(config.read("graphStyle")).toBe("angular");
   });
 
   it("reads VS Code-only settings under commits.vsc.", () => {
@@ -46,11 +46,20 @@ describe("settings namespaces", () => {
     expect(config.statusBarIconOnly()).toBe(false);
   });
 
+  it("still reads a setting under the names it had before", () => {
+    mock.explicit.set("commits-vsc.dateType", "Commit Date");
+    expect(config.dateType()).toBe("Commit Date");
+    mock.explicit.set("commits.vsc.showUncommittedChanges", false);
+    expect(config.showUncommittedChanges()).toBe(false);
+    mock.explicit.set("commits.showUncommittedChanges", true);
+    expect(config.showUncommittedChanges()).toBe(true);
+  });
+
   it("ignores the retired extension identities", () => {
     mock.resolved.set("an-dr-commits.repository.commits.fetchAvatars", false);
     mock.resolved.set("an-dr-com-mit-s.statusBarIconOnly", false);
 
-    expect(config.fetchAvatars()).toBe(true);
+    expect(config.read("fetchAvatars")).toBe(true);
     expect(config.statusBarIconOnly()).toBe(true);
   });
 });

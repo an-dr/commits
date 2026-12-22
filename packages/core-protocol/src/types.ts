@@ -50,12 +50,12 @@ export type GitGraphViewState = {
   uiDensity: "Big" | "Normal" | "Compact";
   refreshShortcutKey: string | null;
   branchPanelGroupsFirst: boolean;
-  commitPanelAutoTabHeight?: number;
-  experimentalNewGraphVisual?: boolean;
+  commitPanelAutoTabHeight: number;
+  experimentalNewGraphVisual: boolean;
   branchPanelFlattenSingleChildGroups: boolean;
   confirmAbortRepoInProgress: boolean;
   columnVisibility: ColumnVisibility;
-  diffDisplay?: "Size" | "Numbers";
+  diffDisplay: "Size" | "Numbers";
   diffSizeLimits: DiffSizeLimits;
   graphColours: string[];
   graphStyle: GraphStyle;
@@ -162,7 +162,6 @@ export interface DiffSizeLimits {
   largeToXl: number;
 }
 
-export const DEFAULT_DIFF_SIZE_LIMITS: DiffSizeLimits = { smallToMedium: 100, mediumToLarge: 400, largeToXl: 1000 };
 
 export type CommitTableColumn = (typeof COMMIT_TABLE_COLUMNS)[number];
 /** Which optional commit table columns are shown; an absent Diff means shown. */

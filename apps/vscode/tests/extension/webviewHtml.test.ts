@@ -1,43 +1,35 @@
+import { defaultOf } from "@an-dr/commits-core-protocol/settings";
 import { describe, expect, it } from "vitest";
 
-import { buildWebviewHtml, type WebviewHtmlConfig } from "@/extension/webviewHtml";
+import { buildWebviewHtml } from "@/extension/webviewHtml";
 
 import { createWebviewStub } from "./__mocks__/vscode";
 
-/**
- * Typed as the exact surface buildWebviewHtml declares, and passed with no
- * assertion. If that module starts reading another setting, WebviewHtmlConfig
- * gains a member and this object stops compiling — which is the point.
- */
-function makeConfig(overrides: Partial<WebviewHtmlConfig> = {}): WebviewHtmlConfig {
-  const base: WebviewHtmlConfig = {
-    committedVisual: () => "Avatar",
-    avatarMode: () => "Auto (Fetched then Pattern)",
-    avatarSize: () => "Normal",
-    avatarShape: () => "Circle",
-    timeFormat: () => "system",
-    fetchAvatars: () => false,
-    graphColours: () => ["#0085d9", "#d9008f"],
-    graphStyle: () => "rounded",
-    initialLoadCommits: () => 300,
-    loadMoreCommits: () => 75,
-    showCurrentBranchByDefault: () => false,
-    uiDensity: () => "Normal",
-    refreshShortcutKey: () => "r",
-    branchPanelGroupsFirst: () => true,
-    branchPanelFlattenSingleChildGroups: () => true,
-    confirmAbortRepoInProgress: () => true,
-    columnVisibility: () => ({ Committed: true, ID: true }),
-    diffDisplay: () => "Size",
-    diffSizeLimits: () => ({ smallToMedium: 20, mediumToLarge: 100, largeToXl: 400 })
-  };
-  return { ...base, ...overrides };
+/** The settings a user has changed, by name; the rest have their defaults. */
+type Changed = Record<string, unknown>;
+
+const makeConfig = (changed: Changed = {}) => ({
+  read: <T>(name: string): T => (changed[name] as T | undefined) ?? defaultOf<T>(name),
+  timeFormat: () => "system" as const
+});
+
+/** The settings the page gets. */
+function pageSettings(html: string) {
+  // [\s\S] rather than the s flag, which the tests tsconfig target predates.
+  const match = html.match(/var viewState = (\{[\s\S]*?\});<\/script>/);
+  expect(match).not.toBeNull();
+  return JSON.parse(
+    match![1]
+      .replace(/\\u003c/g, "<")
+      .replace(/\\u003e/g, ">")
+      .replace(/\\u0026/g, "&")
+  );
 }
 
 function build(
   options: {
     repos?: Record<string, unknown>;
-    config?: Partial<WebviewHtmlConfig>;
+    config?: Changed;
   } = {}
 ) {
   const repos = options.repos ?? { "/ws/a": {} };
@@ -99,20 +91,31 @@ describe("buildWebviewHtml", () => {
   });
 
   it("embeds the view state as JSON the webview can read", () => {
-    const { html } = build();
-    // [\s\S] rather than the s flag, which the tests tsconfig target predates.
-    const match = html.match(/var viewState = (\{[\s\S]*?\});<\/script>/);
-    expect(match).not.toBeNull();
-
-    const state = JSON.parse(
-      match![1]
-        .replace(/\\u003c/g, "<")
-        .replace(/\\u003e/g, ">")
-        .replace(/\\u0026/g, "&")
-    );
+    const state = pageSettings(build().html);
     expect(state.repos).toEqual({ "/ws/a": {} });
     expect(state.lastActiveRepo).toBe("/ws/a");
     expect(state.avatarMode).toBe("Auto (Fetched then Pattern)");
+  });
+
+  it("gives the page every setting it reads", () => {
+    const state = pageSettings(
+      build({
+        config: {
+          "commitPanel.autoTabHeight": 700,
+          "experimental.newGraphVisual": true,
+          "keyboardShortcut.refresh": "UNASSIGNED",
+          "repository.commits.columnVisibility": { Diff: false }
+        }
+      }).html
+    );
+    expect(state).toMatchObject({
+      commitPanelAutoTabHeight: 700,
+      experimentalNewGraphVisual: true,
+      refreshShortcutKey: null,
+      columnVisibility: { Diff: false, Committed: true, ID: true },
+      loadMoreCommits: 100
+    });
+    expect(pageSettings(build().html).refreshShortcutKey).toBe("r");
   });
 
   it("escapes angle brackets in embedded state so a repo name cannot close the script tag", () => {
@@ -127,7 +130,7 @@ describe("buildWebviewHtml", () => {
   it("disables avatar fetching when the storage folder is unavailable", () => {
     const html = buildWebviewHtml({
       webview: createWebviewStub() as never,
-      config: makeConfig({ fetchAvatars: () => true }),
+      config: makeConfig({ fetchAvatars: true }),
       extensionPath: "/ext",
       extensionState: {
         getLastActiveRepo: () => null,
@@ -141,7 +144,7 @@ describe("buildWebviewHtml", () => {
 
   it("emits a CSS variable and selector for each graph colour", () => {
     const { html } = build({
-      config: { graphColours: () => ["#111111", "#222222", "#333333"] }
+      config: { graphColours: ["#111111", "red", "#222222", "#333333"] }
     });
 
     expect(html).toContain("--git-graph-color0:#111111");

@@ -86,9 +86,15 @@ function applyUiDensity(density: GG.GitGraphViewState["uiDensity"]) {
     document.body.classList.add("compactUi", "extraCompactUi");
   }
 }
-configureWidgets(viewState);
-applyUiDensity(viewState.uiDensity);
-applyGraphPrimaryColour(viewState.graphColours);
+
+/** Hands the page's settings to everything outside the view that reads them. */
+function applyPageSettings() {
+  configureWidgets(viewState);
+  applyUiDensity(viewState.uiDensity);
+  applyGraphPrimaryColour(viewState.graphColours);
+  document.body.classList.toggle("newGraphVisual", viewState.experimentalNewGraphVisual);
+}
+applyPageSettings();
 
 let gitGraph!: GitGraphView;
 let agentProgress!: AgentProgressController;
@@ -115,10 +121,8 @@ export function startCommitsView() {
  * before `startCommitsView` has run.
  */
 export function applyLiveSettings(): void {
-  configureWidgets(viewState);
+  applyPageSettings();
   refreshShortcutKey = viewState.refreshShortcutKey;
-  applyUiDensity(viewState.uiDensity);
-  applyGraphPrimaryColour(viewState.graphColours);
   gitGraph?.updateConfig(configFromViewState());
   // The button set is read from settings too -- a tool configured a moment ago
   // belongs on the bar now, not after the next branch load.
