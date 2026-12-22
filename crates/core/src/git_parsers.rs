@@ -1,5 +1,4 @@
-//! Rust port of `packages/core-backend/src/parsers/gitOutputParsers.ts`.
-//! Kept aligned with the shared protocol shapes in `packages/core-protocol`.
+//! Reads the output of Git commands into the shapes of page messages.
 
 use std::collections::{HashMap, HashSet};
 
@@ -455,6 +454,62 @@ mod tests {
         assert_eq!(entries[1].state, "uninitialized");
         assert_eq!(entries[2].path, "libs/sub");
         assert_eq!(entries[2].state, "outOfDate");
+    }
+
+    #[test]
+    fn reads_every_submodule_state_and_skips_other_lines() {
+        let hash = "0123456789abcdef0123456789abcdef01234567";
+        let out = format!(
+            "warning: something\r\n {hash} nested/in a/lib (v3.1.0-1-g0200cd2)\r\nU{hash} both\n-{hash} lib (old) \n-{} sha256\n",
+            "a".repeat(64)
+        );
+        let entries: Vec<_> = parse_submodule_entries(&out).into_iter().map(|e| (e.path, e.state)).collect();
+        let expected = [
+            ("nested/in a/lib", "upToDate"),
+            ("both", "conflicted"),
+            ("lib (old) ", "uninitialized"),
+            ("sha256", "uninitialized"),
+        ];
+        assert_eq!(entries, expected.map(|(path, state)| (path.to_string(), state)));
+        assert!(parse_submodule_entries("").is_empty());
+    }
+
+    #[test]
+    fn splits_a_file_changed_on_both_sides_and_reads_renames_and_conflicts() {
+        let status = "1 MM N... 100644 100644 100644 aaa bbb src/a b.ts\0? new.txt\0\
+                      2 R. N... 100644 100644 100644 aaa bbb R100 to.ts\0from.ts\0\
+                      u UU N... 1 1 1 1 a b c both.ts\0";
+        let staged = parse_numstat_counts("3\t1\tsrc/a b.ts\01\t1\t\0from.ts\0to.ts\0");
+        let unstaged = parse_numstat_counts("2\t0\tsrc/a b.ts\0");
+        let changes = parse_working_tree_changes(status, &staged, &unstaged);
+        let rows: Vec<_> = changes
+            .iter()
+            .map(|c| (c.path.as_str(), c.old_path.as_deref(), c.status, c.staged, c.additions))
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                ("src/a b.ts", None, "M", true, Some(3)),
+                ("src/a b.ts", None, "M", false, Some(2)),
+                ("new.txt", None, "U", false, None),
+                ("to.ts", Some("from.ts"), "R", true, Some(1)),
+                ("both.ts", None, "C", false, None),
+            ]
+        );
+    }
+
+    #[test]
+    fn maps_upstreams_and_prefers_the_fetch_url_of_a_remote() {
+        let upstreams = parse_upstreams("main\u{1f}origin/main\nlocal\u{1f}\n");
+        assert_eq!(upstreams, HashMap::from([("main".to_string(), "origin/main".to_string())]));
+        let remotes = parse_remotes("origin\thttps://f (fetch)\norigin\thttps://p (push)\nup\tgit@x:y (push)\n");
+        let expected = [("origin", "https://f"), ("up", "git@x:y")];
+        assert_eq!(remotes, expected.map(|(name, url)| (name.to_string(), url.to_string())).into());
+    }
+
+    #[test]
+    fn reports_no_identity_without_a_scope() {
+        assert_eq!(parse_author_identity(""), AuthorIdentity::default());
     }
 
     #[test]

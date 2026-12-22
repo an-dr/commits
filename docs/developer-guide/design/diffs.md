@@ -29,7 +29,7 @@ An untracked file has no diff in Git, so the host writes one in which every line
 
 | Part      | Code                                                                                                         |
 | --------- | ------------------------------------------------------------------------------------------------------------ |
-| Desktop   | `GitGraphBackend` in `apps/commits/host/src/backend/graph_backend.rs`, parsers in `git_parsers.rs`           |
+| Desktop   | `GitGraphBackend` in `apps/commits/host/src/backend/graph_backend.rs`, parsers in `crates/core`              |
 | Extension | `packages/core-backend/src/queries`, parsers in `packages/core-backend/src/parsers`                          |
 | Page      | `fullDiffPanel.ts`, `diffView.ts`, `wordDiff.ts`, and `syntaxHighlight.ts` in `packages/core-ui-widgets/src` |
 

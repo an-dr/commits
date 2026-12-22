@@ -11,7 +11,7 @@ use commits_git::GitRunner;
 use serde::Serialize;
 use serde_json::{json, Value};
 
-use super::git_parsers::{
+use commits_core::git_parsers::{
     parse_author_identity, parse_numstat_counts, parse_remotes, parse_upstreams,
     join_unstaged_renames, parse_working_tree_changes, GitWorkingTreeChange,
 };

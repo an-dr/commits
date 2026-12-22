@@ -83,25 +83,27 @@ The desktop app adds `apps/commits/web` around the shared page: the title bar, s
 
 ```mermaid
 flowchart TB
-  module["CommitsModule"] --> core["CommitsCore"]
-  core --> history["GitGraphBackend<br/>queries, cache"]
+  core["CommitsCore"] --> history["GitGraphBackend<br/>queries, cache"]
   core --> actions["Git actions"]
   core --> watcher["RepoWatcher"]
   history --> runner["GitRunner"]
+  history --> shared["Shared core"]
+  actions --> shared
   actions --> runner
   runner --> git["git"]
 ```
 
-| Component         | Responsibility                                                                                      | Lives in                                                               |
-| ----------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `CommitsModule`   | Connects the core to the engine: page messages in and out, requests to engine services              | `apps/commits/host/src/backend/module.rs`                              |
-| `CommitsCore`     | Holds the state of the open repository, routes page messages, starts background work                | `apps/commits/host/src/backend/core.rs`                                |
-| `GitGraphBackend` | Git queries and the history cache                                                                   | `apps/commits/host/src/backend/graph_backend.rs`                       |
-| Git actions       | Everything that changes a repository                                                                | `apps/commits/host/src/backend/working_tree_actions.rs`                |
-| `GitRunner`       | Runs `git` with a limit on parallel processes, time limits, no console window, and password prompts | `crates/git`                                                           |
-| `RepoWatcher`     | Reports changed files, leaving out build folders and Git's lock files                               | `crates/watcher`                                                       |
-| Repository OS     | File reads inside a repository, repository scans, external tools, the password prompt helper        | `crates/os`                                                            |
-| Engine services   | Web panels, clipboard, URLs, HTTPS, updates, desktop registration, single instance, AI setup        | bones ([ADR-012](adr/ADR-012-generic-capabilities-belong-upstream.md)) |
+| Component         | Responsibility                                                                                                     | Lives in                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `CommitsModule`   | Connects the core to the engine: page messages in and out, requests to engine services                             | `apps/commits/host/src/backend/module.rs`                              |
+| `CommitsCore`     | Holds the state of the open repository, routes page messages, starts background work                               | `apps/commits/host/src/backend/core.rs`                                |
+| `GitGraphBackend` | Git queries and the history cache                                                                                  | `apps/commits/host/src/backend/graph_backend.rs`                       |
+| Git actions       | Everything that changes a repository                                                                               | `apps/commits/host/src/backend/working_tree_actions.rs`                |
+| Shared core       | Reads Git's output, the same way for both products ([ADR-028](adr/ADR-028-keep-the-git-logic-in-one-rust-core.md)) | `crates/core`                                                          |
+| `GitRunner`       | Runs `git` with a limit on parallel processes, time limits, no console window, and password prompts                | `crates/git`                                                           |
+| `RepoWatcher`     | Reports changed files, leaving out build folders and Git's lock files                                              | `crates/watcher`                                                       |
+| Repository OS     | File reads inside a repository, repository scans, external tools, the password prompt helper                       | `crates/os`                                                            |
+| Engine services   | Web panels, clipboard, URLs, HTTPS, updates, desktop registration, single instance, AI setup                       | bones ([ADR-012](adr/ADR-012-generic-capabilities-belong-upstream.md)) |
 
 ## Components of the extension host
 
@@ -134,7 +136,7 @@ apps/commits/host/     native host and launcher (Rust)
 apps/commits/web/      the desktop app's part of the page (TypeScript)
 apps/commits/scripts/  page, icon, and compatibility build scripts
 apps/vscode/           VS Code extension, a self-contained npm project
-crates/                native git, watcher, and repository OS crates (Rust)
+crates/                shared core, and native git, watcher, and repository OS crates (Rust)
 packages/              TypeScript shared by both products
 xtask/                 build automation for both products
 assets/agent-plugins/  skills for AI agents, as Agent Plugins packages
