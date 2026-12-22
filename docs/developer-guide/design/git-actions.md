@@ -32,11 +32,11 @@ No action opens an editor: Git keeps the message it prepared.
 
 ## Interfaces
 
-| Part      | Code                                                                                                                                                             |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Logic     | `run_action` in `crates/core/src/action.rs`: one variant of `Action` for each message                                                                            |
-| Desktop   | `run_action` in `apps/commits/host/src/backend/working_tree_actions.rs` hands the message to the core                                                            |
-| Extension | `ACTIONS` in `apps/vscode/src/extension/messageHandler.ts` lists the messages, and `runAction` in `packages/core-backend/src/coreHost.ts` hands them to the core |
+| Part      | Code                                                                                                                                                        |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Logic     | `run_action` in `crates/core/src/action.rs`: one variant of `Action` for each message                                                                       |
+| Desktop   | `run_action` in `apps/commits/host/src/backend/working_tree_actions.rs` hands the message to the core                                                       |
+| Extension | `ACTIONS` in `apps/vscode/src/extension/messageHandler.ts` lists the messages, and `runAction` in `apps/vscode/src/core/coreHost.ts` hands them to the core |
 
 ## Failure cases
 

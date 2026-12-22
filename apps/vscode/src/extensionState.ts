@@ -1,10 +1,10 @@
 import * as fs from "node:fs";
 
-import { getPathFromStr } from "@an-dr/commits-core-backend/utils/path";
 import type { KeyValueStore, StoragePort } from "@an-dr/commits-core-protocol/host/port";
 import { Avatar, AvatarCache, GitRepoSet } from "@an-dr/commits-core-protocol/types";
 
 import { getVersionedStateKey } from "@/constant/const";
+import { getPathFromStr } from "@/lib/path";
 
 const AVATAR_STORAGE_FOLDER = "/avatars";
 const AVATAR_CACHE = "avatarCache";

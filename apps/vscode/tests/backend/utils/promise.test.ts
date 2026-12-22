@@ -1,5 +1,6 @@
-import { evalPromises } from "@an-dr/commits-core-backend/utils/promise";
 import { describe, expect, it } from "vitest";
+
+import { evalPromises } from "@/lib/promise";
 
 describe("evalPromises", () => {
   it("preserves input order while respecting the concurrency limit", async () => {

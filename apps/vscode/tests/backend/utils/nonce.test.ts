@@ -1,5 +1,6 @@
-import { getNonce } from "@an-dr/commits-core-backend/utils/nonce";
 import { describe, expect, it } from "vitest";
+
+import { getNonce } from "@/lib/nonce";
 
 describe("getNonce", () => {
   it("returns a fresh 32-character alphanumeric nonce", () => {

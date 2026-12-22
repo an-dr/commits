@@ -28,7 +28,7 @@ Both products treat a `.git` file like a `.git` folder, so worktrees and submodu
 
 | Part               | Desktop app                                                    | Extension                                             |
 | ------------------ | -------------------------------------------------------------- | ----------------------------------------------------- |
-| Search             | `crates/os/src/discover.rs`                                    | `packages/core-backend/src/utils/repoSearch.ts`       |
+| Search             | `crates/os/src/discover.rs`                                    | `apps/vscode/src/git/repoSearch.ts`                   |
 | List               | `apps/commits/host/src/backend/repo_manager.rs`                | `apps/vscode/src/repoManager.ts`                      |
 | Selection          | `select_repository` in `apps/commits/host/src/backend/core.rs` | `apps/vscode/src/gitStatusMonitor.ts`                 |
 | Recent, last shown | `apps/commits/host/src/backend/state.rs`                       | `apps/vscode/src/extensionState.ts` (last shown only) |

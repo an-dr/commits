@@ -1,5 +1,5 @@
 //! `commits-core` as one WebAssembly file, for the VS Code extension. Both
-//! sides exchange JSON; `packages/core-backend/src/core.ts` is the other one.
+//! sides exchange JSON; `apps/vscode/src/core/core.ts` is the other one.
 
 use std::cell::RefCell;
 

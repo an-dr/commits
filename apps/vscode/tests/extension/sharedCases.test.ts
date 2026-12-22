@@ -3,13 +3,13 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
 import type { RequestMessage } from "@an-dr/commits-core-protocol/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DataSource } from "@/dataSource";
 import { registerMessageHandlers } from "@/extension/messageHandler";
 import { type RemoteOperation, runRemoteOperationWithGit } from "@/extension/remoteOperations";
+import { gitClientFactory } from "@/git/gitClient";
 
 /**
  * Runs the cases both products must answer the same way. The desktop app runs

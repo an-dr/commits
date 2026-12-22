@@ -29,12 +29,12 @@ A binary file is named as binary, and its contents are never sent. Text that is 
 
 ## Interfaces
 
-| Part      | Code                                                                                                                     |
-| --------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Logic     | `commit.rs`, `diff.rs`, and `working_tree.rs` in `crates/core/src/query`                                                 |
-| Desktop   | `GitQueries` in `apps/commits/host/src/backend/queries.rs`                                                               |
-| Extension | `QUERIES` in `apps/vscode/src/extension/messageHandler.ts`, and `answerQuery` in `packages/core-backend/src/coreHost.ts` |
-| Page      | `fullDiffPanel.ts`, `diffView.ts`, `wordDiff.ts`, and `syntaxHighlight.ts` in `packages/core-ui-widgets/src`             |
+| Part      | Code                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------- |
+| Logic     | `commit.rs`, `diff.rs`, and `working_tree.rs` in `crates/core/src/query`                                            |
+| Desktop   | `GitQueries` in `apps/commits/host/src/backend/queries.rs`                                                          |
+| Extension | `QUERIES` in `apps/vscode/src/extension/messageHandler.ts`, and `answerQuery` in `apps/vscode/src/core/coreHost.ts` |
+| Page      | `fullDiffPanel.ts`, `diffView.ts`, `wordDiff.ts`, and `syntaxHighlight.ts` in `packages/core-ui-widgets/src`        |
 
 ## Failure cases
 

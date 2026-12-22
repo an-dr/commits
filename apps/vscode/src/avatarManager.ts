@@ -4,11 +4,11 @@ import * as http from "node:http";
 import * as https from "node:https";
 import * as url from "node:url";
 
-import { gravatarUrl } from "@an-dr/commits-core-backend/core";
-import { getRemoteUrl } from "@an-dr/commits-core-backend/utils/git";
 import { AvatarCache, ResponseMessage } from "@an-dr/commits-core-protocol/types";
 
+import { gravatarUrl } from "@/core/core";
 import { ExtensionState } from "@/extensionState";
+import { getRemoteUrl } from "@/git/repository";
 
 export class AvatarManager {
   private readonly gitPath: () => string;

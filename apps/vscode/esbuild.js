@@ -49,15 +49,14 @@ const esbuildProblemMatcherPlugin = {
 const SHARED_PACKAGES = path.join(__dirname, "..", "..", "packages");
 
 /**
- * The shared packages sit outside this folder, so their own imports (simple-git,
- * highlight.js) resolve from this extension's node_modules.
+ * The shared packages sit outside this folder, so their own imports, such as
+ * highlight.js, resolve from this extension's node_modules.
  */
 const NODE_MODULES = path.join(__dirname, "node_modules");
 
 /** Package specifier prefix → the folder it resolves into. */
 const SHARED_ALIASES = [
   ["@an-dr/commits-core-protocol/", path.join(SHARED_PACKAGES, "core-protocol", "src")],
-  ["@an-dr/commits-core-backend/", path.join(SHARED_PACKAGES, "core-backend", "src")],
   ["@an-dr/commits-core-review/", path.join(SHARED_PACKAGES, "core-review", "src")],
   ["@an-dr/commits-core-ui-widgets/", path.join(SHARED_PACKAGES, "core-ui-widgets", "src")],
   ["@an-dr/commits-core-ui-graph-view/", path.join(SHARED_PACKAGES, "core-ui-graph-view", "src")],

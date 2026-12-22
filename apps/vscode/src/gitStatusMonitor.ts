@@ -166,19 +166,15 @@ export class GitStatusMonitor {
       return;
     }
     const sequence = ++this.refreshSequence;
-    const [head, counts, sync] = await Promise.all([
-      this.dataSource.getHeadInfo(repo),
-      this.dataSource.getStatusCounts(repo),
-      this.dataSource.getAheadBehind(repo)
-    ]);
+    const status = await this.dataSource.getRepositoryStatus(repo);
     if (sequence !== this.refreshSequence) {
       return;
     }
 
-    this.branchName = head?.branchName || null;
-    this.headHash = head?.headHash ?? null;
-    this.sync = sync;
-    this.counts = counts ?? EMPTY_COUNTS;
+    this.branchName = status?.branchName ?? null;
+    this.headHash = status?.headHash ?? null;
+    this.sync = status?.sync ?? null;
+    this.counts = status?.counts ?? EMPTY_COUNTS;
     this.publish();
   }
 }

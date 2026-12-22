@@ -25,7 +25,7 @@ All review behaviour runs in the page; the hosts only store files and read Git.
 | Graph marks  | Review chips and range highlight                                                                                              | `packages/core-ui-graph-view`                             |
 | File diff    | One file's diff with expandable folds and the review's line picker and comment threads                                        | `packages/core-ui-widgets` (`diffView.ts`)                |
 | Git reads    | Tree at a commit, commits in a range, merge base                                                                              | `crates/core/src/query/review.rs`                         |
-| Review store | Review files under `.commits/reviews/` ([ADR-021](../architecture/adr/ADR-021-keep-repository-data-in-the-commits-folder.md)) | `apps/commits/host` and `packages/core-backend`           |
+| Review store | Review files under `.commits/reviews/` ([ADR-021](../architecture/adr/ADR-021-keep-repository-data-in-the-commits-folder.md)) | `crates/core/src/review_store.rs`                         |
 
 ## Failure cases
 

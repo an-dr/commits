@@ -25,11 +25,11 @@ Answers `loadBranches`, `loadCommits`, `commitStats`, and `remoteTags`. Drawing 
 
 ## Interfaces
 
-| Part      | Code                                                                                                                     |
-| --------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Logic     | `branches.rs`, `history.rs`, and `sizes.rs` in `crates/core/src/query`                                                   |
-| Desktop   | `GitQueries` in `apps/commits/host/src/backend/queries.rs`; the cache is `output_cache.rs` beside it                     |
-| Extension | `QUERIES` in `apps/vscode/src/extension/messageHandler.ts`, and `answerQuery` in `packages/core-backend/src/coreHost.ts` |
+| Part      | Code                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------- |
+| Logic     | `branches.rs`, `history.rs`, and `sizes.rs` in `crates/core/src/query`                                              |
+| Desktop   | `GitQueries` in `apps/commits/host/src/backend/queries.rs`; the cache is `output_cache.rs` beside it                |
+| Extension | `QUERIES` in `apps/vscode/src/extension/messageHandler.ts`, and `answerQuery` in `apps/vscode/src/core/coreHost.ts` |
 
 ## Failure cases
 

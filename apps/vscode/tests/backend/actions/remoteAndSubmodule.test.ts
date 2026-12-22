@@ -1,11 +1,12 @@
 import * as cp from "node:child_process";
 import * as fs from "node:fs";
 
-import { runAction } from "@an-dr/commits-core-backend/coreHost";
-import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
-import { submoduleStatus } from "@an-dr/commits-core-backend/queries/submoduleStatus";
 import { simpleGit } from "simple-git";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { runAction } from "@/core/coreHost";
+import { gitClientFactory } from "@/git/gitClient";
+import { submoduleStatus } from "@/git/submoduleStatus";
 
 import { act, ask, git, makeRepo } from "@tests/backend/helpers";
 

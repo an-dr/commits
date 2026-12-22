@@ -4,7 +4,7 @@ import type {
 } from "@an-dr/commits-core-protocol/agentReport";
 import type { SubmoduleView } from "@an-dr/commits-core-protocol/models";
 
-import type { GitCommand, GitOutput } from "./gitClient";
+import type { GitCommand, GitOutput } from "@/git/gitClient";
 
 /**
  * The shared Rust core, compiled to WebAssembly: the Git logic the desktop app
@@ -113,6 +113,8 @@ export async function runInCore<T>(
   const enter = instantiate(name);
   let step = enter("start", operation) as Step;
   while ("requests" in step) {
+    // Each step needs the answers to the one before.
+    // eslint-disable-next-line no-await-in-loop
     const answers = await Promise.all(
       step.requests.map(async ([id, request]) => [id, await carryOut(request)])
     );

@@ -1,13 +1,3 @@
-import {
-  type Action,
-  answerQuery,
-  answerReviewStore,
-  type Query,
-  runAction
-} from "@an-dr/commits-core-backend/coreHost";
-import { GitClient, gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
-import { submoduleStatus } from "@an-dr/commits-core-backend/queries/submoduleStatus";
-import { abbrevCommit } from "@an-dr/commits-core-backend/utils/string";
 import type { AgentInstructionsAction } from "@an-dr/commits-core-protocol/agentReport";
 import { GitFileChangeType } from "@an-dr/commits-core-protocol/git";
 import type {
@@ -21,13 +11,23 @@ import * as vscode from "vscode";
 import { AvatarManager } from "@/avatarManager";
 import { Config } from "@/config";
 import { EXTENSION_ID } from "@/constant/const";
+import {
+  type Action,
+  answerQuery,
+  answerReviewStore,
+  type Query,
+  runAction
+} from "@/core/coreHost";
 import { DataSource } from "@/dataSource";
 import { encodeDiffDocUri } from "@/diffDocProvider";
 import { WebviewBridge } from "@/extension/webviewBridge";
 import { ExtensionState } from "@/extensionState";
+import { GitClient, gitClientFactory } from "@/git/gitClient";
+import { submoduleStatus } from "@/git/submoduleStatus";
 import { GitStatusMonitor } from "@/gitStatusMonitor";
 import { copyToClipboard } from "@/host/clipboard";
 import { logger } from "@/host/logger";
+import { abbrevCommit } from "@/lib/string";
 import { RepoFileWatcher } from "@/repoFileWatcher";
 import { RepoManager } from "@/repoManager";
 import {

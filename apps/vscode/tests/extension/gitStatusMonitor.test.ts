@@ -47,20 +47,15 @@ describe("GitStatusMonitor", () => {
       "C:/zeta": {}
     });
     const dataSource = {
-      getHeadInfo: vi.fn((repo: string) =>
+      getRepositoryStatus: vi.fn((repo: string) =>
         Promise.resolve({
           branchName: repo.endsWith("alpha") ? "main" : "feature",
           headHash: "abc",
-          upstreamRemote: null,
-          upstreamRef: null,
-          remoteNames: []
+          counts: repo.endsWith("alpha")
+            ? { modified: 1, deleted: 0 }
+            : { modified: 0, deleted: 2 },
+          sync: { ahead: 1, behind: 0 }
         })
-      ),
-      getAheadBehind: vi.fn(() => Promise.resolve({ ahead: 1, behind: 0 })),
-      getStatusCounts: vi.fn((repo: string) =>
-        Promise.resolve(
-          repo.endsWith("alpha") ? { modified: 1, deleted: 0 } : { modified: 0, deleted: 2 }
-        )
       )
     };
     const extensionState = {
@@ -121,26 +116,19 @@ describe("GitStatusMonitor", () => {
   });
 
   it("ignores a stale refresh after the active repository changes", async () => {
-    let resolveHead!: (value: never) => void;
-    let resolveCounts!: (value: never) => void;
-    const oldHead = new Promise((resolve) => (resolveHead = resolve));
-    const oldCounts = new Promise((resolve) => (resolveCounts = resolve));
+    let resolveOld!: (value: unknown) => void;
+    const old = new Promise((resolve) => (resolveOld = resolve));
     const repos = createRepoManager({ "C:/old": {} });
     const dataSource = {
-      getHeadInfo: vi.fn((repo: string) =>
+      getRepositoryStatus: vi.fn((repo: string) =>
         repo === "C:/old"
-          ? oldHead
+          ? old
           : Promise.resolve({
               branchName: "new",
               headHash: "def",
-              upstreamRemote: null,
-              upstreamRef: null,
-              remoteNames: []
+              counts: { modified: 3, deleted: 0 },
+              sync: { ahead: 1, behind: 0 }
             })
-      ),
-      getAheadBehind: vi.fn(() => Promise.resolve({ ahead: 1, behind: 0 })),
-      getStatusCounts: vi.fn((repo: string) =>
-        repo === "C:/old" ? oldCounts : Promise.resolve({ modified: 3, deleted: 0 })
       )
     };
     const statusBar = { setRepoStatus: vi.fn() };
@@ -158,15 +146,13 @@ describe("GitStatusMonitor", () => {
 
     repos.publish({ "C:/new": {} });
     await vi.waitFor(() => expect(monitor.getStatus().branchName).toBe("new"));
-    resolveHead({
+    resolveOld({
       branchName: "old",
       headHash: "abc",
-      upstreamRemote: null,
-      upstreamRef: null,
-      remoteNames: []
-    } as never);
-    resolveCounts({ modified: 0, deleted: 9 } as never);
-    await Promise.all([oldHead, oldCounts]);
+      counts: { modified: 0, deleted: 9 },
+      sync: null
+    });
+    await old;
 
     expect(monitor.getStatus()).toEqual({
       repo: "C:/new",
@@ -181,9 +167,14 @@ describe("GitStatusMonitor", () => {
   it("tells status listeners what it gives the status bar", async () => {
     const repos = createRepoManager({ "C:/repo": {} });
     const dataSource = {
-      getHeadInfo: vi.fn(() => Promise.resolve({ branchName: "main" })),
-      getAheadBehind: vi.fn(() => Promise.resolve({ ahead: 1, behind: 0 })),
-      getStatusCounts: vi.fn(() => Promise.resolve({ modified: 2, deleted: 1 }))
+      getRepositoryStatus: vi.fn(() =>
+        Promise.resolve({
+          branchName: "main",
+          headHash: null,
+          counts: { modified: 2, deleted: 1 },
+          sync: { ahead: 1, behind: 0 }
+        })
+      )
     };
     const statusBar = { setRepoStatus: vi.fn() };
     const monitor = new GitStatusMonitor(
@@ -227,9 +218,7 @@ describe("GitStatusMonitor", () => {
     };
     const monitor = new GitStatusMonitor(
       {
-        getHeadInfo: vi.fn(() => Promise.resolve(null)),
-        getAheadBehind: vi.fn(() => Promise.resolve({ ahead: 1, behind: 0 })),
-        getStatusCounts: vi.fn(() => Promise.resolve({ modified: 0, deleted: 0 }))
+        getRepositoryStatus: vi.fn(() => Promise.resolve(null))
       } as unknown as DataSource,
       {
         getLastActiveRepo: () => null,
