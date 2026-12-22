@@ -55,6 +55,7 @@ const REPO_CHANGING_COMMANDS: ReadonlySet<string> = new Set([
   "cherrypickCommit",
   "createBranch",
   "deleteBranch",
+  "deleteRemoteBranch",
   "pruneLocalBranches",
   "deleteTag",
   "stageFiles",
@@ -65,6 +66,7 @@ const REPO_CHANGING_COMMANDS: ReadonlySet<string> = new Set([
   "mergeBranch",
   "mergeCommit",
   "pushTag",
+  "pullBranch",
   "pushBranch",
   "addRemote",
   "renameRemote",
@@ -75,6 +77,7 @@ const REPO_CHANGING_COMMANDS: ReadonlySet<string> = new Set([
   "renameBranch",
   "resetToCommit",
   "revertCommit",
+  "submoduleUpdate",
   "remoteOperation",
   "inProgressAction"
 ]);
