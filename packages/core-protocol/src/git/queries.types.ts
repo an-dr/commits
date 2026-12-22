@@ -113,7 +113,7 @@ type QueryPayloads = {
       requestId: number;
       op: string;
       files?: StoredReviewFile[];
-      /** Where an export was written. */
+      /** Where an export was written, relative to the repository. */
       path?: string;
       error: string | null;
     };

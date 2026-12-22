@@ -5,11 +5,13 @@
 ### Changed
 
 - `commits.vsc.dateType` and `commits.vsc.showUncommittedChanges` are now `commits.dateType` and `commits.showUncommittedChanges`, because the desktop app has them too; values under the old names are still read
+- Review files are read and written only inside the repository: a `.commits` folder that is a link to another place is refused
 
 ### Fixed
 
 - An author whose email address has capital letters gets their own Gravatar picture
 - Installing or removing the Commits AI instructions leaves `AGENTS.md` alone, and says why, when the end of the section is missing
+- A review file that cannot be read no longer hides the other reviews
 - The settings `commits.commitPanel.autoTabHeight` and `commits.experimental.newGraphVisual` take effect
 - The diff panel shows Git's own diff when an external diff tool is configured with `diff.external`
 - The details of a repository's first commit no longer show an empty parent

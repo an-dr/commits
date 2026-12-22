@@ -30,15 +30,21 @@ export type CoreRequest =
   | ({ kind: "git" } & GitCommand)
   | { kind: "copyIndex"; gitDir: string }
   | { kind: "filesExist"; paths: string[] }
-  | { kind: "readFile"; path: string }
-  | { kind: "readGitFiles"; paths: string[] };
+  | { kind: "readFile"; path: string; maxBytes: number | null }
+  | { kind: "readGitFiles"; paths: string[] }
+  | { kind: "listFolder"; path: string }
+  | { kind: "writeFile"; path: string; text: string }
+  | { kind: "moveFile"; from: string; to: string }
+  | { kind: "delete"; path: string };
 
 export type CoreAnswer =
   | ({ kind: "git" } & GitOutput)
   | { kind: "copyIndex"; path: string | null }
   | { kind: "filesExist"; exist: boolean[] }
   | { kind: "readFile"; text: string | null }
-  | { kind: "readGitFiles"; texts: (string | null)[] };
+  | { kind: "readGitFiles"; texts: (string | null)[] }
+  | { kind: "listFolder"; names: string[]; error: string | null }
+  | { kind: "writeFile" | "moveFile" | "delete"; error: string | null };
 
 type Step = { requests: [id: number, request: CoreRequest][] } | { done: unknown };
 
