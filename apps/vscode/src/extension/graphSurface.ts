@@ -1,4 +1,3 @@
-import { type AskpassEnvironment, gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
 import type { AskedView, CoveringView, ResponseMessage } from "@an-dr/commits-core-protocol/types";
 import * as vscode from "vscode";
 
@@ -10,6 +9,7 @@ import { registerMessageHandlers } from "@/extension/messageHandler";
 import { WebviewBridge, webviewBridgeFactory } from "@/extension/webviewBridge";
 import { buildWebviewHtml, type GraphSurfaceKind } from "@/extension/webviewHtml";
 import { ExtensionState } from "@/extensionState";
+import { type AskpassEnvironment, gitClientFactory } from "@/git/gitClient";
 import { GitStatusMonitor } from "@/gitStatusMonitor";
 import { vscodeConfigPort } from "@/host/vscodeConfigPort";
 import { vscodeWatcherPort } from "@/host/vscodeHostPorts";

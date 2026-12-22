@@ -1,7 +1,5 @@
 import * as path from "path";
 
-import { gitClientFactory } from "@an-dr/commits-core-backend/gitClient";
-import { findGitRepos } from "@an-dr/commits-core-backend/queries/repoSearch";
 import * as vscode from "vscode";
 
 import { AgentStatusItem } from "@/ai/agentStatusItem";
@@ -20,6 +18,8 @@ import { createRemoteCommands, runRemoteOperationWithGit } from "@/extension/rem
 import { createRepositoryCommands } from "@/extension/repositoryCommands";
 import { registerStatusBarCommands } from "@/extension/statusBarCommands";
 import { ExtensionState } from "@/extensionState";
+import { gitClientFactory } from "@/git/gitClient";
+import { findGitRepos } from "@/git/repoSearch";
 import { GitStatusMonitor } from "@/gitStatusMonitor";
 import { logger } from "@/host/logger";
 import { config, vscodeConfigPort } from "@/host/vscodeConfigPort";

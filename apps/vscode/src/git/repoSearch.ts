@@ -1,8 +1,8 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { isGitRepository } from "./git";
-import { evalPromises } from "./promise";
+import { isGitRepository } from "@/git/repository";
+import { evalPromises } from "@/lib/promise";
 
 async function isDirectory(directoryPath: string): Promise<boolean> {
   return fs
@@ -57,6 +57,17 @@ export async function searchDirectoryForRepos(
 
   const results = await evalPromises(dirs, 2, (dir) =>
     searchDirectoryForRepos(dir, maxDepth - 1, gitPath, knownRepoPaths)
+  );
+  return results.flat();
+}
+
+export async function findGitRepos(
+  paths: string[],
+  gitPath: string,
+  maxDepth: number
+): Promise<string[]> {
+  const results = await Promise.all(
+    paths.map((p) => searchDirectoryForRepos(p, maxDepth, gitPath, []))
   );
   return results.flat();
 }

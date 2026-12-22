@@ -1,4 +1,3 @@
-import { abbrevCommit } from "@an-dr/commits-core-backend/utils/string";
 import { BlameLineInfo } from "@an-dr/commits-core-protocol/models";
 import * as vscode from "vscode";
 
@@ -7,6 +6,7 @@ import { CurrentUserIdentity, DataSource } from "@/dataSource";
 import { getPathFromUri } from "@/host/hostPaths";
 import { logger } from "@/host/logger";
 import { vscodeConfigPort } from "@/host/vscodeConfigPort";
+import { abbrevCommit } from "@/lib/string";
 import { RepoManager } from "@/repoManager";
 import { getRelativeTimeDiff } from "@/utils";
 

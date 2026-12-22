@@ -11,14 +11,13 @@ native modules, or the desktop window belongs under `apps/` instead.
 The shared code is split into layers, each depending only on those above it
 ([ADR-015](../docs/developer-guide/architecture/adr/ADR-015-split-the-shared-core-into-layered-packages.md)):
 
-| Package              | Holds                                                                  |
-| -------------------- | ---------------------------------------------------------------------- |
-| `core-protocol`      | Message types, models, host ports, localized-string contract           |
-| `core-backend`       | Loader of the Rust core, what it asks its host for, and review storage |
-| `core-review`        | Review logic: editing, comment placement, follow-ups, export           |
-| `core-ui-widgets`    | Reusable webview widgets: selector, panels, graph, commit rows         |
-| `core-ui-graph-view` | The full graph view, composed from the widgets                         |
-| `webview-shell`      | The page skeleton, localization and stylesheets                        |
+| Package              | Holds                                                          |
+| -------------------- | -------------------------------------------------------------- |
+| `core-protocol`      | Message types, models, host ports, localized-string contract   |
+| `core-review`        | Review logic: editing, comment placement, follow-ups, export   |
+| `core-ui-widgets`    | Reusable webview widgets: selector, panels, graph, commit rows |
+| `core-ui-graph-view` | The full graph view, composed from the widgets                 |
+| `webview-shell`      | The page skeleton, localization and stylesheets                |
 
 A package's public interface is the list of modules in its `package.json` `exports`; other packages and the apps import only those. `npm run check` runs [`scripts/check-boundaries.mjs`](../scripts/check-boundaries.mjs), which holds the allowed layers and fails on an import that skips them, names an unexported module, or reaches into another package by a relative path.
 

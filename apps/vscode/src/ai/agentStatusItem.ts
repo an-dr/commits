@@ -2,10 +2,6 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import {
-  changeAgentInstructions,
-  inspectAgentInstructions
-} from "@an-dr/commits-core-backend/core";
-import {
   viewAgentProgress,
   type AgentProgressTone
 } from "@an-dr/commits-core-protocol/agentProgress";
@@ -21,6 +17,7 @@ import * as vscode from "vscode";
 
 import type { Config } from "@/config";
 import { EXTENSION_NAME, getCommandId } from "@/constant/const";
+import { changeAgentInstructions, inspectAgentInstructions } from "@/core/core";
 import type { GitStatusMonitor } from "@/gitStatusMonitor";
 
 /** Opens the progress view in the Commits tab. */

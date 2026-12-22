@@ -56,7 +56,6 @@
     "l10n:check": "npm run l10n:export && git diff --exit-code ./l10n/bundle.l10n.json"
   },
   "dependencies": {
-    "@an-dr/commits-core-backend": "file:../../packages/core-backend",
     "@an-dr/commits-core-protocol": "file:../../packages/core-protocol",
     "@an-dr/commits-core-review": "file:../../packages/core-review",
     "@an-dr/commits-core-ui-graph-view": "file:../../packages/core-ui-graph-view",

@@ -50,7 +50,9 @@ const EXCLUDED_ENV_KEYS = new Set([
  * so this only stops reads from locking. VS Code's own Git extension does the
  * same.
  */
-export function gitEnvironment(extra: Readonly<Record<string, string>> = {}): Record<string, string> {
+export function gitEnvironment(
+  extra: Readonly<Record<string, string>> = {}
+): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (value !== undefined && !EXCLUDED_ENV_KEYS.has(key)) {
@@ -69,10 +71,7 @@ export function gitEnvironment(extra: Readonly<Record<string, string>> = {}): Re
  * the host process, never from a repository, so they are let through as Git
  * would have seen them without an explicit environment.
  */
-export function createGit(
-  baseDir: string,
-  gitPath: string
-): SimpleGit {
+export function createGit(baseDir: string, gitPath: string): SimpleGit {
   return simpleGit({
     baseDir,
     binary: gitPath,
@@ -102,12 +101,13 @@ function credentialEnvironment(askpass: AskpassEnvironment): Record<string, stri
   return { ...env, ...askpass() };
 }
 
-/** Runs one command and always answers, whatever happens to it. */
-function runGit(
+/** Runs one command and always answers, whatever happens to it. `signal` stops it. */
+export function runGit(
   repoPath: string,
   gitPath: string,
   command: GitCommand,
-  askpass: AskpassEnvironment = () => ({})
+  askpass: AskpassEnvironment = () => ({}),
+  signal?: AbortSignal
 ): Promise<GitOutput> {
   return new Promise((resolve) => {
     const child = spawn(gitPath, command.args, {
@@ -116,7 +116,8 @@ function runGit(
         ...(command.credentials ? credentialEnvironment(askpass) : {}),
         ...command.env
       }),
-      windowsHide: true
+      windowsHide: true,
+      signal
     });
     let stdout = "";
     let stderr = "";
@@ -138,9 +139,9 @@ function runGit(
       failure ??= error.message;
       end(-1);
     });
-    child.on("close", (code, signal) => {
+    child.on("close", (code, stoppedBy) => {
       if (code === null) {
-        failure ??= `Git was stopped by ${signal}.`;
+        failure ??= `Git was stopped by ${stoppedBy}.`;
       }
       end(code ?? -1);
     });

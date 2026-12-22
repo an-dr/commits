@@ -1,4 +1,3 @@
-import { findGitRepos } from "@an-dr/commits-core-backend/queries/repoSearch";
 import * as vscode from "vscode";
 
 import { BonesAi } from "@/ai/bonesAi";
@@ -8,6 +7,7 @@ import type { InitExtension } from "@/extension/initExtension";
 import { createMaxDepthTracker } from "@/extension/maxDepthTracker";
 import { registerPublicCommands } from "@/extension/publicCommands";
 import { selectGitRepository } from "@/extension/repositoryCommands";
+import { findGitRepos } from "@/git/repoSearch";
 import { config } from "@/host/vscodeConfigPort";
 import { vscodeWorkspacePort } from "@/host/vscodeHostPorts";
 import { StatusBarItem } from "@/statusBarItem";

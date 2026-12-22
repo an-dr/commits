@@ -1,9 +1,9 @@
-import { isGitRepository } from "@an-dr/commits-core-backend/utils/git";
-import { getPathFromStr } from "@an-dr/commits-core-backend/utils/path";
 import * as vscode from "vscode";
 
 import { Config } from "@/config";
+import { isGitRepository } from "@/git/repository";
 import { GitStatusMonitor } from "@/gitStatusMonitor";
+import { getPathFromStr } from "@/lib/path";
 import { RepoManager } from "@/repoManager";
 import { getSortedRepositoryPaths, showErrorMessage } from "@/utils";
 
