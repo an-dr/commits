@@ -5,8 +5,9 @@ import { pathToFileURL } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import type { GitCommand } from "@/core/core";
 import { answerQuery } from "@/core/coreHost";
-import { createGit, type GitClient, type GitCommand, gitClientFactory } from "@/git/gitClient";
+import { createGit, type GitClient, gitClientFactory } from "@/git/gitClient";
 
 import { git, makeRepo } from "@tests/backend/helpers";
 

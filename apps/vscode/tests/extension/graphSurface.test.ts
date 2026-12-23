@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { attachGraphSurface, type GraphServices } from "@/extension/graphSurface";
+import { ACTIONS } from "@/extension/messageHandler";
 
 import { createWebviewStub } from "@tests/extension/__mocks__/vscode";
 
@@ -29,8 +30,10 @@ function createTab(...page: [kind?: "sidebar", onShowView?: () => void]) {
     },
     gitStatusMonitor: {
       getStatus: () => ({ repo }),
-      onDidChangeStatus: () => disposable
+      onDidChangeStatus: () => disposable,
+      refreshStatus: () => {}
     },
+    runRemoteOperation: async () => null,
     agentProgress: {
       current: () => ({ files: {} }),
       onDidChange: () => disposable,
@@ -111,6 +114,36 @@ describe("the Commits tab when it is hidden and shown again", () => {
     await tab.webview.receiveMessage({ command: "viewOpen", view: "progress", open: true });
     await tab.webview.receiveMessage({ command: "agentProgress" });
     expect(asked()).toMatchObject({ command: "agentProgress" });
+  });
+});
+
+describe("two views of one repository", () => {
+  /** What the second view gets when a command ends in the first. No repository is selected, so nothing runs. */
+  async function told(command: string) {
+    const [first, second] = [createTab(), createTab("sidebar")];
+    await first.webview.receiveMessage({ command, operation: "fetch" });
+    expect(first.commands()).not.toContain("refresh");
+    first.surface.dispose();
+    second.surface.dispose();
+    return second.commands();
+  }
+
+  it.each([...ACTIONS.filter((action) => action !== "setAuthorIdentity"), "remoteOperation"])(
+    "refreshes the other one after %s",
+    async (command) => {
+      expect(await told(command)).toEqual(["refresh"]);
+    }
+  );
+
+  it.each(["pullBranch", "deleteRemoteBranch", "submoduleUpdate"])(
+    "counts %s among the actions",
+    (command) => {
+      expect(ACTIONS).toContain(command);
+    }
+  );
+
+  it.each(["setAuthorIdentity", "viewOpen"])("leaves it alone after %s", async (command) => {
+    expect(await told(command)).toEqual([]);
   });
 });
 

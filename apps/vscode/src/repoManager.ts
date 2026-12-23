@@ -2,10 +2,10 @@ import type { SubmoduleView } from "@an-dr/commits-core-protocol/models";
 import { GitRepoSet, GitRepoState } from "@an-dr/commits-core-protocol/types";
 
 import { Config } from "@/config";
+import { submoduleStatus } from "@/core/submoduleStatus";
 import { ExtensionState } from "@/extensionState";
 import { createGit } from "@/git/gitClient";
 import { isGitRepository } from "@/git/repository";
-import { submoduleStatus } from "@/git/submoduleStatus";
 import { getPathFromStr } from "@/lib/path";
 import { evalPromises } from "@/lib/promise";
 import { StatusBarItem } from "@/statusBarItem";

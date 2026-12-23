@@ -18,12 +18,12 @@ import {
   type Query,
   runAction
 } from "@/core/coreHost";
+import { submoduleStatus } from "@/core/submoduleStatus";
 import { DataSource } from "@/dataSource";
 import { encodeDiffDocUri } from "@/diffDocProvider";
 import { WebviewBridge } from "@/extension/webviewBridge";
 import { ExtensionState } from "@/extensionState";
 import { GitClient, gitClientFactory } from "@/git/gitClient";
-import { submoduleStatus } from "@/git/submoduleStatus";
 import { GitStatusMonitor } from "@/gitStatusMonitor";
 import { copyToClipboard } from "@/host/clipboard";
 import { logger } from "@/host/logger";
@@ -73,8 +73,11 @@ function viewDiff(
   });
 }
 
-/** The page messages the shared core carries out. Remote operations go through the public commands. */
-const ACTIONS = [
+/**
+ * The page messages the shared core carries out. `remoteOperation`, the fetch,
+ * pull, and push of the toolbar, is not here: it goes through the public commands.
+ */
+export const ACTIONS = [
   "addRemote",
   "addTag",
   "checkoutBranch",

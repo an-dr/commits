@@ -81,7 +81,7 @@ The extension ignores file events while it handles a message and for 1.5 seconds
 
 The tab and each sidebar view are separate pages, each with its own Git client and file watcher.
 
-1. When a command listed in `REPO_CHANGING_COMMANDS` finishes in one view, successful or not, every other *visible* view gets `refresh`. The list and this logic are in `apps/vscode/src/extension/graphSurface.ts`.
+1. When an action, or a fetch, pull, or push of the toolbar, finishes in one view, successful or not, every other *visible* view gets `refresh`. This logic is in `apps/vscode/src/extension/graphSurface.ts`.
 2. The file watcher is the second way. Each view ignores only the events its own commands cause, but VS Code often does not report changes inside `.git`.
 3. A hidden view gets no refresh and stops watching. When it is shown again its page is built anew: it draws the state saved last time, then loads. Until that load ends, it shows the old history.
 4. A view with a review or another covering view open is not rebuilt, so that a comment being typed is not lost. It gets the repository list and `refresh` instead.

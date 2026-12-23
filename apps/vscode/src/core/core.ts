@@ -4,8 +4,6 @@ import type {
 } from "@an-dr/commits-core-protocol/agentReport";
 import type { SubmoduleView } from "@an-dr/commits-core-protocol/models";
 
-import type { GitCommand, GitOutput } from "@/git/gitClient";
-
 /**
  * The shared Rust core, compiled to WebAssembly: the Git logic the desktop app
  * links natively. `crates/core-wasm` is the other side. Docs: ADR-028
@@ -23,6 +21,24 @@ interface CoreExports {
   call(request: number, length: number): bigint;
   start(operation: number, length: number): bigint;
   resume(answers: number, length: number): bigint;
+}
+
+/** One Git command of the shared core. `crates/core/src/system.rs` */
+export interface GitCommand {
+  args: readonly string[];
+  input: string;
+  env: Readonly<Record<string, string>>;
+  /** The command may ask for a password, so it gets the prompt helper. */
+  credentials: boolean;
+  timeoutMs: number;
+}
+
+/** How a Git command ended. `failure` says why it did not run to its end. */
+export interface GitOutput {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  failure: string | null;
 }
 
 /** What the core asks its host for while an operation runs. `crates/core/src/system.rs` */

@@ -3,24 +3,7 @@ import { spawn } from "node:child_process";
 import type { SimpleGit } from "simple-git";
 import { simpleGit } from "simple-git";
 
-/** One Git command of the shared core. `crates/core/src/system.rs` */
-export interface GitCommand {
-  args: readonly string[];
-  input: string;
-  env: Readonly<Record<string, string>>;
-  /** The command may ask for a password, so it gets the prompt helper. */
-  credentials?: boolean;
-  /** No limit when left out. */
-  timeoutMs?: number;
-}
-
-/** How a Git command ended. `failure` says why it did not run to its end. */
-export interface GitOutput {
-  exitCode: number;
-  stdout: string;
-  stderr: string;
-  failure: string | null;
-}
+import type { GitCommand, GitOutput } from "@/core/core";
 
 export type GitClient = ReturnType<typeof gitClientFactory>;
 export type GitInstance = GitClient["getInstance"];
@@ -101,8 +84,39 @@ function credentialEnvironment(askpass: AskpassEnvironment): Record<string, stri
   return { ...env, ...askpass() };
 }
 
-/** Runs one command and always answers, whatever happens to it. `signal` stops it. */
-export function runGit(
+/**
+ * How many commands of the core run at the same time, in all views together. The
+ * desktop app has the same limit. Views refresh together, and each refresh asks
+ * for a dozen commands at once.
+ */
+const MAX_PROCESSES = 8;
+let running = 0;
+const waiting: (() => void)[] = [];
+
+/**
+ * Runs one command, as soon as there is a place for it, and always answers,
+ * whatever happens to it. Its time limit starts with it. `signal` stops it.
+ */
+export async function runGit(...command: Parameters<typeof startGit>): Promise<GitOutput> {
+  if (running < MAX_PROCESSES) {
+    running += 1;
+  } else {
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  }
+  try {
+    return await startGit(...command);
+  } finally {
+    // The place goes to the next in line, or becomes free.
+    const next = waiting.shift();
+    if (next === undefined) {
+      running -= 1;
+    } else {
+      next();
+    }
+  }
+}
+
+function startGit(
   repoPath: string,
   gitPath: string,
   command: GitCommand,
@@ -130,7 +144,7 @@ export function runGit(
       // A program that Git started may live on and keep the output open.
       end(-1);
     };
-    const limit = command.timeoutMs === undefined ? undefined : setTimeout(stop, command.timeoutMs);
+    const limit = setTimeout(stop, command.timeoutMs);
     const end = (exitCode: number) => {
       clearTimeout(limit);
       resolve({ exitCode, stdout, stderr, failure });
