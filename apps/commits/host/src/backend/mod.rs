@@ -5,6 +5,7 @@ pub mod health;
 pub mod module;
 pub mod output_cache;
 pub mod queries;
+pub mod query_order;
 pub mod repo_manager;
 pub mod settings_doc;
 #[cfg(test)]

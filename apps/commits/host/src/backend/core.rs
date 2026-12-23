@@ -37,6 +37,7 @@ use super::settings_doc::{
 use super::skill_updates;
 use super::state::StateStore;
 use super::queries::{context, review_store, GitQueries};
+use super::query_order::QueryOrder;
 use super::working_tree_actions::run_action;
 
 const COMMITS_REPO_URL: &str = "https://github.com/an-dr/commits.git";
@@ -157,8 +158,7 @@ pub struct CommitsCore {
     latest_health: Option<RepositoryHealth>,
     health_generation: u64,
     /// The last request for each kind of query of which only the newest answer counts.
-    latest_queries: HashMap<&'static str, u64>,
-    query_request: u64,
+    query_order: QueryOrder,
 
     submodules: HashMap<String, Vec<SubmoduleView>>,
     requested_submodule_roots: HashSet<String>,
@@ -232,8 +232,7 @@ impl CommitsCore {
             watch_request_id: 0,
             latest_health: None,
             health_generation: 0,
-            latest_queries: HashMap::new(),
-            query_request: 0,
+            query_order: QueryOrder::default(),
             submodules: HashMap::new(),
             requested_submodule_roots: HashSet::new(),
             scanning_submodule_roots: HashSet::new(),
@@ -629,14 +628,12 @@ impl CommitsCore {
             }
             // These name their repository: a review stays open when another one is selected.
             "commitStats" | "remoteTags" | "reviewGit" => {
-                let repo = message["repo"].as_str().map(str::to_string);
-                if let Some(repo) = repo.or_else(|| self.current_repository.clone()) {
+                if let Some(repo) = named_repository(&message, self.current_repository.as_deref()) {
                     self.ask(repo, message);
                 }
             }
             "reviewStore" => {
-                let repo = message["repo"].as_str().map(str::to_string);
-                let Some(repo) = repo.or_else(|| self.current_repository.clone()) else {
+                let Some(repo) = named_repository(&message, self.current_repository.as_deref()) else {
                     return;
                 };
                 let (tx, runner) = (self.tx.clone(), self.runner.clone());
@@ -1158,11 +1155,7 @@ impl CommitsCore {
 
     /// Answers a query on a thread of its own.
     fn ask(&mut self, repo: String, message: Value) {
-        self.query_request += 1;
-        let request = self.query_request;
-        if let Some(kind) = newest_only(&message) {
-            self.latest_queries.insert(kind, request);
-        }
+        let request = self.query_order.next(&message);
         let queries = Arc::clone(&self.queries);
         let context = context(&self.settings);
         let tx = self.tx.clone();
@@ -1174,11 +1167,8 @@ impl CommitsCore {
     }
 
     fn receive_reply(&mut self, request: u64, repo: &str, reply: Value) {
-        if newest_only(&reply).is_some_and(|kind| self.latest_queries.get(kind) != Some(&request)) {
-            return;
-        }
-        let of_another = self.current_repository.as_deref().unwrap_or_default() != repo;
-        if reply["command"] == "repoInProgress" && of_another {
+        let current = self.current_repository.as_deref().unwrap_or_default();
+        if !self.query_order.is_wanted(request, &reply, repo, current) {
             return;
         }
         let commits = reply["command"] == "loadCommits";
@@ -1628,10 +1618,10 @@ fn installed_message(fresh: bool) -> &'static str {
     }
 }
 
-/// The page shows one of these at a time and does not say which it waits for,
-/// so an answer that a newer request overtook is dropped.
-fn newest_only(message: &Value) -> Option<&'static str> {
-    ["commitComparison", "fullDiffContent", "repoInProgress"].into_iter().find(|kind| message["command"] == *kind)
+/// The repository a message names, or the open one. A review stays open when the
+/// user selects another repository, and its files must not go there.
+fn named_repository(message: &Value, current: Option<&str>) -> Option<String> {
+    message["repo"].as_str().or(current).map(str::to_string)
 }
 
 /// The rows of the repository dropdown: every repository the user opened, at
@@ -1690,6 +1680,14 @@ fn repository_rows(
 #[cfg(test)]
 mod repository_rows_tests {
     use super::*;
+
+    #[test]
+    fn a_message_goes_to_the_repository_it_names() {
+        let named = json!({ "command": "reviewStore", "repo": "a" });
+        assert_eq!(named_repository(&named, Some("b")).as_deref(), Some("a"));
+        assert_eq!(named_repository(&json!({ "command": "reviewStore" }), Some("b")).as_deref(), Some("b"));
+        assert_eq!(named_repository(&json!({}), None), None);
+    }
 
     fn sub(path: &str) -> SubmoduleView {
         SubmoduleView {
