@@ -23,8 +23,8 @@ pub struct OutputCache {
 }
 
 impl OutputCache {
-    /// The output of a command, from the cache or from `run`, which returns
-    /// nothing when it failed.
+    /// The output of a command, from the cache or from `run`. An error of `run`
+    /// is returned and not kept.
     pub fn get_or_run<E>(&self, repo: &str, args: &[String], run: impl FnOnce() -> Result<String, E>) -> Result<String, E> {
         let generation = {
             let mut repositories = self.repositories.lock().unwrap();
