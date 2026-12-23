@@ -5,7 +5,6 @@ import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { ask, git, makeRepo } from "@tests/backend/helpers";
-import { createMemoryHost } from "@tests/core/memoryHost";
 
 let repo: string;
 let head: string;
@@ -31,8 +30,7 @@ afterAll(() => {
 });
 
 /**
- * These tests are the point of the host port: they exercise the core with no
- * VS Code anywhere, which is what a standalone Git client will do. A leak the
+ * These tests exercise the core with no VS Code anywhere. A leak the
  * lint rule cannot see — code that only works because VS Code happened to be
  * loaded — fails here.
  */
@@ -42,9 +40,7 @@ describe("the core under a non-VS Code host", () => {
     await expect(import("vscode")).rejects.toThrow();
   });
 
-  it("reads Git history with only Git and the host port", async () => {
-    createMemoryHost({ rootPaths: [repo] });
-
+  it("reads Git history with only Git", async () => {
     const result = await ask(repo, "loadCommits", {
       branchName: "",
       maxCommits: 10,
@@ -71,54 +67,5 @@ describe("the core under a non-VS Code host", () => {
       toHash: head
     });
     expect(comparison.error).toBeNull();
-  });
-
-  it("serves settings, storage and the active repository through the port", () => {
-    const host = createMemoryHost({
-      settings: { "commits.initialLoadCommits": 42 },
-      activeRepoHint: repo
-    });
-
-    expect(host.port.config.get("commits", "initialLoadCommits", 300)).toBe(42);
-    expect(host.port.config.get("commits", "missing", "fallback")).toBe("fallback");
-    expect(host.port.workspace.getActiveRepoHint()).toBe(repo);
-
-    void host.port.storage.workspace.update("k", { a: 1 });
-    expect(host.port.storage.workspace.get("k", null)).toEqual({ a: 1 });
-  });
-
-  it("reports configuration changes to whoever is listening", () => {
-    const host = createMemoryHost();
-    const seen: boolean[] = [];
-    host.port.config.onDidChange((event) => seen.push(event.affects("commits", "uiDensity")));
-
-    host.setSetting("commits.uiDensity", "Compact");
-    host.setSetting("commits.graphStyle", "angular");
-
-    expect(seen).toEqual([true, false]);
-  });
-
-  it("drives the file watcher without a file system watcher", () => {
-    const host = createMemoryHost();
-    const changes: string[] = [];
-    const subscription = host.port.watcher.watch(repo, (changed) => changes.push(changed));
-
-    host.emitFileChange(repo, `${repo}/f`);
-    expect(changes).toEqual([`${repo}/f`]);
-
-    subscription.dispose();
-    expect(host.watchedRepos()).toEqual([]);
-  });
-
-  it("collects what the core asked the user interface to do", async () => {
-    const host = createMemoryHost();
-
-    await host.port.ui.showError("boom");
-    await host.port.ui.copyToClipboard("abc123");
-    await host.port.ui.openExternal("https://example.test");
-
-    expect(host.errors).toEqual(["boom"]);
-    expect(host.clipboard).toEqual(["abc123"]);
-    expect(host.opened).toEqual(["https://example.test"]);
   });
 });

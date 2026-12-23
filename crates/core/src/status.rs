@@ -4,8 +4,9 @@ use serde_json::{json, Value};
 
 use crate::system::{GitCommand, System};
 
-/// The branch, the commit, how far it is from its upstream, and how many files
-/// changed; nothing when Git cannot read the repository.
+/// The branch, the commit, how far it is from its upstream, and how many changes
+/// there are: `deleted`, and `modified` for every other kind. A file changed on
+/// both sides of the index counts twice. Nothing when Git cannot read the repository.
 pub async fn repository_status(system: System) -> Value {
     let args = ["status", "--porcelain=v2", "--branch", "--untracked-files=all", "-z"];
     system.git(GitCommand::read(&args)).await.text().map_or(Value::Null, |output| summarize(&output))

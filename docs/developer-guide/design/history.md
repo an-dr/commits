@@ -36,7 +36,3 @@ Answers `loadBranches`, `loadCommits`, `commitStats`, and `remoteTags`. Drawing 
 - **The history cannot be read**: the answer has an `error`, shown in place of the graph unless a soft refresh failed, which keeps the rows.
 - **No commits yet**: an empty list without an error.
 - **The remote does not answer**: the tags are `null`, and nothing is shown.
-
-## Limits
-
-- The extension can show the author or the commit date, and can hide the uncommitted row. The desktop app has no such settings: it uses the author date and shows the row.

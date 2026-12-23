@@ -233,8 +233,7 @@
               "status": "R",
               "staged": false,
               "additions": 1,
-              "deletions": 0,
-              "submodule": null
+              "deletions": 0
             }
           ],
           "error": null
@@ -255,8 +254,7 @@
               "status": "R",
               "staged": true,
               "additions": 1,
-              "deletions": 0,
-              "submodule": null
+              "deletions": 0
             }
           ],
           "error": null

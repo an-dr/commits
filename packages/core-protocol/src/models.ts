@@ -12,7 +12,6 @@ export interface GitWorkingTreeChange {
   readonly editedSinceStaged?: true;
   readonly additions: number | null;
   readonly deletions: number | null;
-  readonly submodule: null;
 }
 
 /** Working-tree totals used by compact status surfaces. */

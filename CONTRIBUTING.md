@@ -92,7 +92,7 @@ just install  # build dist/app and install it to ~/.commits/app
 
 ## Understand the repository
 
-The repository holds two products, the desktop app and the VS Code extension, over one shared TypeScript core. The top-level folder tells the language and the tool that builds it ([ADR-017](docs/developer-guide/architecture/adr/ADR-017-keep-the-vs-code-extension-in-this-repository.md)):
+The repository holds two products, the desktop app and the VS Code extension, over one shared page in TypeScript and one shared core in Rust. The top-level folder tells the language and the tool that builds it ([ADR-017](docs/developer-guide/architecture/adr/ADR-017-keep-the-vs-code-extension-in-this-repository.md)):
 
 | Area                                                      | Language   | Built by      | What belongs there                                                                          |
 | --------------------------------------------------------- | ---------- | ------------- | ------------------------------------------------------------------------------------------- |
@@ -105,7 +105,7 @@ The repository holds two products, the desktop app and the VS Code extension, ov
 | [`assets/agent-plugins/`](assets/agent-plugins/README.md) | —          | —             | Skills for AI agents that the products ship to their users                                  |
 | [`docs/`](docs/index.md)                                  | —          | —             | Architecture decisions and feature documentation                                            |
 
-`cargo xtask` is the entry point for both products; npm and esbuild do the TypeScript work underneath. Inside `apps/vscode`, plain `npm ci` and `npm test` work too, once the tools below are installed.
+`cargo xtask` is the entry point for both products; npm and esbuild do the TypeScript work underneath. Inside `apps/vscode`, plain `npm ci` and `npm test` work too, once the tools in [The VS Code extension](#the-vs-code-extension) are installed.
 
 The [roadmap](docs/developer-guide/roadmap.md) gives product direction. Please treat [`vendor/bones`](vendor/bones/README.md) as upstream code: changes to general engine behavior belong in the bones project, as described in [ADR-003](docs/developer-guide/architecture/adr/ADR-003-treat-vendored-bones-as-read-only-upstream.md).
 

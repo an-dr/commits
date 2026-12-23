@@ -21,7 +21,8 @@ pub struct GitCommand {
     pub credentials: bool,
     pub timeout_ms: u32,
     /// The output stays the same until the repository changes, so a host that
-    /// watches the repository may keep it.
+    /// watches the repository may keep it. It may know the command by `args`
+    /// alone, so this is only for one without `input` or an `env` of its own.
     pub reusable: bool,
 }
 
@@ -94,15 +95,19 @@ impl GitOutput {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Request {
     Git(GitCommand),
-    /// Copies the `index` file of this Git directory. The host deletes the copy
+    /// Copies the `index` file of this Git directory. Like `FilesExist` and
+    /// `ReadGitFiles`, it is not confined to the repository, because a linked
+    /// worktree or a submodule keeps its Git files elsewhere: pass only paths
+    /// that Git printed, never one from the page. The host deletes the copy
     /// when the operation ends, however it ends.
     #[serde(rename_all = "camelCase")]
     CopyIndex { git_dir: String },
     /// Which of these files or folders exist. A path is relative to the
     /// repository, or absolute where Git names it so.
     FilesExist { paths: Vec<String> },
-    /// Reads a file of the working tree. The path is relative to the repository,
-    /// and the host refuses one that leads out of it, as in every request below.
+    /// Reads a file of the working tree. Here and in `ListFolder`, `WriteFile`,
+    /// `MoveFile`, and `Delete`, a path is relative to the repository, and the
+    /// host refuses one that leads out of it.
     #[serde(rename_all = "camelCase")]
     ReadFile { path: String, max_bytes: Option<u32> },
     /// Reads small files of the Git directory, at the paths Git gave.

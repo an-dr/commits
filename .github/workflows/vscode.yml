@@ -92,11 +92,6 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
 
-      # The settings catalog check bundles the app's catalog with the root's
-      # esbuild; the extension installs its own packages in xtask.
-      - name: Install root npm packages
-        run: npm ci --no-audit --no-fund
-
       - name: Check and test the extension
         run: cargo xtask test --part vscode
 

@@ -75,7 +75,8 @@ export async function deleteFromRepository(repo: string, file: string): Promise<
 
 /**
  * Where `file` is, when `folder`, which is what it is in, is in the repository.
- * Folders that do not exist yet are created inside the last one that does.
+ * This creates nothing: when `folder` does not exist yet, the nearest one above
+ * it that does is checked, because the caller would create the rest inside that.
  */
 async function inside(
   repo: string,
