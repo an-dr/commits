@@ -39,13 +39,13 @@ async fn read_details(system: &System, hash: &str, date: DateType) -> Option<Val
     if !is_hash(hash) {
         return None;
     }
-    let format = format!("--format=%H%x1f%P%x1f%an%x1f%ae%x1f{}%x1f%cn%x1f%B", date.format());
+    let format = format!("--format=%H%x00%P%x00%an%x00%ae%x00{}%x00%cn%x00%B", date.format());
     let commit = system.git(GitCommand::read(&["show", "--quiet", "--no-color", "--no-show-signature", &format, hash]));
     let files = system.git(GitCommand::read(&[&COMMIT_FILES[..], &["--name-status", hash]].concat()));
     let commit = commit.await.text().ok()?;
     let files = files.await.text().ok()?;
 
-    let fields: Vec<&str> = commit.splitn(7, '\u{1f}').collect();
+    let fields: Vec<&str> = commit.splitn(7, '\0').collect();
     let &[hash, parents, author, email, date, committer, body] = fields.as_slice() else {
         return None;
     };
@@ -110,10 +110,10 @@ mod tests {
 
     #[test]
     fn a_commit_has_the_date_the_user_chose_and_its_whole_message() {
-        let show = |date| format!("show --quiet --no-color --no-show-signature --format=%H%x1f%P%x1f%an%x1f%ae%x1f{date}%x1f%cn%x1f%B abcd");
+        let show = |date| format!("show --quiet --no-color --no-show-signature --format=%H%x00%P%x00%an%x00%ae%x00{date}%x00%cn%x00%B abcd");
         let git = [
-            (show("%at"), "abcd\x1f\x1fA\x1fa@b\x1f1\x1fC\x1fTitle\r\n\r\nBody\x1f\n\n"),
-            (show("%ct"), "abcd\x1fp1 p2\x1fA\x1fa@b\x1f2\x1fC\x1fTitle\n"),
+            (show("%at"), "abcd\0\0A\x1fB\0a@b\x001\0C\0Title\r\n\r\nBody\x1f\n\n"),
+            (show("%ct"), "abcd\0p1 p2\0A\0a@b\x002\0C\0Title\n"),
             ([COMMIT_FILES.join(" ").as_str(), "--name-status abcd"].join(" "), "A\0f\0"),
         ];
         let git: Vec<_> = git.iter().map(|(args, output)| (args.as_str(), *output)).collect();
@@ -123,7 +123,7 @@ mod tests {
         };
         let authored = read(DateType::Author);
         assert_eq!((&authored["date"], &authored["parents"]), (&json!(1), &json!([])));
-        assert_eq!(authored["body"], "Title\n\nBody\x1f");
+        assert_eq!((&authored["author"], &authored["body"]), (&json!("A\x1fB"), &json!("Title\n\nBody\x1f")));
         let committed = read(DateType::Commit);
         assert_eq!((&committed["date"], &committed["parents"]), (&json!(2), &json!(["p1", "p2"])));
         assert_eq!(committed["fileChanges"], json!([{ "oldFilePath": "f", "newFilePath": "f", "type": "A" }]));
