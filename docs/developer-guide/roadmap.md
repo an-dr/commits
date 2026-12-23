@@ -135,14 +135,6 @@ The extension ships the `bones-ai` command for three platforms and has no AI set
 
 The bones iterations land in the bones repository first ([ADR-003](architecture/adr/ADR-003-treat-vendored-bones-as-read-only-upstream.md)). This stage needs only stage 1, so it can move earlier.
 
-### Behaviour to settle
-
-The products differ today in the cases below. The iteration that moves the logic applies the choice to both and adds a shared case for it.
-
-| Iteration | Case           | Proposed behaviour            |
-| --------- | -------------- | ----------------------------- |
-| 4.3       | Avatar address | Trim and lower-case the email |
-
 ## Not built yet
 
 - macOS builds; CI builds Windows x64, Windows ARM64, and Linux x64.

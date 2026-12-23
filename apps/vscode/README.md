@@ -70,7 +70,7 @@ cargo xtask install-vscode
 
 ## Development
 
-The view, its protocol, and the Git backend come from the shared packages in this repository's [`packages/`](../../packages) folder, which the desktop app uses too. The extension takes them by path, so building it needs no other checkout. The Git output is read by the Rust crate in `crates/core`, compiled to WebAssembly, so Rust is needed too:
+The view and its protocol come from the shared packages in this repository's [`packages/`](../../packages) folder, which the desktop app uses too. The extension takes them by path, so building it needs no other checkout. The Git logic and the review storage are the Rust crate in [`crates/core`](../../crates/README.md), compiled to WebAssembly, so Rust is needed too:
 
 ```sh
 rustup target add wasm32-unknown-unknown

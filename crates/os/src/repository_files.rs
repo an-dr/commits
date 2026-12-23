@@ -85,8 +85,10 @@ fn inside(repository: &Path, path: &str) -> Result<PathBuf, String> {
     resolve(repository, path, 1)
 }
 
-/// Where `path` is, when what is `above` it by so many folders is in the
-/// repository. Folders that do not exist yet are created in the last one that does.
+/// Where `path` is, when it leads to no place outside the repository. `above`
+/// is 0 to check `path` itself, and 1 to check the folder it is in. This creates
+/// nothing: when the checked folder does not exist yet, the nearest one above it
+/// that does is checked, because the caller would create the rest inside that.
 fn resolve(repository: &Path, path: &str, above: usize) -> Result<PathBuf, String> {
     let refused = || format!("{path} leads out of the repository");
     if !Path::new(path).components().all(|part| matches!(part, Component::Normal(_))) {

@@ -43,14 +43,14 @@ flowchart TB
 
 ### What the products share
 
-| Part                                                      | Shared     | How                                                                                                                                                           |
-| --------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| User interface                                            | Yes        | One source in `packages/`; [Components of the page](#components-of-the-page) lists what each product adds                                                     |
-| Messages between page and host                            | The format | Defined in `core-protocol`. TypeScript checks the page and the extension host; the native host builds the same JSON by hand                                   |
-| AI setup                                                  | Yes        | `bones-ai` and the same skills. The desktop app links it, the extension runs it as a command                                                                  |
-| Git queries and actions, review files, agent instructions | Yes        | The Rust crate `crates/core`. The desktop app links it, the extension loads it as WebAssembly ([ADR-028](adr/ADR-028-keep-the-git-logic-in-one-rust-core.md)) |
-| List of settings                                          | Yes        | Names, defaults, and options in `packages/core-protocol/src/settings.json`. The extension's manifest repeats them, and a check compares the two               |
-| Settings store, file watching, password prompts           | No         | Each host has its own                                                                                                                                         |
+| Part                                                      | Shared     | How                                                                                                                                                                                                                          |
+| --------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| User interface                                            | Yes        | One source in `packages/`; [Components of the page](#components-of-the-page) lists what each product adds                                                                                                                    |
+| Messages between page and host                            | The format | Defined in `core-protocol`. The shared core builds most replies for both hosts, and the [shared cases](../contributing/testing.md#shared-cases) check them; TypeScript checks only the page and the extension's own messages |
+| AI setup                                                  | Yes        | `bones-ai` and the same skills. The desktop app links it, the extension runs it as a command                                                                                                                                 |
+| Git queries and actions, review files, agent instructions | Yes        | The Rust crate `crates/core`. The desktop app links it, the extension loads it as WebAssembly ([ADR-028](adr/ADR-028-keep-the-git-logic-in-one-rust-core.md))                                                                |
+| List of settings                                          | Yes        | Names, defaults, and options in `packages/core-protocol/src/settings.json`. The extension's manifest repeats them, and a check compares the two                                                                              |
+| Settings store, file watching, password prompts           | No         | Each host has its own                                                                                                                                                                                                        |
 
 ## Components of the page
 

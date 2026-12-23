@@ -22,7 +22,7 @@ Pass a Git repository, or a directory containing repositories, to the app. Relat
 
 ## Loading takes long, or ends with "Git command timed out."
 
-The desktop app stops a Git command that takes too long: after 15 seconds for most reads, and 60 for the history. The usual causes are a slow network drive and a very large repository. `commits.log` names each command, its folder, and how long it took; a stopped one is an error line. Run the same command in a terminal to see whether Git itself is slow there. The limits cannot be changed.
+Commits stops a Git command that takes too long: after 60 seconds for most reads, and 5 minutes for those that may download files. The usual causes are a slow network drive and a very large repository. In the desktop app, `commits.log` names each command, its folder, and how long it took; a stopped one is an error line. Run the same command in a terminal to see whether Git itself is slow there. The limits cannot be changed.
 
 ## Some commits have no size in the Diff column
 

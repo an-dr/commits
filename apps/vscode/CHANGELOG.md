@@ -6,6 +6,7 @@
 
 - `commits.vsc.dateType` and `commits.vsc.showUncommittedChanges` are now `commits.dateType` and `commits.showUncommittedChanges`, because the desktop app has them too; values under the old names are still read
 - Review files are read and written only inside the repository: a `.commits` folder that is a link to another place is refused
+- The diff panel no longer loads the text of an uncommitted file over 4 MB
 - At most eight Git commands run at the same time, in all views together
 
 ### Fixed

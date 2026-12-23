@@ -6,7 +6,7 @@ Rules that hold in every part of Commits.
 
 A *host* is the process behind the page: the native host in the desktop app, the extension host in VS Code. The page never knows which one it talks to; it sends the same [messages](../design/page-messages.md) to both.
 
-- Product behaviour that both products have belongs in `packages/`. Adding it under `apps/commits/web` hides it from the extension.
+- What the page does in both products belongs in `packages/`; adding it under `apps/commits/web` hides it from the extension. What both hosts must do alike belongs in `crates/core`, [below](#one-core-for-both-products).
 - Settings belong to the host. The page asks for a change with a message, and the host stores it in [its settings file](../../user-guide/reference/settings.md) or in VS Code's configuration.
 
 ## Dependencies point one way
@@ -34,6 +34,7 @@ The core touches nothing itself. When an operation needs Git or a file, its `asy
 
 - **A request is placed when its method is called, not when its result is awaited.** Call several methods first and await them afterwards, and they run together.
 - **A host always answers.** A command that fails or is stopped is an answer too, and the core decides what it means.
+- **A path from the page never leads out of the repository.** The host refuses such a path when the core reads, lists, writes, moves, or deletes a file of the working tree. Three requests are not confined, because a linked worktree or a submodule keeps its Git files elsewhere: `FilesExist`, `ReadGitFiles`, and `CopyIndex`. The core gives them only paths that Git printed.
 - **The host deletes the temporary copies of Git's index** when the operation ends, even when the core fails.
 
 A failure in the core reaches the extension as an error that names the call and the Rust source line.
