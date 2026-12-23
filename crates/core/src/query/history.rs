@@ -62,7 +62,7 @@ pub async fn load_commits(system: System, asked: LoadCommits, context: Context) 
         }
         log => log.unwrap_or_default(),
     };
-    let mut commits: Vec<Commit> = log.split('\u{1e}').filter_map(parse_commit).collect();
+    let mut commits = parse_log(&log);
     let more = commits.len() > max_commits;
     commits.truncate(max_commits);
     attach_refs(&mut commits, refs);
@@ -91,8 +91,8 @@ pub async fn load_commits(system: System, asked: LoadCommits, context: Context) 
 fn log_command(asked: &LoadCommits, max_commits: usize, date: &str) -> GitCommand {
     // One more than asked for tells whether there are more.
     let count = format!("--max-count={}", max_commits.saturating_add(1));
-    let format = format!("--format=%x1e%H%x1f%P%x1f%an%x1f%ae%x1f{date}%x1f%s");
-    let mut args = vec!["log", &count, &format, "--date-order", "--no-show-signature"];
+    let format = format!("--format=%H%x00%P%x00%an%x00%ae%x00{date}%x00%s");
+    let mut args = vec!["log", "-z", &count, &format, "--date-order", "--no-show-signature"];
     let one = std::slice::from_ref(&asked.branch_name);
     let selected = asked.branches.as_deref().unwrap_or(one);
     let selected: Vec<&str> = selected.iter().map(String::as_str).filter(|branch| !branch.is_empty()).collect();
@@ -115,13 +115,18 @@ fn refs_command(show_remote_branches: bool) -> GitCommand {
     GitCommand::read(&[&["show-ref"], kinds, &["-d", "--head"]].concat()).reusable()
 }
 
-fn parse_commit(record: &str) -> Option<Commit<'_>> {
-    let fields: Vec<&str> = record.lines().next()?.split('\u{1f}').collect();
-    let &[hash, parents, author, email, date, message] = fields.as_slice() else {
-        return None;
-    };
-    let parent_hashes = parents.split_whitespace().collect();
-    Some(Commit { hash, parent_hashes, author, email, date: date.parse().unwrap_or(0), message, refs: Vec::new() })
+/// Every field ends with a zero byte, the one byte that no commit can hold: with
+/// another separator, a commit that contains it would be missing from the graph.
+fn parse_log(log: &str) -> Vec<Commit<'_>> {
+    let fields: Vec<&str> = log.split('\0').collect();
+    fields
+        .chunks_exact(6)
+        .map(|fields| {
+            let &[hash, parents, author, email, date, message] = fields else { unreachable!("a chunk of six") };
+            let parent_hashes = parents.split_whitespace().collect();
+            Commit { hash, parent_hashes, author, email, date: date.parse().unwrap_or(0), message, refs: Vec::new() }
+        })
+        .collect()
 }
 
 /// Reads `git show-ref -d --head`: the checked-out commit, and what each name points at.
@@ -168,14 +173,14 @@ mod tests {
     const STATUS: &str = "status --porcelain=v1 --untracked-files=all";
 
     fn log(count: usize, date: &str, of: &str) -> String {
-        format!("log --max-count={count} --format=%x1e%H%x1f%P%x1f%an%x1f%ae%x1f{date}%x1f%s --date-order --no-show-signature {of} --")
+        format!("log -z --max-count={count} --format=%H%x00%P%x00%an%x00%ae%x00{date}%x00%s --date-order --no-show-signature {of} --")
     }
 
     fn message(max_commits: usize, branches: &[&str]) -> Value {
         json!({ "command": "loadCommits", "branchName": "", "branches": branches, "maxCommits": max_commits, "showRemoteBranches": false, "hard": false })
     }
 
-    const TWO: &str = "\x1eb\x1fa\x1fN\x1fn@x\x1f2\x1fsecond\n\x1ea\x1f\x1fN\x1fn@x\x1f1\x1ffirst\n";
+    const TWO: &str = "b\0a\0N\0n@x\x002\0second\0a\0\0N\0n@x\x001\0first\0";
 
     #[test]
     fn one_commit_more_than_asked_for_tells_that_there_are_more() {
@@ -189,6 +194,13 @@ mod tests {
         let (reply, _) = ask(message(2, &[]), context, &git, &[]);
         assert_eq!((reply["commits"].as_array().unwrap().len(), &reply["moreCommitsAvailable"]), (2, &json!(false)));
         assert_eq!(reply["commits"][1]["parentHashes"], json!([]));
+    }
+
+    #[test]
+    fn a_control_character_does_not_hide_a_commit() {
+        let commits = parse_log("a\0\0A\x1fB\0a@b\x001\0one\x1ftwo\x1ethree\0b\0a\0C\0c@d\x002\0\0");
+        assert_eq!(commits.iter().map(|c| (c.author, c.message)).collect::<Vec<_>>(), [("A\x1fB", "one\x1ftwo\x1ethree"), ("C", "")]);
+        assert!(parse_log("").is_empty());
     }
 
     #[test]

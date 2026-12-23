@@ -3,6 +3,7 @@
 
 use serde_json::{json, Value};
 
+use crate::stopped::find_stopped;
 use crate::system::{GitCommand, System};
 
 /// Longest subject shown before it is cut.
@@ -19,38 +20,13 @@ pub async fn repo_in_progress(system: System) -> Value {
 
 /// Nothing when no operation is in progress, or the repository cannot be read.
 async fn read_state(system: &System) -> Option<Value> {
-    // Git says where the files are: a linked worktree or a submodule keeps
-    // them outside `<repo>/.git`.
-    let names = ["rebase-merge", "rebase-apply", "rebase-apply/applying", "CHERRY_PICK_HEAD", "REVERT_HEAD", "MERGE_HEAD"];
-    let args: Vec<&str> = ["rev-parse"].into_iter().chain(names.iter().flat_map(|name| ["--git-path", name])).collect();
-    let paths = system.git(GitCommand::read(&args)).await.text().ok()?;
-    let paths: Vec<String> = paths.lines().map(str::to_string).collect();
-    let exist = system.files_exist(paths.clone()).await;
-    let &[merge_rebase, apply_rebase, patches, cherry_pick, revert, merge] = exist.as_slice() else {
-        return None;
-    };
-
-    // A rebase comes first: one stopped on a conflict can leave the marker of
-    // another operation behind, whose Continue and Abort would be wrong.
-    // `git am` uses the folder of a rebase too, but no rebase command ends it.
-    let rebase = if merge_rebase {
-        Some(&paths[0])
-    } else {
-        paths.get(1).filter(|_| apply_rebase && !patches)
-    };
-    let operation = match (rebase, cherry_pick, revert, merge) {
-        (Some(_), ..) => "rebase",
-        (_, true, ..) => "cherry-pick",
-        (_, _, true, _) => "revert",
-        (.., true) => "merge",
-        _ => return None,
-    };
+    let found = find_stopped(system).await.ok()??;
     let status = system.git(GitCommand::read(&["status", "--porcelain", "--untracked-files=all"]));
     let mut state = json!({ "subject": null, "rebaseProgress": null, "rebaseContext": null });
-    if let Some(folder) = rebase {
+    if let Some(folder) = &found.rebase_folder {
         state = read_rebase(system, folder).await;
     }
-    state["type"] = json!(operation);
+    state["type"] = json!(found.operation);
     state["workingTreeStatus"] = json!(status.await.text().ok().map(|status| count_status(&status)));
     Some(state)
 }

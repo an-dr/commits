@@ -389,28 +389,6 @@ pub fn parse_author_identity(stdout: &str) -> AuthorIdentity {
     identity
 }
 
-pub fn author_identity_args(name: &str, email: &str, scope: &str) -> [Vec<String>; 2] {
-    let flag = if scope == "global" {
-        "--global"
-    } else {
-        "--local"
-    };
-    [
-        vec![
-            "config".into(),
-            flag.into(),
-            "user.name".into(),
-            name.into(),
-        ],
-        vec![
-            "config".into(),
-            flag.into(),
-            "user.email".into(),
-            email.into(),
-        ],
-    ]
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

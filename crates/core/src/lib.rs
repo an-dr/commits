@@ -12,5 +12,6 @@ pub mod operation;
 pub mod query;
 pub mod review_store;
 pub mod status;
+pub mod stopped;
 pub mod system;
 pub mod task;
