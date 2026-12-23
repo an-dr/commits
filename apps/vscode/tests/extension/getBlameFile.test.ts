@@ -140,18 +140,24 @@ describe("DataSource.getBlameFile", () => {
     await expect(pending).resolves.toEqual(new Map());
   });
 
-  it("passes the ignore-whitespace and move-detection options without failing", async () => {
+  it("ignores whitespace only when asked to", async () => {
     const repo = makeRepo();
     cleanup.push(repo);
-    fs.writeFileSync(path.join(repo, "blamed.txt"), "  spaced\n");
-    git(["add", "."], repo);
-    git(["commit", "-m", "add blamed"], repo);
+    const file = path.join(repo, "blamed.txt");
+    for (const [text, message] of [
+      ["one\n", "write it"],
+      ["  one\n", "indent it"]
+    ]) {
+      fs.writeFileSync(file, text);
+      git(["add", "."], repo);
+      git(["commit", "-m", message], repo);
+    }
+    const blamed = async (ignoreWhitespace: boolean) => {
+      const options = { ignoreWhitespace, detectMoveOrCopyFromOtherFiles: 2 };
+      return (await makeDataSource().getBlameFile(repo, file, options)).get(0)?.summary;
+    };
 
-    const blame = await makeDataSource().getBlameFile(repo, path.join(repo, "blamed.txt"), {
-      ignoreWhitespace: true,
-      detectMoveOrCopyFromOtherFiles: 2
-    });
-
-    expect(blame.size).toBe(1);
+    expect(await blamed(false)).toBe("indent it");
+    expect(await blamed(true)).toBe("write it");
   });
 });

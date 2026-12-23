@@ -161,13 +161,14 @@ mod tests {
     use crate::task::{Step, Task};
     use std::collections::BTreeMap;
 
-    /// A repository in memory, whose folders are what its files are in.
+    /// A repository in memory, whose folders are what its files are in, and
+    /// the one path that cannot be written.
     #[derive(Default)]
-    struct Files(BTreeMap<String, String>);
+    struct Files(BTreeMap<String, String>, Option<&'static str>);
 
     impl Files {
         fn with(files: &[(&str, &str)]) -> Self {
-            Self(files.iter().map(|(path, text)| (path.to_string(), text.to_string())).collect())
+            Self(files.iter().map(|(path, text)| (path.to_string(), text.to_string())).collect(), None)
         }
 
         fn names(&self) -> Vec<&str> {
@@ -194,6 +195,9 @@ mod tests {
                     Answer::ReadFile { text: self.0.get(&path).filter(|text| *text != "unreadable").cloned() }
                 }
                 Request::ListFolder { path } => Answer::ListFolder { names: self.inside(&path), error: None },
+                Request::WriteFile { path, .. } if self.1 == Some(path.as_str()) => {
+                    Answer::WriteFile { error: Some("disk full".into()) }
+                }
                 Request::WriteFile { path, text } => {
                     self.0.insert(path, text);
                     Answer::WriteFile { error: None }
@@ -275,6 +279,27 @@ mod tests {
             assert_eq!(files.0[path], "text");
             assert_eq!(files.0.contains_key(".commits/.gitignore"), name != AGENT_TODO);
         }
+    }
+
+    #[test]
+    fn a_failed_write_is_an_error_in_the_reply() {
+        for (message, path) in [
+            (json!({ "op": "write", "id": "r-1", "content": "{}" }), ".commits/reviews/r-1.json"),
+            (json!({ "op": "export", "fileName": "r-1.md", "content": "x" }), ".commits/exports/r-1.md"),
+            (json!({ "op": "export", "fileName": AGENT_TODO, "content": "x" }), AGENT_TODO),
+        ] {
+            let mut files = Files(BTreeMap::new(), Some(path));
+            let reply = files.ask(message);
+            assert_eq!((&reply["error"], reply.get("path")), (&json!("disk full"), None), "{path}");
+            assert!(!files.0.contains_key(path));
+        }
+    }
+
+    #[test]
+    fn no_review_is_written_where_git_would_see_it() {
+        let mut files = Files(BTreeMap::new(), Some(".commits/.gitignore"));
+        let reply = files.ask(json!({ "op": "write", "id": "r-1", "content": "{}" }));
+        assert_eq!((&reply["error"], files.0.len()), (&json!("disk full"), 0));
     }
 
     #[test]
