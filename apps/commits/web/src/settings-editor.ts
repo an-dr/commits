@@ -1,3 +1,4 @@
+import { allowsNumber } from "@an-dr/commits-core-protocol/settings";
 import { COMMIT_TABLE_COLUMNS } from "@an-dr/commits-core-protocol/types";
 import {
   CORE_SETTING_DEFINITIONS,
@@ -291,7 +292,10 @@ export class SettingsEditor {
     }
     const input = document.createElement("input");
     input.type = definition.kind === "number" ? "number" : "text";
-    if (definition.kind === "number") input.step = "any";
+    if (definition.kind === "number") {
+      input.step = definition.minimum === undefined ? "any" : "1";
+      input.min = String(definition.minimum ?? "");
+    }
     return input;
   }
 
@@ -336,8 +340,12 @@ export class SettingsEditor {
         core[definition.key] = control.value.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
       } else if (definition.kind === "number") {
         const value = Number(control.value);
-        if (control.value.trim() === "" || !Number.isFinite(value)) {
-          control.setCustomValidity("Enter a finite number.");
+        if (control.value.trim() === "" || !allowsNumber(definition, value)) {
+          control.setCustomValidity(
+            definition.minimum === undefined
+              ? "Enter a finite number."
+              : `Enter a whole number of at least ${definition.minimum}.`
+          );
           if (!silent) control.reportValidity();
           return null;
         }

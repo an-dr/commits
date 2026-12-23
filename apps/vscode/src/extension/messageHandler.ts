@@ -11,11 +11,13 @@ import * as vscode from "vscode";
 import { AvatarManager } from "@/avatarManager";
 import { Config } from "@/config";
 import { EXTENSION_ID } from "@/constant/const";
+import { failedQuery } from "@/core/core";
 import {
   type Action,
   answerQuery,
   answerReviewStore,
   type Query,
+  type Reply,
   runAction
 } from "@/core/coreHost";
 import { submoduleStatus } from "@/core/submoduleStatus";
@@ -227,7 +229,15 @@ export function registerMessageHandlers(
         dateType: config.dateType(),
         showUncommittedChanges: config.showUncommittedChanges()
       };
-      const reply = await answerQuery(client, msg, settings);
+      const reply = await answerQuery(client, msg, settings).catch((cause: unknown) => {
+        // The page waits for a reply, so it gets one from a core that failed too.
+        const error = cause instanceof Error ? cause.message : String(cause);
+        logger.log(`${query} failed: ${error}`);
+        return failedQuery<Reply<typeof query>>(msg, error);
+      });
+      if (reply === null) {
+        return;
+      }
       if (!NEWEST_ONLY.has(query) || latest.get(query) === msg) {
         bridge.post(reply);
       }

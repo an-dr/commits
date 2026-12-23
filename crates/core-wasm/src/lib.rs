@@ -7,6 +7,7 @@ use commits_core::agent_instructions::{self, Change};
 use commits_core::avatar::{gravatar_url, Unknown};
 use commits_core::git_parsers::parse_submodule_entries;
 use commits_core::operation::Operation;
+use commits_core::query::failed_query;
 use commits_core::system::Answer;
 use commits_core::task::Task;
 use serde::Deserialize;
@@ -22,6 +23,7 @@ enum Call {
     InspectAgentInstructions { agents_md: Option<String> },
     ChangeAgentInstructions { agents_md: Option<String>, change: Change },
     GravatarUrl { email: String, unknown: Unknown },
+    FailedQuery { message: Value, error: String },
 }
 
 /// Runs one call. A request it cannot read is a mistake in the caller.
@@ -37,6 +39,7 @@ pub fn answer(request: &str) -> String {
             }
         }
         Call::GravatarUrl { email, unknown } => json!(gravatar_url(&email, unknown)),
+        Call::FailedQuery { message, error } => json!(failed_query(&message, &error)),
     };
     reply.to_string()
 }

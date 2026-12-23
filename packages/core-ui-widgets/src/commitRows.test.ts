@@ -4,15 +4,16 @@ import { classifyDiffSize } from "./commitRows";
 
 describe("classifyDiffSize", () => {
   it("maps changed line totals to S, M, L, and XL thresholds", () => {
-    expect(classifyDiffSize(0)).toBeNull();
-    expect(classifyDiffSize(-1)).toBeNull();
-    expect(classifyDiffSize(1)).toBe("S");
-    expect(classifyDiffSize(100)).toBe("S");
-    expect(classifyDiffSize(101)).toBe("M");
-    expect(classifyDiffSize(400)).toBe("M");
-    expect(classifyDiffSize(401)).toBe("L");
-    expect(classifyDiffSize(1000)).toBe("L");
-    expect(classifyDiffSize(1001)).toBe("XL");
+    const limits = { smallToMedium: 100, mediumToLarge: 400, largeToXl: 1000 };
+    expect(classifyDiffSize(0, limits)).toBeNull();
+    expect(classifyDiffSize(-1, limits)).toBeNull();
+    expect(classifyDiffSize(1, limits)).toBe("S");
+    expect(classifyDiffSize(100, limits)).toBe("S");
+    expect(classifyDiffSize(101, limits)).toBe("M");
+    expect(classifyDiffSize(400, limits)).toBe("M");
+    expect(classifyDiffSize(401, limits)).toBe("L");
+    expect(classifyDiffSize(1000, limits)).toBe("L");
+    expect(classifyDiffSize(1001, limits)).toBe("XL");
   });
 
   it("uses the configured limits", () => {

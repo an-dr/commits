@@ -42,6 +42,10 @@ for (const definition of catalog) {
   if (JSON.stringify(definition.options) !== JSON.stringify(property.enum)) {
     failures.push(`${definition.key}: enum differs`);
   }
+  const whole = definition.minimum === undefined ? undefined : 1;
+  if (definition.minimum !== property.minimum || whole !== property.multipleOf) {
+    failures.push(`${definition.key}: minimum differs`);
+  }
 }
 for (const name of Object.keys(properties)) {
   if (!catalog.some((definition) => definition.key === name)) failures.push(`${name}: missing from settings.json`);
