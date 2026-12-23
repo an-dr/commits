@@ -42,7 +42,7 @@ A failure in the core reaches the extension as an error that names the call and 
 
 - The native host runs each query and action on a background thread. The result returns through a channel that `CommitsCore` empties on every engine tick, so only one thread changes the state.
 - The extension host uses asynchronous calls.
-- `GitRunner` runs at most eight Git processes at once, and simple-git has its own limit. A command that hangs holds its place until its time limit.
+- Each host runs at most eight Git processes of the core at once: `GitRunner` in the desktop app, `runGit` in the extension, for all its views together. A command that hangs holds its place until its time limit. The few commands that the extension still runs through simple-git have a limit of their own.
 - An answer can arrive after the user has moved on. Both hosts drop a full diff, a comparison, or an unfinished-operation state that a newer request overtook. The desktop app does the same with health checks and watcher events.
 
 ## Failures

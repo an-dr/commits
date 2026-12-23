@@ -84,8 +84,39 @@ function credentialEnvironment(askpass: AskpassEnvironment): Record<string, stri
   return { ...env, ...askpass() };
 }
 
-/** Runs one command and always answers, whatever happens to it. `signal` stops it. */
-export function runGit(
+/**
+ * How many commands of the core run at the same time, in all views together. The
+ * desktop app has the same limit. Views refresh together, and each refresh asks
+ * for a dozen commands at once.
+ */
+const MAX_PROCESSES = 8;
+let running = 0;
+const waiting: (() => void)[] = [];
+
+/**
+ * Runs one command, as soon as there is a place for it, and always answers,
+ * whatever happens to it. Its time limit starts with it. `signal` stops it.
+ */
+export async function runGit(...command: Parameters<typeof startGit>): Promise<GitOutput> {
+  if (running < MAX_PROCESSES) {
+    running += 1;
+  } else {
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  }
+  try {
+    return await startGit(...command);
+  } finally {
+    // The place goes to the next in line, or becomes free.
+    const next = waiting.shift();
+    if (next === undefined) {
+      running -= 1;
+    } else {
+      next();
+    }
+  }
+}
+
+function startGit(
   repoPath: string,
   gitPath: string,
   command: GitCommand,
