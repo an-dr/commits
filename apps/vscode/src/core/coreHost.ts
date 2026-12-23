@@ -20,7 +20,13 @@ import type {
   ResponseRepoInProgress
 } from "@an-dr/commits-core-protocol/types";
 
-import { type CoreAnswer, type CoreRequest, runInCore } from "@/core/core";
+import {
+  type CoreAnswer,
+  type CoreRequest,
+  type GitCommand,
+  type GitOutput,
+  runInCore
+} from "@/core/core";
 import {
   deleteFromRepository,
   listRepositoryFolder,
@@ -28,14 +34,18 @@ import {
   readRepositoryFile,
   writeRepositoryFile
 } from "@/core/repositoryFiles";
-import type { GitClient } from "@/git/gitClient";
 
 /**
  * The operations of the shared core, with Node.js doing what the core asks for:
  * Git commands and file access.
  */
 
-type Host = Pick<GitClient, "run" | "getRepo">;
+/** What runs Git. A Git client is one. */
+interface Host {
+  getRepo(): string;
+  /** Runs in `repo`, and always answers. */
+  run(command: GitCommand, repo: string): Promise<GitOutput>;
+}
 
 /** A page message that changes the repository. */
 export type Action =

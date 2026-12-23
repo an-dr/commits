@@ -5,9 +5,9 @@ import * as path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { type CoreAnswer, parseSubmoduleEntries, runInCore } from "@/core/core";
+import { type CoreAnswer, type GitCommand, parseSubmoduleEntries, runInCore } from "@/core/core";
 import { answerQuery, runAction } from "@/core/coreHost";
-import { type GitCommand, gitClientFactory } from "@/git/gitClient";
+import { gitClientFactory } from "@/git/gitClient";
 
 import { makeRepo } from "@tests/backend/helpers";
 
@@ -63,7 +63,13 @@ describe("the core's host", () => {
   });
 
   it("answers when Git cannot start, fails, or takes too long", async () => {
-    const command = { args: ["rev-parse", "nothing"], input: "", env: {}, timeoutMs: 10_000 };
+    const command = {
+      args: ["rev-parse", "nothing"],
+      input: "",
+      env: {},
+      credentials: false,
+      timeoutMs: 10_000
+    };
     const failed = await gitClientFactory(repo, "git").run(command);
     expect(failed).toMatchObject({ exitCode: 128, failure: null });
     const missing = await gitClientFactory(repo, "no-such-git").run(command);
@@ -80,13 +86,43 @@ describe("the core's host", () => {
     expect(Date.now() - started).toBeLessThan(2000);
   });
 
+  it("runs only so many commands at the same time, and all of them in the end", async () => {
+    const log = path.join(repo, "log");
+    // Node.js stands in for Git: it says when it starts and when it ends.
+    const script = `const fs = require("node:fs");
+      const say = (word) => fs.appendFileSync(${JSON.stringify(log)}, word + "\\n");
+      say("start");
+      setTimeout(() => say("end"), 150);`;
+    const command = { args: ["-e", script], input: "", env: {}, credentials: false };
+    const views = [gitClientFactory(repo, "node"), gitClientFactory(repo, "node")];
+    const runs = Array.from({ length: 20 }, (_, index) =>
+      views[index % 2].run({ ...command, timeoutMs: 20_000 })
+    );
+    // One that cannot start gives its place back, too.
+    const missing = gitClientFactory(repo, "no-such-git").run({ ...command, timeoutMs: 20_000 });
+
+    const outputs = await Promise.all(runs);
+    expect((await missing).failure).toContain("no-such-git");
+    expect(outputs.every(({ exitCode }) => exitCode === 0)).toBe(true);
+    let [running, most] = [0, 0];
+    for (const word of fs.readFileSync(log, "utf8").trim().split("\n")) {
+      running += word === "start" ? 1 : -1;
+      most = Math.max(most, running);
+    }
+    expect(running).toBe(0);
+    expect(most).toBeGreaterThan(1);
+    expect(most).toBeLessThanOrEqual(8);
+  });
+
   it("gives the password prompt only to a command that may need it", async () => {
     vi.stubEnv("GIT_ASKPASS", "inherited");
     const client = gitClientFactory(repo, "git", () => ({ GIT_ASKPASS: "prompt" }));
     const show = "!echo $GIT_ASKPASS,";
     const ask = async (credentials: boolean) => {
       const args = ["-c", `alias.show-env=${show}`, "show-env"];
-      return (await client.run({ args, input: "", env: {}, credentials })).stdout.trim();
+      return (
+        await client.run({ args, input: "", env: {}, credentials, timeoutMs: 10_000 })
+      ).stdout.trim();
     };
 
     expect(await ask(true)).toBe("prompt,");

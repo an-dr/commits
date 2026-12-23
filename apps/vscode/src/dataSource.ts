@@ -2,8 +2,9 @@ import type { BlameLineInfo } from "@an-dr/commits-core-protocol/models";
 import type { SimpleGit } from "simple-git";
 import type * as vscode from "vscode";
 
+import type { GitCommand } from "@/core/core";
 import { readBlame, readRepositoryStatus, type RepositoryStatus } from "@/core/coreHost";
-import { createGit, type GitCommand, runGit } from "@/git/gitClient";
+import { createGit, runGit } from "@/git/gitClient";
 import { getPathFromStr } from "@/lib/path";
 
 type GitFactory = (repo: string, gitPath: string) => SimpleGit;

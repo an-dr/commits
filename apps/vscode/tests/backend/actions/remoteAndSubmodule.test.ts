@@ -5,8 +5,8 @@ import { simpleGit } from "simple-git";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { runAction } from "@/core/coreHost";
+import { submoduleStatus } from "@/core/submoduleStatus";
 import { gitClientFactory } from "@/git/gitClient";
-import { submoduleStatus } from "@/git/submoduleStatus";
 
 import { act, ask, git, makeRepo } from "@tests/backend/helpers";
 

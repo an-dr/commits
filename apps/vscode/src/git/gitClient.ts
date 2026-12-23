@@ -3,24 +3,7 @@ import { spawn } from "node:child_process";
 import type { SimpleGit } from "simple-git";
 import { simpleGit } from "simple-git";
 
-/** One Git command of the shared core. `crates/core/src/system.rs` */
-export interface GitCommand {
-  args: readonly string[];
-  input: string;
-  env: Readonly<Record<string, string>>;
-  /** The command may ask for a password, so it gets the prompt helper. */
-  credentials?: boolean;
-  /** No limit when left out. */
-  timeoutMs?: number;
-}
-
-/** How a Git command ended. `failure` says why it did not run to its end. */
-export interface GitOutput {
-  exitCode: number;
-  stdout: string;
-  stderr: string;
-  failure: string | null;
-}
+import type { GitCommand, GitOutput } from "@/core/core";
 
 export type GitClient = ReturnType<typeof gitClientFactory>;
 export type GitInstance = GitClient["getInstance"];
@@ -130,7 +113,7 @@ export function runGit(
       // A program that Git started may live on and keep the output open.
       end(-1);
     };
-    const limit = command.timeoutMs === undefined ? undefined : setTimeout(stop, command.timeoutMs);
+    const limit = setTimeout(stop, command.timeoutMs);
     const end = (exitCode: number) => {
       clearTimeout(limit);
       resolve({ exitCode, stdout, stderr, failure });
