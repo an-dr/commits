@@ -9,6 +9,7 @@
 
 ### Fixed
 
+- **Continue** and **Abort** are no longer offered for patches that `git am` is applying; they are not a rebase
 - An author whose email address has capital letters gets their own Gravatar picture
 - Installing or removing the Commits AI instructions leaves `AGENTS.md` alone, and says why, when the end of the section is missing
 - The status bar and the badge of the sidebar count a file with a conflict once

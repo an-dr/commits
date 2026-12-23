@@ -16,6 +16,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 - The desktop app remembers the columns chosen in the graph.
 - A setting whose value is not one of its options falls back to its default.
+- **Continue** and **Abort** are no longer offered for patches that `git am` is applying; they are not a rebase.
 - The desktop app shows the merge, rebase, cherry-pick, or revert that is in progress, with **Continue** and **Abort**, and how far a rebase got.
 - The desktop app lists the files of a merge commit, compared with its first parent.
 - **Continue** and **Abort** are refused when another operation has started since the page showed them.

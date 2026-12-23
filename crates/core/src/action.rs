@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::git_parsers::author_identity_args;
+use crate::stopped::{find_stopped, Stopped};
 use crate::system::{GitCommand, System};
 
 /// Long enough for hooks and large checkouts: a command that is stopped half
@@ -91,16 +91,6 @@ pub enum RemoteOperation {
     Push,
 }
 
-/// An operation Git stopped in the middle of.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Stopped {
-    Rebase,
-    CherryPick,
-    Revert,
-    Merge,
-}
-
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Resolution {
@@ -172,13 +162,11 @@ impl Git {
             }
             Action::SetAuthorIdentity { name, email, scope } => {
                 let scope = match scope {
-                    Scope::Local => "local",
-                    Scope::Global => "global",
+                    Scope::Local => "--local",
+                    Scope::Global => "--global",
                 };
-                for args in author_identity_args(name.trim(), email.trim(), scope) {
-                    self.run(args, false).await?;
-                }
-                Ok(())
+                self.local(&["config", scope, "user.name", name.trim()]).await?;
+                self.local(&["config", scope, "user.email", email.trim()]).await
             }
             Action::CreateBranch { branch_name, commit_hash, force } => {
                 let mut args = vec!["branch"];
@@ -295,7 +283,7 @@ impl Git {
         if untracked {
             return self.local_on(&["clean", "--quiet", "--force"], &files).await;
         }
-        let listed = self.read_on(&["ls-files", "--stage", "-z"], &files).await?;
+        let listed = self.output_on(&["ls-files", "--stage", "-z"], &files).await?;
         let submodules: HashSet<&str> = listed
             .split('\0')
             .filter(|entry| entry.starts_with("160000 "))
@@ -304,7 +292,7 @@ impl Git {
         let (submodules, files): (Vec<String>, Vec<String>) =
             files.into_iter().partition(|file| submodules.contains(file.as_str()));
         for path in submodules {
-            if !self.read(&["-C", &path, "status", "--porcelain"]).await?.trim().is_empty() {
+            if !self.output(&["-C", &path, "status", "--porcelain"]).await?.trim().is_empty() {
                 return Err(format!(
                     "Cannot discard submodule '{path}' because it has uncommitted changes of its own. Commit, stash, or discard them inside the submodule first."
                 ));
@@ -323,17 +311,17 @@ impl Git {
         if !gone && !merged {
             return Ok(());
         }
-        let current = self.read(&["rev-parse", "--abbrev-ref", "HEAD"]).await?;
+        let current = self.output(&["rev-parse", "--abbrev-ref", "HEAD"]).await?;
         let current = current.trim();
         let mut doomed: Vec<(String, bool)> = Vec::new();
         if gone {
             let format = "--format=%(refname:short)\t%(upstream:track)";
-            let listed = self.read(&["for-each-ref", format, "refs/heads"]).await?;
+            let listed = self.output(&["for-each-ref", format, "refs/heads"]).await?;
             let branches = listed.lines().filter_map(|line| line.trim_end().strip_suffix("\t[gone]"));
             doomed.extend(branches.filter(|name| *name != current).map(|name| (name.to_string(), force_gone)));
         }
         if merged {
-            let listed = self.read(&["branch", "--merged", "HEAD", "--format=%(refname:short)"]).await?;
+            let listed = self.output(&["branch", "--merged", "HEAD", "--format=%(refname:short)"]).await?;
             for name in listed.lines().map(str::trim) {
                 let kept = ["", current, "main", "master"].contains(&name);
                 if !kept && !doomed.iter().any(|(known, _)| known == name) {
@@ -352,7 +340,8 @@ impl Git {
 
     /// Continues or aborts what Git stopped in, if it still is what the page showed.
     async fn resolve(&self, shown: Stopped, resolution: Resolution) -> Outcome {
-        if self.stopped_in().await? != Some(shown) {
+        let found = find_stopped(&self.0).await?;
+        if found.map(|found| found.operation) != Some(shown) {
             return Err("The repository operation has changed. Refresh and try again.".into());
         }
         let command = match shown {
@@ -366,25 +355,6 @@ impl Git {
             Resolution::Abort => "--abort",
         };
         self.local(&[command, resolution]).await
-    }
-
-    /// A rebase comes first: one stopped on a conflict can leave the marker of
-    /// another operation behind, whose Continue and Abort would be wrong.
-    async fn stopped_in(&self) -> Result<Option<Stopped>, String> {
-        let markers = [
-            ("rebase-merge", Stopped::Rebase),
-            ("rebase-apply", Stopped::Rebase),
-            ("CHERRY_PICK_HEAD", Stopped::CherryPick),
-            ("REVERT_HEAD", Stopped::Revert),
-            ("MERGE_HEAD", Stopped::Merge),
-        ];
-        // Git says where they are: a linked worktree or a submodule keeps them
-        // outside the repository's own `.git`.
-        let mut args = vec!["rev-parse"];
-        args.extend(markers.iter().flat_map(|(name, _)| ["--git-path", name]));
-        let paths = self.read(&args).await?.lines().map(str::to_string).collect();
-        let exist = self.0.files_exist(paths).await;
-        Ok(markers.iter().zip(exist).find(|(_, exists)| *exists).map(|((_, stopped), _)| *stopped))
     }
 
     async fn delete_branch(&self, name: &str, force: bool) -> Outcome {
@@ -403,12 +373,12 @@ impl Git {
     }
 
     async fn local(&self, args: &[&str]) -> Outcome {
-        self.read(args).await.map(drop)
+        self.output(args).await.map(drop)
     }
 
     /// A command on files, which follow `--` so that no path is read as an option.
     async fn local_on(&self, args: &[&str], files: &[String]) -> Outcome {
-        self.read_on(args, files).await.map(drop)
+        self.output_on(args, files).await.map(drop)
     }
 
     /// A command that may connect to a remote, and so may ask for a password.
@@ -416,11 +386,12 @@ impl Git {
         self.run(owned(args), true).await.map(drop)
     }
 
-    async fn read(&self, args: &[&str]) -> Result<String, String> {
+    /// What a command printed, whether it changes the repository or only reads it.
+    async fn output(&self, args: &[&str]) -> Result<String, String> {
         self.run(owned(args), false).await
     }
 
-    async fn read_on(&self, args: &[&str], files: &[String]) -> Result<String, String> {
+    async fn output_on(&self, args: &[&str], files: &[String]) -> Result<String, String> {
         let mut args = owned(args);
         args.push("--".into());
         args.extend_from_slice(files);
@@ -467,7 +438,8 @@ mod tests {
             for (id, request) in requests {
                 let answer = match request {
                     Request::Git(command) => {
-                        assert_eq!(command.env["GIT_EDITOR"], "true");
+                        // A command that may change something has no editor; one that only reads takes no lock.
+                        assert!(command.env.contains_key("GIT_OPTIONAL_LOCKS") || command.env["GIT_EDITOR"] == "true");
                         let args = command.args.join(" ");
                         let known = git.iter().find(|(known, _)| *known == args).map(|(_, output)| *output);
                         commands.push(if command.credentials { format!("*{args}") } else { args });
@@ -516,7 +488,26 @@ mod tests {
         let ran = commands(prune);
         assert_eq!(ran[0], "*fetch --all --prune");
         assert!(ran[1..].iter().all(|command| !command.starts_with('*')), "{ran:?}");
-        assert_eq!(commands(json!({ "command": "submoduleUpdate" })), ["*submodule update --init --recursive"]);
+        for (message, command) in [
+            (json!({ "command": "submoduleUpdate" }), "*submodule update --init --recursive"),
+            (json!({ "command": "remoteOperation", "operation": "fetch" }), "*fetch --all"),
+            (json!({ "command": "remoteOperation", "operation": "pull" }), "*pull"),
+            (json!({ "command": "remoteOperation", "operation": "push" }), "*push"),
+            (json!({ "command": "pushTag", "tagName": "v1", "remote": "r" }), "*push r v1"),
+            (json!({ "command": "pushBranch", "branchName": "b", "remote": "r", "force": false }), "*push r b"),
+            (json!({ "command": "pullBranch", "branchName": "b", "remote": "r" }), "*pull r b"),
+            (json!({ "command": "deleteRemoteBranch", "branchName": "b", "remote": "r" }), "*push r --delete b"),
+        ] {
+            assert_eq!(commands(message), [command]);
+        }
+    }
+
+    #[test]
+    fn an_identity_is_set_where_the_user_chose() {
+        for scope in ["local", "global"] {
+            let message = json!({ "command": "setAuthorIdentity", "name": " A B ", "email": " a@b ", "scope": scope });
+            assert_eq!(commands(message), [format!("config --{scope} user.name A B"), format!("config --{scope} user.email a@b")]);
+        }
     }
 
     #[test]
@@ -560,18 +551,23 @@ mod tests {
 
     #[test]
     fn a_stopped_operation_is_resolved_only_while_it_is_the_one_shown() {
-        let paths = "rev-parse --git-path rebase-merge --git-path rebase-apply --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD --git-path MERGE_HEAD";
-        let git = [(paths, Ok("g/rm\ng/ra\ng/cp\ng/rv\ng/mh\n"))];
+        let paths = "rev-parse --git-path rebase-merge --git-path rebase-apply --git-path rebase-apply/applying --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD --git-path MERGE_HEAD";
+        let git = [(paths, Ok("g/rm\ng/ra\ng/am\ng/cp\ng/rv\ng/mh\n"))];
         let resolve = |shown: &str, action: &str, existing: &[&str]| {
             run(json!({ "command": "inProgressAction", "operationType": shown, "action": action }), &git, existing)
         };
-        let (reply, ran) = resolve("cherry-pick", "continue", &["g/cp"]);
-        assert_eq!((reply, ran[1].as_str()), (Value::Null, "cherry-pick --continue"));
+        for (shown, marker) in [("rebase", "g/ra"), ("cherry-pick", "g/cp"), ("revert", "g/rv"), ("merge", "g/mh")] {
+            for action in ["continue", "abort"] {
+                let (reply, ran) = resolve(shown, action, &[marker]);
+                assert_eq!((reply, &ran[1..]), (Value::Null, &[format!("{shown} --{action}")][..]));
+            }
+        }
         // A rebase that stopped while it picked a commit has both markers.
         let (reply, ran) = resolve("rebase", "abort", &["g/rm", "g/cp"]);
         assert_eq!((reply, ran[1].as_str()), (Value::Null, "rebase --abort"));
-        for existing in [&["g/rm", "g/cp"][..], &[]] {
-            let (reply, ran) = resolve("cherry-pick", "abort", existing);
+        // The last one is `git am`, which shares a folder with a rebase.
+        for (shown, existing) in [("cherry-pick", &["g/rm", "g/cp"][..]), ("cherry-pick", &[]), ("rebase", &["g/ra", "g/am"])] {
+            let (reply, ran) = resolve(shown, "abort", existing);
             assert!(reply.as_str().unwrap().contains("has changed"), "{reply}");
             assert_eq!(ran.len(), 1);
         }
