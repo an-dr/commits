@@ -44,8 +44,10 @@ fn check(case: &Value) {
         }
         let reply = repository.answer(&repository.fill(&exchange["message"]));
         let mut expected = repository.fill(&exchange["reply"]);
-        if expected["status"] == "{error}" && reply["status"].is_string() {
-            expected["status"] = reply["status"].clone();
+        for field in ["status", "error"] {
+            if expected[field] == "{error}" && reply[field].is_string() {
+                expected[field] = reply[field].clone();
+            }
         }
         assert_eq!(reply, expected, "{}, step {step}", case["name"]);
     }
@@ -79,6 +81,10 @@ impl Repository<'_> {
             ("user.email", "author@example.com"),
             ("commit.gpgsign", "false"),
             ("core.autocrlf", "false"),
+            // The developer's own settings would change the replies.
+            ("tag.gpgsign", "false"),
+            ("diff.noprefix", "false"),
+            ("diff.mnemonicPrefix", "false"),
         ] {
             self.git(&["config", key, value]).unwrap();
         }

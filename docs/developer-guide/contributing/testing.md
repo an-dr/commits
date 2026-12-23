@@ -26,7 +26,8 @@ Which tests exist, where a new one goes, and how to see a change in the running 
 `packages/core-protocol/cases/git.json` holds page messages and the exact replies both products must give. Each case has a name, a `setup` that builds a repository, and an `exchange` of messages with their replies, answered in order.
 
 - A setup step writes a file and the folders it is in (`write`, `text`), deletes one (`delete`), or runs Git (`git`, and `fails` when Git must end with an error). The repository starts empty on `main`, with a fixed author and date.
-- `{repo}` stands for the repository's path, and any other name in braces, such as `{HEAD^1}`, for the hash of that revision.
+- `{repo}` stands for the repository's path, and any other name in braces, such as `{HEAD^1}`, for the hash of that revision. `{error}` as the `status` or `error` of a reply accepts any text, because Git's own words differ between versions.
+- A step of the `exchange` with `git` and `prints` runs Git and compares what it prints, to show what the messages before it did.
 - The desktop app runs the cases in `apps/commits/host/src/backend/shared_cases.rs`, the extension in `apps/vscode/tests/extension/sharedCases.test.ts`, through its own message handlers.
 
 ## Running one test
@@ -35,7 +36,7 @@ One file or test at a time:
 
 ```sh
 npx vitest run packages/core-ui-widgets/src/wordDiff.test.ts
-cargo xtask test -p commits-app parses_
+cargo xtask test -p commits-core parses_
 ```
 
 In `apps/vscode`, `npx vitest run --project webview graph` runs the matching files of one group. Run `npm run core` there first after a change in `crates/core`; `npm test` does it by itself.

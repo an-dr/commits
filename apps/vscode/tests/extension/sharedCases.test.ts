@@ -43,6 +43,10 @@ function setUp(steps: Step[]) {
   git(["config", "user.email", "author@example.com"]);
   git(["config", "commit.gpgsign", "false"]);
   git(["config", "core.autocrlf", "false"]);
+  // The developer's own settings would change the replies.
+  git(["config", "tag.gpgsign", "false"]);
+  git(["config", "diff.noprefix", "false"]);
+  git(["config", "diff.mnemonicPrefix", "false"]);
   for (const step of steps) {
     if (step.write !== undefined) {
       const file = path.join(repo, step.write);
@@ -126,9 +130,11 @@ describe("shared cases", () => {
       // Each message sees what the one before it did.
       // eslint-disable-next-line no-await-in-loop
       const actual = await answer(fill(step.message));
-      const expected = fill(step.reply) as { status?: unknown };
-      if (typeof expected.status === "object" && expected.status !== null) {
-        expected.status = expect.stringMatching(/./);
+      const expected = fill(step.reply) as { status?: unknown; error?: unknown };
+      for (const field of ["status", "error"] as const) {
+        if (typeof expected[field] === "object" && expected[field] !== null) {
+          expected[field] = expect.stringMatching(/./);
+        }
       }
       expect(actual).toEqual(expected);
     }

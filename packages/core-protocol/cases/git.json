@@ -1117,5 +1117,15 @@
       },
       { "git": ["ls-files", "--others"], "prints": ".commits/.gitignore\n.commits/AGENTS.md\n.commits/exports/r-2.md\n.commits/reviews/r-1.json\n.commits/reviews/r-2.json\n.tmp-code-review/.gitignore\n.tmp-code-review/reviews/r-1.json" }
     ]
+  },
+  {
+    "name": "a review that cannot be written is reported",
+    "setup": [{ "write": ".commits/reviews", "text": "a file where the folder belongs" }],
+    "exchange": [
+      {
+        "message": { "command": "reviewStore", "repo": "{repo}", "requestId": 1, "op": "write", "id": "r-1", "content": "a review" },
+        "reply": { "command": "reviewStore", "requestId": 1, "op": "write", "error": "{error}" }
+      }
+    ]
   }
 ]
