@@ -12,7 +12,7 @@ mod review;
 mod sizes;
 mod working_tree;
 
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 use serde_json::{json, Value};
 
 use crate::system::System;
@@ -35,19 +35,34 @@ pub enum Query {
     RepoInProgress,
     ReviewGit(review::ReviewGit),
     WorkingTreeChanges,
-    /// A page message that is not a query.
+    /// A page message that is not a query. [`run_query`] answers it with an error only.
     #[serde(other)]
     Unknown,
 }
 
-/// What a reply depends on beside the repository. The host knows it.
+/// What a reply depends on beside the repository. The host knows it. A setting
+/// the user wrote by hand can hold anything, so a wrong value means the default.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Context {
     /// The time, in seconds since 1970.
     pub now: i64,
+    #[serde(default, deserialize_with = "date_type")]
     pub date_type: DateType,
+    #[serde(default = "shown", deserialize_with = "shown_unless_false")]
     pub show_uncommitted_changes: bool,
+}
+
+fn date_type<'de, D: Deserializer<'de>>(value: D) -> Result<DateType, D::Error> {
+    Ok(DateType::deserialize(Value::deserialize(value)?).unwrap_or_default())
+}
+
+fn shown() -> bool {
+    true
+}
+
+fn shown_unless_false<'de, D: Deserializer<'de>>(value: D) -> Result<bool, D::Error> {
+    Ok(Value::deserialize(value)? != false)
 }
 
 /// Which of a commit's two dates the user wants to see.
@@ -85,10 +100,44 @@ pub async fn run_query(system: System, query: Query, context: Context) -> Value 
         Query::RepoInProgress => ("repoInProgress", in_progress::repo_in_progress(system).await),
         Query::ReviewGit(asked) => ("reviewGit", review::review_git(system, asked).await),
         Query::WorkingTreeChanges => ("workingTreeChanges", working_tree::working_tree_changes(system).await),
-        Query::Unknown => panic!("a page message that is not a query"),
+        Query::Unknown => return json!({ "error": "Unknown query." }),
     };
     reply["command"] = json!(command);
     reply
+}
+
+/// The reply to a query that could not be answered, so that the page does not
+/// wait for one; nothing when the page shows no reply to this message.
+pub fn failed_query(message: &Value, error: &str) -> Option<Value> {
+    let hard = message["hard"] == true;
+    let mut reply = match message["command"].as_str()? {
+        "authorIdentity" => json!({ "name": "", "email": "", "nameScope": null, "emailScope": null, "error": error }),
+        "commitComparison" => json!({ "fileChanges": [], "error": error }),
+        "commitDetails" => json!({ "commitDetails": null }),
+        "fullDiffContent" => diff::no_diff(),
+        "loadBranches" => json!({ "branches": [], "head": null, "isRepo": true, "hard": hard }),
+        "loadCommits" => {
+            json!({ "commits": [], "head": null, "moreCommitsAvailable": false, "hard": hard, "error": error })
+        }
+        "repoInProgress" => json!({ "state": null }),
+        "workingTreeChanges" => json!({ "changes": [], "error": error }),
+        _ => return None,
+    };
+    reply["command"] = message["command"].clone();
+    Some(reply)
+}
+
+/// What the page shows while no repository is open. It asks nothing else then.
+pub fn without_repository(message: &Value) -> Option<Value> {
+    let mut reply = failed_query(message, "No repository is open.")?;
+    match message["command"].as_str()? {
+        "loadBranches" => reply["isRepo"] = json!(false),
+        // An empty graph, not a failure.
+        "loadCommits" => drop(reply.as_object_mut()?.remove("error")),
+        "authorIdentity" | "repoInProgress" | "workingTreeChanges" => {}
+        _ => return None,
+    }
+    Some(reply)
 }
 
 /// A commit named by its hash, so it can be no option, range, or other syntax.
@@ -150,6 +199,34 @@ mod tests {
         assert!(matches!(read(json!({ "command": "repoInProgress" })), Ok(Query::RepoInProgress)));
         assert!(matches!(read(json!({ "command": "stageFiles", "files": [] })), Ok(Query::Unknown)));
         assert!(read(json!({ "command": "commitDetails" })).is_err());
+    }
+
+    #[test]
+    fn a_setting_with_a_wrong_value_counts_as_its_default() {
+        let read = |context| Context::deserialize(context).unwrap();
+        let chosen = read(json!({ "now": 1, "dateType": "Commit Date", "showUncommittedChanges": false }));
+        assert_eq!((chosen.date_type, chosen.show_uncommitted_changes), (DateType::Commit, false));
+        for (date, shown) in [(json!("commit date"), json!("false")), (json!(null), json!(null)), (json!(3), json!(0))] {
+            let context = read(json!({ "now": 1, "dateType": date, "showUncommittedChanges": shown }));
+            assert_eq!((context.date_type, context.show_uncommitted_changes), (DateType::Author, true));
+        }
+        let context = read(json!({ "now": 1 }));
+        assert_eq!((context.date_type, context.show_uncommitted_changes), (DateType::Author, true));
+    }
+
+    #[test]
+    fn a_failed_query_still_has_a_reply() {
+        let reply = failed_query(&json!({ "command": "loadCommits", "hard": true }), "why").unwrap();
+        assert_eq!((&reply["command"], &reply["error"], &reply["hard"]), (&json!("loadCommits"), &json!("why"), &json!(true)));
+        assert_eq!(failed_query(&json!({ "command": "stageFiles" }), "why"), None);
+
+        let closed = without_repository(&json!({ "command": "loadCommits" })).unwrap();
+        assert_eq!((&closed["commits"], closed.get("error")), (&json!([]), None));
+        assert_eq!(without_repository(&json!({ "command": "loadBranches" })).unwrap()["isRepo"], false);
+        assert_eq!(without_repository(&json!({ "command": "commitDetails" })), None);
+
+        let (reply, commands) = testing::ask(json!({ "command": "stageFiles" }), Context::default(), &[], &[]);
+        assert_eq!((&reply["error"], commands.len()), (&json!("Unknown query."), 0));
     }
 
     #[test]

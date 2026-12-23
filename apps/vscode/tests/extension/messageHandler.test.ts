@@ -1,8 +1,13 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+
 import type { RequestMessage, ResponseMessage } from "@an-dr/commits-core-protocol/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { GitCommand, GitOutput } from "@/core/core";
 import { registerMessageHandlers } from "@/extension/messageHandler";
+
+import { git, makeRepo } from "@tests/backend/helpers";
 
 const utilityMocks = vi.hoisted(() => ({
   archive: vi.fn(),
@@ -24,7 +29,7 @@ const printed = (stdout: string): GitOutput => ({
   failure: null
 });
 
-function createHarness() {
+function createHarness(settings: { dateType?: unknown; showUncommittedChanges?: unknown } = {}) {
   const handlers = new Map<string, (message: RequestMessage) => void | Promise<void>>();
   const post = vi.fn<(message: ResponseMessage) => void>();
   const bridge = {
@@ -42,9 +47,10 @@ function createHarness() {
   const runRemoteOperation = vi.fn(async (): Promise<string | null> => null);
   registerMessageHandlers(bridge as never, {
     config: {
-      gitPath: () => "git-custom",
-      dateType: () => "Author Date",
-      showUncommittedChanges: () => true
+      gitPath: () => "git",
+      dateType: () => ("dateType" in settings ? settings.dateType : "Author Date"),
+      showUncommittedChanges: () =>
+        "showUncommittedChanges" in settings ? settings.showUncommittedChanges : true
     } as never,
     gitClient: gitClient as never,
     dataSource: {} as never,
@@ -108,6 +114,82 @@ describe("registerMessageHandlers queries", () => {
     expect(post).toHaveBeenCalledWith(
       expect.objectContaining({ fileChanges: [expect.objectContaining({ newFilePath: "0002" })] })
     );
+  });
+});
+
+describe("registerMessageHandlers when something is wrong", () => {
+  it.each([
+    { dateType: "author date" },
+    { dateType: null },
+    { showUncommittedChanges: "false" },
+    { showUncommittedChanges: null }
+  ])("answers with the default instead of the setting %j", async (settings) => {
+    const { handlers, post } = createHarness(settings);
+
+    await handlers.get("loadCommits")!({
+      command: "loadCommits",
+      repo: "/repo",
+      branchName: "",
+      maxCommits: -1,
+      showRemoteBranches: true,
+      hard: true
+    });
+
+    expect(post).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ command: "loadCommits", commits: [] })
+    );
+    expect(post.mock.calls[0][0]).not.toHaveProperty("error");
+  });
+
+  it("answers a query that the core cannot carry out", async () => {
+    const { handlers, post } = createHarness();
+
+    await handlers.get("loadCommits")!({ command: "loadCommits", hard: true } as never);
+
+    expect(post).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        command: "loadCommits",
+        commits: [],
+        error: expect.stringMatching(/./)
+      })
+    );
+  });
+
+  it("keeps a review in its own repository when another one is selected", async () => {
+    const [selected, reviewed] = [makeRepo(), makeRepo()];
+    try {
+      git(["branch", "only-here"], reviewed);
+      const { handlers, post } = createHarness();
+      await handlers.get("selectRepo")!({ command: "selectRepo", repo: selected });
+
+      const review = { repo: reviewed, requestId: 1 };
+      await handlers.get("reviewStore")!({
+        ...review,
+        command: "reviewStore",
+        op: "write",
+        id: "r-1",
+        content: "{}"
+      });
+      expect(fs.existsSync(path.join(reviewed, ".commits/reviews/r-1.json"))).toBe(true);
+      expect(fs.existsSync(path.join(selected, ".commits"))).toBe(false);
+
+      await handlers.get("reviewGit")!({
+        ...review,
+        command: "reviewGit",
+        op: "resolve",
+        ref: "only-here"
+      });
+      expect(post).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          command: "reviewGit",
+          hash: expect.stringMatching(/^[0-9a-f]+$/)
+        })
+      );
+    } finally {
+      for (const repo of [selected, reviewed]) {
+        fs.rmSync(repo, { recursive: true, force: true });
+      }
+    }
   });
 });
 

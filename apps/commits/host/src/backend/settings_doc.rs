@@ -31,6 +31,8 @@ struct Setting {
     kind: Kind,
     default: Value,
     options: Option<Vec<Value>>,
+    /// The value is a whole number, and at least this.
+    minimum: Option<u64>,
 }
 
 #[derive(Deserialize)]
@@ -60,7 +62,10 @@ impl Setting {
         }
         match self.kind {
             Kind::Boolean => value.is_boolean(),
-            Kind::Number => value.is_number(),
+            Kind::Number => match self.minimum {
+                Some(minimum) => value.as_u64().is_some_and(|number| number >= minimum),
+                None => value.is_number(),
+            },
             Kind::String => value.is_string(),
             Kind::Colours => value.as_array().is_some_and(|colours| {
                 colours.iter().all(|colour| colour.as_str().is_some_and(is_valid_colour))
@@ -217,8 +222,9 @@ fn current_key(key: &str) -> String {
 
 fn migrate_v1(old: &Value) -> Value {
     let mut core = default_core_settings();
-    if old["commitLimit"].is_number() {
-        core.insert(format!("{SHARED_PREFIX}initialLoadCommits"), old["commitLimit"].clone());
+    let limit = CATALOGUE.core.iter().find(|setting| setting.name == "initialLoadCommits");
+    if let Some(limit) = limit.filter(|limit| limit.accepts(&old["commitLimit"])) {
+        core.insert(limit.key(), old["commitLimit"].clone());
     }
     document(core, validate_app(&Map::from_iter([("mode".to_string(), old["theme"].clone())])))
 }
@@ -288,6 +294,19 @@ mod tests {
         let app = &settings["app"];
         assert_eq!((&app["mode"], &app["darkTheme"]), (&json!("system"), &json!("midnight")));
         assert_eq!((&app["navigationMaxCommits"], &app["future"]), (&json!(2000), &json!(1)));
+    }
+
+    #[test]
+    fn a_number_of_commits_is_whole_and_at_least_one() {
+        for wrong in [json!(-1), json!(0), json!(0.5), json!("300")] {
+            let settings = read(3, json!({ "commits.initialLoadCommits": wrong, "commits.loadMoreCommits": wrong }), json!({}));
+            assert_eq!(settings["core"]["commits.initialLoadCommits"], 300);
+            assert_eq!(settings["core"]["commits.loadMoreCommits"], 100);
+            let old = validate_settings(&json!({ "version": 1, "commitLimit": wrong }));
+            assert_eq!(old["core"]["commits.initialLoadCommits"], 300);
+        }
+        let settings = read(3, json!({ "commits.initialLoadCommits": 1 }), json!({}));
+        assert_eq!(settings["core"]["commits.initialLoadCommits"], 1);
     }
 
     #[test]

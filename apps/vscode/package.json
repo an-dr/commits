@@ -322,11 +322,15 @@
         },
         "commits.initialLoadCommits": {
           "type": "number",
+          "minimum": 1,
+          "multipleOf": 1,
           "default": 300,
           "description": "%config.initialLoadCommits%"
         },
         "commits.loadMoreCommits": {
           "type": "number",
+          "minimum": 1,
+          "multipleOf": 1,
           "default": 100,
           "description": "%config.loadMoreCommits%"
         },

@@ -13,7 +13,7 @@ Lets both products read the same settings while each host keeps its own store.
 
 The shared packages read `viewState` or the widget settings. They never know where a value is stored.
 
-One file, `packages/core-protocol/src/settings.json`, lists every setting both products know, with its type, default, and options. The desktop host, the page, and the extension all read it. It also holds the defaults of the desktop app's own settings.
+One file, `packages/core-protocol/src/settings.json`, lists every setting both products know, with its type, default, and options. A number with a `minimum` must be whole and at least that. The desktop host, the page, and the extension all read it. It also holds the defaults of the desktop app's own settings.
 
 ## Interfaces
 
@@ -26,6 +26,8 @@ To add a setting that both products read:
 5. Run `npm run check:settings-compat`, which compares steps 1 and 2.
 
 A setting only the extension reads has `"vscodeOnly": true` in the list and is named `commits.vsc.<name>`. It needs a reader in `apps/vscode/src/config.ts` instead of step 3. When the desktop app starts to use such a setting, remove `vscodeOnly` and rename it in the manifest: both products still read the value under the old name.
+
+VS Code marks a wrong value but still returns it. `createViewState` and the core therefore use the default for one they cannot use.
 
 A setting that changes what the core answers, such as the date type, goes to the core with each query: through `context` in `apps/commits/host/src/backend/queries.rs`, and through the query handlers in `apps/vscode/src/extension/messageHandler.ts`.
 

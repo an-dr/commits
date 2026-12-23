@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 
 use crate::system::{GitCommand, System};
@@ -18,7 +18,13 @@ pub struct Blame {
     path: String,
     ignore_whitespace: bool,
     /// How far Git looks for lines that came from other files, from 0 to 3.
+    #[serde(deserialize_with = "level")]
     copy_detection: u8,
+}
+
+/// A setting written by hand can hold anything; what is no number looks nowhere.
+fn level<'de, D: Deserializer<'de>>(value: D) -> Result<u8, D::Error> {
+    Ok((Value::deserialize(value)?.as_f64().unwrap_or(0.0) as u8).min(3))
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -38,7 +44,7 @@ struct Commit {
 pub async fn blame(system: System, asked: Blame) -> Value {
     let mut args = vec!["blame", "--incremental"];
     args.extend(asked.ignore_whitespace.then_some("-w"));
-    args.extend((0..asked.copy_detection.min(3)).map(|_| "-C"));
+    args.extend((0..asked.copy_detection).map(|_| "-C"));
     args.extend(["--", &asked.path]);
     let output = system.git(GitCommand::read(&args).within(TIMEOUT_MS)).await.text_or_empty();
     let (commits, lines) = parse(&output);
@@ -97,6 +103,8 @@ fn read_header(line: &str) -> Option<(&str, usize, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::system::Request;
+    use crate::task::{Step, Task};
 
     fn group(digit: &str, first: usize, count: usize, about: &str) -> String {
         format!("{} 1 {first} {count}\n{about}filename f.txt\n", digit.repeat(40))
@@ -119,6 +127,30 @@ mod tests {
         };
         assert_eq!((&commits[0], commits[1].author.as_str()), (&alice, "Bob"));
         assert_eq!(lines, [Some(1), Some(0), Some(0), None, Some(0)]);
+    }
+
+    #[test]
+    fn each_option_reaches_git() {
+        let arguments = |ignore_whitespace: bool, copy_detection: Value| {
+            let asked = json!({ "path": "f.txt", "ignoreWhitespace": ignore_whitespace, "copyDetection": copy_detection });
+            let asked = Blame::deserialize(asked).unwrap();
+            match Task::new(|system| blame(system, asked)).resume(vec![]) {
+                Step::Requests(requests) => match &requests[..] {
+                    [(_, Request::Git(command))] => command.args.join(" "),
+                    other => panic!("{other:?}"),
+                },
+                done => panic!("{done:?}"),
+            }
+        };
+        assert_eq!(arguments(false, json!(0)), "blame --incremental -- f.txt");
+        assert_eq!(arguments(true, json!(1)), "blame --incremental -w -C -- f.txt");
+        assert_eq!(arguments(false, json!(2)), "blame --incremental -C -C -- f.txt");
+        for most in [json!(3), json!(9)] {
+            assert_eq!(arguments(false, most), "blame --incremental -C -C -C -- f.txt");
+        }
+        for none in [json!(-1), json!("2"), json!(null)] {
+            assert_eq!(arguments(false, none), "blame --incremental -- f.txt");
+        }
     }
 
     #[test]

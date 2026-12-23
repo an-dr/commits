@@ -18,6 +18,8 @@ export interface SettingDefinition {
   readonly description: string;
   readonly default: SettingValue;
   readonly options?: readonly SettingValue[];
+  /** The value is a whole number, and at least this. */
+  readonly minimum?: number;
 }
 
 export const SETTINGS = catalog.core as readonly SettingDefinition[];
@@ -29,14 +31,20 @@ const byName: ReadonlyMap<string, SettingDefinition> = new Map(
   SETTINGS.map((setting) => [setting.name, setting])
 );
 
-/** The default of a setting in the list. Another name is a mistake in the caller. */
-export function defaultOf<T>(name: string): T {
+function settingNamed(name: string): SettingDefinition {
   const setting = byName.get(name);
   if (setting === undefined) {
     throw new Error(`"${name}" is not in settings.json`);
   }
-  return setting.default as T;
+  return setting;
 }
+
+/** The default of a setting in the list. Another name is a mistake in the caller. */
+export const defaultOf = <T>(name: string): T => settingNamed(name).default as T;
+
+/** Whether a number is one that the setting allows. */
+export const allowsNumber = ({ minimum }: SettingDefinition, value: number): boolean =>
+  Number.isFinite(value) && (minimum === undefined || (Number.isInteger(value) && value >= minimum));
 
 /** Reads the line counts at which a commit's size grows. */
 const readDiffSizeLimits = (read: <T>(name: string) => T): DiffSizeLimits => ({
@@ -44,8 +52,6 @@ const readDiffSizeLimits = (read: <T>(name: string) => T): DiffSizeLimits => ({
   mediumToLarge: read("repository.commits.diffSize.mediumToLarge"),
   largeToXl: read("repository.commits.diffSize.largeToXl")
 });
-
-export const DEFAULT_DIFF_SIZE_LIMITS = readDiffSizeLimits(defaultOf);
 
 /** What the page needs beside the settings in the list. */
 export type PageContext = Pick<
@@ -63,6 +69,11 @@ export function createViewState(
   read: <T>(name: string) => T,
   { canFetchAvatars, ...context }: PageContext
 ): GitGraphViewState {
+  // VS Code only marks a wrong number; it still returns it.
+  const readCount = (name: string): number => {
+    const value = read<unknown>(name);
+    return typeof value === "number" && allowsNumber(settingNamed(name), value) ? value : defaultOf(name);
+  };
   // An object written by hand may name only some of the columns.
   const columns = read<Partial<ColumnVisibility>>("repository.commits.columnVisibility");
   return {
@@ -91,8 +102,8 @@ export function createViewState(
     // VS Code only marks a wrong colour; it still returns it.
     graphColours: read<string[]>("graphColours").filter((colour) => COLOUR.test(colour)),
     graphStyle: read("graphStyle"),
-    initialLoadCommits: read("initialLoadCommits"),
-    loadMoreCommits: read("loadMoreCommits"),
+    initialLoadCommits: readCount("initialLoadCommits"),
+    loadMoreCommits: readCount("loadMoreCommits"),
     showCurrentBranchByDefault: read("showCurrentBranchByDefault")
   };
 }

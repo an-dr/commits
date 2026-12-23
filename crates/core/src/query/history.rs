@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 
 use super::Context;
@@ -18,10 +18,16 @@ pub struct LoadCommits {
     branch_name: String,
     /// Every selected branch; `branch_name` alone is the form for one.
     branches: Option<Vec<String>>,
+    #[serde(deserialize_with = "at_least_one")]
     max_commits: usize,
     show_remote_branches: bool,
     #[serde(default)]
     hard: bool,
+}
+
+/// A number the user may have written by hand, so it can be negative or have a fraction.
+fn at_least_one<'de, D: Deserializer<'de>>(value: D) -> Result<usize, D::Error> {
+    Ok((f64::deserialize(value)? as usize).max(1))
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -46,7 +52,7 @@ struct Ref<'a> {
 
 /// The newest commits of the selected branches, or of every branch and tag.
 pub async fn load_commits(system: System, asked: LoadCommits, context: Context) -> Value {
-    let max_commits = asked.max_commits.max(1);
+    let max_commits = asked.max_commits;
     let log = system.git(log_command(&asked, max_commits, context.date_type.format()));
     let refs = system.git(refs_command(asked.show_remote_branches));
     let status = context
@@ -194,6 +200,15 @@ mod tests {
         let (reply, _) = ask(message(2, &[]), context, &git, &[]);
         assert_eq!((reply["commits"].as_array().unwrap().len(), &reply["moreCommitsAvailable"]), (2, &json!(false)));
         assert_eq!(reply["commits"][1]["parentHashes"], json!([]));
+    }
+
+    #[test]
+    fn any_number_is_a_limit() {
+        for (asked, limit) in [(json!(-1), 1), (json!(0.5), 1), (json!(2.9), 2), (json!(300), 300)] {
+            let mut message = message(1, &[]);
+            message["maxCommits"] = asked;
+            assert_eq!(LoadCommits::deserialize(message).unwrap().max_commits, limit);
+        }
     }
 
     #[test]

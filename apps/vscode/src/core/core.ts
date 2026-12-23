@@ -112,7 +112,7 @@ function instantiate(name: string) {
   };
 }
 
-function call<T>(request: { name: string } & Record<string, string | null>): T {
+function call<T>(request: { name: string } & Record<string, unknown>): T {
   return instantiate(request.name)("call", request) as T;
 }
 
@@ -138,6 +138,13 @@ export async function runInCore<T>(
   }
   return step.done as T;
 }
+
+/**
+ * The reply to a query that could not be answered, so that the page does not
+ * wait for one; `null` when the page shows no reply to this message.
+ */
+export const failedQuery = <T>(message: object, error: string) =>
+  call<T | null>({ name: "failedQuery", message, error });
 
 /** Reads `git submodule status --recursive`. */
 export const parseSubmoduleEntries = (output: string) =>

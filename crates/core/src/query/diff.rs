@@ -64,7 +64,7 @@ pub async fn full_diff(system: System, asked: FullDiff) -> Value {
         let base = diff_base(&system, &asked.from_hash, &asked.to_hash).await;
         in_commits(&asked, &base)
     } else {
-        return reply(None, &Side::default(), &Side::default());
+        return no_diff();
     };
 
     let flags = ["--literal-pathspecs", "diff", "--no-color", "--no-ext-diff", "--find-renames"];
@@ -93,6 +93,11 @@ pub async fn full_diff(system: System, asked: FullDiff) -> Value {
         diff = Some(addition_diff(&asked.new_file_path, text));
     }
     reply(diff, &old, &new)
+}
+
+/// The reply when there is nothing to compare.
+pub fn no_diff() -> Value {
+    reply(None, &Side::default(), &Side::default())
 }
 
 fn reply(diff: Option<String>, old: &Side, new: &Side) -> Value {

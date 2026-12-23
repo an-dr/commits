@@ -48,8 +48,8 @@ A failure in the core reaches the extension as an error that names the call and 
 ## Failures
 
 - An action answers with a `status`: `null` when it worked, otherwise the text to show. A failure never closes the page or loses the user's place.
-- A query that fails answers with empty data, and with an `error` where the page has a place to show it.
-- The core gives every Git command a time limit, the same in both products. Reads: 15 seconds for most, 60 for the history and the working tree, 5 minutes for those that may download files of a partial clone. Actions: 10 minutes for local ones, long enough for hooks, and 20 for those that may ask for a password. A command over its limit is stopped and fails with "Git command timed out."
+- A query that fails answers with empty data, and with an `error` where the page has a place to show it. The same goes for one the core cannot read: `failed_query` in `crates/core/src/query.rs` builds the reply, because the page waits for one.
+- The core gives every Git command a time limit, the same in both products. Reads: 60 seconds, 5 minutes for those that may download files of a partial clone, and 10 minutes for blame. Actions: 10 minutes for local ones, long enough for hooks, and 20 for those that may ask for a password. A command over its limit is stopped and fails with "Git command timed out." The desktop app's own reads outside the core, such as the health check, stop after 15 seconds.
 
 ## Refreshing keeps the user's place
 

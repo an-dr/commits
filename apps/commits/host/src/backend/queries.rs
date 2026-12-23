@@ -4,11 +4,11 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use commits_core::operation::Operation;
-use commits_core::query::{Context, DateType, Query};
+use commits_core::query::{failed_query, without_repository, Context, DateType, Query};
 use commits_core::review_store::ReviewStore;
 use commits_git::GitRunner;
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::Value;
 
 use super::core_host::{run_cached_operation, run_operation};
 use super::output_cache::OutputCache;
@@ -28,9 +28,14 @@ impl GitQueries {
         self.cache.invalidate(repo);
     }
 
-    /// The reply to a page message, or nothing when it is not a complete query.
+    /// The reply to a page message, or nothing when it is not a query. The page
+    /// waits for a reply, so a query that cannot be read is answered too.
     pub fn answer(&self, repo: &str, message: &Value, context: Context) -> Option<Value> {
-        let query = Query::deserialize(message).ok().filter(|query| !matches!(query, Query::Unknown))?;
+        let query = match Query::deserialize(message) {
+            Ok(Query::Unknown) => return None,
+            Ok(query) => query,
+            Err(error) => return failed_query(message, &format!("The page sent an incomplete request: {error}")),
+        };
         if repo.is_empty() {
             return without_repository(message);
         }
@@ -60,23 +65,10 @@ pub fn context(settings: &Value) -> Context {
     }
 }
 
-/// What the page shows while no repository is open. It asks nothing else then.
-fn without_repository(message: &Value) -> Option<Value> {
-    let error = "No repository is open.";
-    let mut reply = match message["command"].as_str()? {
-        "authorIdentity" => json!({ "name": "", "email": "", "nameScope": null, "emailScope": null, "error": error }),
-        "loadBranches" => json!({ "branches": [], "head": null, "isRepo": false, "hard": message["hard"] == true }),
-        "loadCommits" => json!({ "commits": [], "head": null, "moreCommitsAvailable": false, "hard": message["hard"] == true }),
-        "repoInProgress" => json!({ "state": null }),
-        "workingTreeChanges" => json!({ "changes": [], "error": error }),
-        _ => return None,
-    };
-    reply["command"] = message["command"].clone();
-    Some(reply)
-}
-
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
     use std::path::Path;
 
@@ -173,9 +165,9 @@ mod tests {
         let branches = ask(json!({ "command": "loadBranches", "showRemoteBranches": true, "hard": true })).unwrap();
         assert_eq!((&branches["isRepo"], &branches["hard"]), (&json!(false), &json!(true)));
         assert_eq!(ask(json!({ "command": "commitDetails", "commitHash": "abcd" })), None);
-        // Neither a query nor complete.
         assert_eq!(ask(json!({ "command": "stageFiles", "files": [] })), None);
-        assert_eq!(ask(json!({ "command": "loadCommits" })), None);
+        let incomplete = ask(json!({ "command": "loadCommits" })).unwrap();
+        assert!(incomplete["error"].as_str().unwrap().contains("maxCommits"), "{incomplete}");
     }
 
     #[test]
