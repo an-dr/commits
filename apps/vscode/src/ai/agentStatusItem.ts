@@ -124,7 +124,7 @@ export class AgentStatusItem implements vscode.Disposable {
     try {
       let existing: string | null = null;
       try {
-        existing = await fs.readFile(agentsPath, "utf8");
+        existing = readStrictly(await fs.readFile(agentsPath));
       } catch (error) {
         if (!isEnoent(error)) {
           throw error;
@@ -228,6 +228,15 @@ export class AgentStatusItem implements vscode.Disposable {
         this.armRefreshTimer();
       }, REFRESH_MS);
     }
+  }
+}
+
+/** The text of a file that is written back, so nothing in it may be lost. */
+function readStrictly(file: Uint8Array): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(file);
+  } catch {
+    throw new Error("AGENTS.md is not UTF-8 text, so it is left as it is.");
   }
 }
 

@@ -172,4 +172,20 @@ describe("AgentStatusItem", () => {
     expect(item!.current().instructions).toBe("missing");
     expect(fs.existsSync(agentsPath)).toBe(false);
   });
+
+  it("leaves an AGENTS.md alone that is not UTF-8", async () => {
+    fs.mkdirSync(repo("one"), { recursive: true });
+    const agentsPath = path.join(repo("one"), "AGENTS.md");
+    const latin = Buffer.from("caf\xe9\n", "latin1");
+    fs.writeFileSync(agentsPath, latin);
+    setUp();
+
+    expect(await item!.applyInstructions("install")).toContain("not UTF-8");
+    expect(fs.readFileSync(agentsPath).equals(latin)).toBe(true);
+
+    // A byte order mark is kept.
+    fs.writeFileSync(agentsPath, "\uFEFF# Project\n");
+    expect(await item!.applyInstructions("install")).toBeNull();
+    expect(fs.readFileSync(agentsPath, "utf8").startsWith("\uFEFF# Project\n")).toBe(true);
+  });
 });
