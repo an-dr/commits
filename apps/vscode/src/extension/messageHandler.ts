@@ -75,8 +75,11 @@ function viewDiff(
   });
 }
 
-/** The page messages the shared core carries out. Remote operations go through the public commands. */
-const ACTIONS = [
+/**
+ * The page messages the shared core carries out. `remoteOperation`, the fetch,
+ * pull, and push of the toolbar, is not here: it goes through the public commands.
+ */
+export const ACTIONS = [
   "addRemote",
   "addTag",
   "checkoutBranch",

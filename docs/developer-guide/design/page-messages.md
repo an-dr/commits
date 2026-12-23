@@ -39,7 +39,7 @@ To add a message:
 1. Define its types in `packages/core-protocol/src`: a query in `git/queries.types.ts`, an action in `git/actions.types.ts`, anything else in `types.ts`.
 2. Handle the answer in `packages/core-ui-graph-view/src/main.ts`.
 3. Add its texts to `l10nContract.ts` in `core-protocol` and `l10n.ts` in `webview-shell`. To show it as running work, name it in `ACTIVITY_LABELS` in `activityIndicator.ts`.
-4. For an action, add a variant to `Action` in `crates/core/src/action.rs`; the desktop host then answers it. For the extension, name it in `ACTIONS` in `messageHandler.ts`, and in `REPO_CHANGING_COMMANDS` in `graphSurface.ts` when it changes the repository.
+4. For an action, add a variant to `Action` in `crates/core/src/action.rs`; the desktop host then answers it. For the extension, name it in `ACTIONS` in `messageHandler.ts`; the other views then refresh after it.
 5. For a query about Git, add a variant to `Query` in `crates/core/src/query.rs`. Then route it in both hosts: in `receive_page_json` in `core.rs`, and in `QUERIES` in `messageHandler.ts`.
 6. Test it in both hosts, as [Testing](../contributing/testing.md) describes.
 

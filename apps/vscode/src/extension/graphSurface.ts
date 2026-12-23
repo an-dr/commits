@@ -5,7 +5,7 @@ import type { AgentStatusItem } from "@/ai/agentStatusItem";
 import { AvatarManager } from "@/avatarManager";
 import { Config } from "@/config";
 import { DataSource } from "@/dataSource";
-import { registerMessageHandlers } from "@/extension/messageHandler";
+import { ACTIONS, registerMessageHandlers } from "@/extension/messageHandler";
 import { WebviewBridge, webviewBridgeFactory } from "@/extension/webviewBridge";
 import { buildWebviewHtml, type GraphSurfaceKind } from "@/extension/webviewHtml";
 import { ExtensionState } from "@/extensionState";
@@ -49,37 +49,9 @@ export interface GraphServices {
  * other in a loop.
  */
 const REPO_CHANGING_COMMANDS: ReadonlySet<string> = new Set([
-  "addTag",
-  "checkoutBranch",
-  "checkoutCommit",
-  "cherrypickCommit",
-  "createBranch",
-  "deleteBranch",
-  "deleteRemoteBranch",
-  "pruneLocalBranches",
-  "deleteTag",
-  "stageFiles",
-  "unstageFiles",
-  "cleanWorkingTree",
-  "discardFiles",
-  "commitChanges",
-  "mergeBranch",
-  "mergeCommit",
-  "pushTag",
-  "pullBranch",
-  "pushBranch",
-  "addRemote",
-  "renameRemote",
-  "removeRemote",
-  "setRemoteUrl",
-  "setDefaultRemote",
-  "rebase",
-  "renameBranch",
-  "resetToCommit",
-  "revertCommit",
-  "submoduleUpdate",
-  "remoteOperation",
-  "inProgressAction"
+  // The author of the next commit is no part of what a view shows of a repository.
+  ...ACTIONS.filter((action) => action !== "setAuthorIdentity"),
+  "remoteOperation"
 ]);
 
 /** A running surface. */
