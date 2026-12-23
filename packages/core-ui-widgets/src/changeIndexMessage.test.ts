@@ -9,7 +9,6 @@ const rename = (overrides: Partial<GitWorkingTreeChange>): GitWorkingTreeChange 
   staged: false,
   additions: 1,
   deletions: 0,
-  submodule: null,
   ...overrides
 });
 

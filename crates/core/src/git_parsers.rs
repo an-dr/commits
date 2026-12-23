@@ -24,7 +24,6 @@ pub struct GitWorkingTreeChange {
     pub edited_since_staged: bool,
     pub additions: Option<i64>,
     pub deletions: Option<i64>,
-    pub submodule: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -117,7 +116,6 @@ pub fn parse_working_tree_changes(
                 edited_since_staged: false,
                 additions: c.additions,
                 deletions: c.deletions,
-                submodule: None,
             });
             index += 1;
             continue;
@@ -134,7 +132,6 @@ pub fn parse_working_tree_changes(
                     edited_since_staged: false,
                     additions: c.additions,
                     deletions: c.deletions,
-                    submodule: None,
                 });
             }
             index += 1;
@@ -174,7 +171,6 @@ pub fn parse_working_tree_changes(
                     edited_since_staged: true,
                     additions: c.additions.zip(edits.additions).map(|(a, b)| a + b),
                     deletions: c.deletions.zip(edits.deletions).map(|(a, b)| a + b),
-                    submodule: None,
                 });
                 index += 1;
                 continue;
@@ -189,7 +185,6 @@ pub fn parse_working_tree_changes(
                     edited_since_staged: false,
                     additions: c.additions,
                     deletions: c.deletions,
-                    submodule: None,
                 });
             }
             if work_tree_status != b'.' {
@@ -202,7 +197,6 @@ pub fn parse_working_tree_changes(
                     edited_since_staged: false,
                     additions: c.additions,
                     deletions: c.deletions,
-                    submodule: None,
                 });
             }
         }

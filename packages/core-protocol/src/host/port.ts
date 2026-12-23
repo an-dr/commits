@@ -1,9 +1,7 @@
 /**
- * Everything the core needs from whatever application is hosting it.
- *
- * The core never imports `vscode`; it asks the host through this port instead.
- * The VS Code extension is one implementation, a standalone Git client is
- * another, and the in-memory test host is a third.
+ * What the shared parts need from the application that hosts them, one interface
+ * for each concern. They never import `vscode`. The Rust core asks its host in
+ * another way: `crates/core/src/system.rs`.
  */
 
 /** Something to stop listening with. Structurally compatible with vscode's. */
@@ -99,13 +97,4 @@ export interface UiPort {
   openExternal(url: string): Promise<boolean>;
   /** Absolute path the user chose, or null when they cancelled. */
   promptForSavePath(prompt: SavePrompt): Promise<string | null>;
-}
-
-/** The whole host surface. Grows as each concern moves onto it. */
-export interface HostPort {
-  readonly config: ConfigPort;
-  readonly storage: StoragePort;
-  readonly workspace: WorkspacePort;
-  readonly watcher: WatcherPort;
-  readonly ui: UiPort;
 }

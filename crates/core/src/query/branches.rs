@@ -8,8 +8,6 @@ use serde_json::{json, Value};
 use crate::git_parsers::{parse_remotes, parse_upstreams};
 use crate::system::{GitCommand, System};
 
-/// The network can be slow, and nothing waits for this.
-const REMOTE_TIMEOUT_MS: u32 = 60_000;
 const DEFAULT_REMOTE: [&str; 3] = ["config", "--get", "remote.pushDefault"];
 const REMOTES: [&str; 2] = ["remote", "--verbose"];
 
@@ -82,7 +80,7 @@ async fn read_remote_tags(system: &System) -> Option<BTreeMap<String, String>> {
         .into_iter()
         .find(|name| remotes.contains_key(*name))?;
 
-    let list = GitCommand::read(&["ls-remote", "--tags", "--refs", remote]).within(REMOTE_TIMEOUT_MS);
+    let list = GitCommand::read(&["ls-remote", "--tags", "--refs", remote]);
     let list = system.git(list).await.text().ok()?;
     let tags = list.lines().filter_map(|line| Some(line.split_once("\trefs/tags/")?.1));
     Some(tags.map(|tag| (tag.to_string(), remote.to_string())).collect())

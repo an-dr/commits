@@ -71,10 +71,3 @@ export interface RepoInProgressState {
   readonly rebaseContext: RebaseContext | null;
   readonly workingTreeStatus: WorkingTreeStatus | null;
 }
-
-/**
- * Repository access this query needs.
- *
- * Injected rather than taken as a Git client so the parsing below is testable
- * without a repository in each of the four in-progress states.
- */

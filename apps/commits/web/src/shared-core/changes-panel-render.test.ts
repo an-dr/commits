@@ -166,7 +166,6 @@ function change(overrides: Partial<GitWorkingTreeChange> = {}): GitWorkingTreeCh
     staged: false,
     additions: 1,
     deletions: 1,
-    submodule: null,
     ...overrides,
   };
 }

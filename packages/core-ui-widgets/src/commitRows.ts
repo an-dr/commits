@@ -1,5 +1,4 @@
 import type { GitCommitNode } from "@an-dr/commits-core-protocol/git";
-import { DEFAULT_DIFF_SIZE_LIMITS } from "@an-dr/commits-core-protocol/settings";
 import type { DiffSizeLimits } from "@an-dr/commits-core-protocol/types";
 
 import { renderAuthorVisualHtml } from "./utils/avatarVisuals";
@@ -25,9 +24,9 @@ export interface CommitRowsModel {
   /** Optional per-row indent, placing each message just past its row's active lanes. */
   rowIndent?: (index: number) => number;
   showDiff?: boolean;
-  diffDisplay?: "Size" | "Numbers";
-  /** Changed-line limits of the S, M, and L tiers; the defaults when omitted. */
-  diffSizeLimits?: DiffSizeLimits;
+  diffDisplay: "Size" | "Numbers";
+  /** Changed-line limits of the S, M, and L tiers. */
+  diffSizeLimits: DiffSizeLimits;
   showCommitted: boolean;
   showId: boolean;
   config: Config;
@@ -45,7 +44,6 @@ export interface CommitRowsModel {
  */
 export function renderCommitRows(m: CommitRowsModel): string {
     const showDiff = m.showDiff === true;
-    const diffDisplay = m.diffDisplay ?? "Size";
     let html =
         `<tr id="tableColHeaders"><th class="tableColHeader">${l10n.graph}</th>` +
         (m.showCommitted ? `<th class="tableColHeader committedCol">${l10n.dev}</th>` : "") +
@@ -129,7 +127,7 @@ export function renderCommitRows(m: CommitRowsModel): string {
         '<span class="commitMessage">' +
         (m.commits[i].hash === m.commitHead ? "<b>" + message + "</b>" : message) +
         "</span>" +
-        (showDiff ? renderDiffStat(m.commits[i], diffDisplay, m.diffSizeLimits ?? DEFAULT_DIFF_SIZE_LIMITS) : "") +
+        (showDiff ? renderDiffStat(m.commits[i], m.diffDisplay, m.diffSizeLimits) : "") +
         "</span></td>" +
         (m.showCommitted
           ? '<td class="committedCol text" title="' +
@@ -195,7 +193,7 @@ export function getCompactCommitDate(dateVal: number): string {
  */
 export function classifyDiffSize(
   totalChangedLines: number,
-  limits: DiffSizeLimits = DEFAULT_DIFF_SIZE_LIMITS
+  limits: DiffSizeLimits
 ): "S" | "M" | "L" | "XL" | null {
   if (totalChangedLines <= 0) return null;
   const small = Math.max(limits.smallToMedium, 1);
