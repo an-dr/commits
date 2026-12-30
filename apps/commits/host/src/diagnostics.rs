@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use bones_kernel::logging::{Level, LogSink, Logger};
+use bones_engine::logging::{Level, LogSink, Logger};
 
 const LOG_FILE: &str = "commits.log";
 const PREVIOUS_LOG_FILE: &str = "commits.prev.log";
@@ -26,7 +26,7 @@ const PREVIOUS_LOG_FILE: &str = "commits.prev.log";
 /// installed version folder, so `commits.log` survives across updates
 /// instead of starting over in each new version folder.
 pub fn log_path() -> Option<PathBuf> {
-    bones_kernel::install::InstallModule::new(crate::installation::config()).shared_path(LOG_FILE)
+    bones_engine::deployment::Installation::new(crate::installation::config()).shared_path(LOG_FILE)
 }
 
 /// Installs the file logger.

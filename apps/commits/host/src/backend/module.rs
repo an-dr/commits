@@ -2,21 +2,26 @@
 
 use std::path::Path;
 
-use bones_kernel::bus::{Bus, Envelope, Handler, Module, ModuleContext, Registry};
-use bones_kernel::logging::Logger;
-use bones_messages::ai::{Request as AiRequest, Result as AiResult};
-use bones_messages::install::{Request as InstallRequest, Result as InstallResult};
-use bones_messages::instance::Launched;
-use bones_messages::os::{Request as OsRequest, Result as OsResult};
-use bones_messages::tick::Tick;
-use bones_messages::web::{
+use bones_engine::bus::{Bus, Envelope, Handler, Module, ModuleContext, Registry};
+use bones_engine::logging::Logger;
+use bones_engine_messages::ai::{Request as AiRequest, Result as AiResult};
+use bones_engine_messages::deployment::{
+    Request as DeploymentRequest, Result as DeploymentResult,
+};
+use bones_engine_messages::instance::Launched;
+use bones_engine_messages::os::{
+    self, ClipboardAction, ClipboardRequest, DialogAction, DialogRequest, FetchAction,
+    FetchRequest, OpenAction, OpenRequest, Reply as OsReply,
+};
+use bones_engine_messages::tick::Tick;
+use bones_engine_messages::web::{
     self, Command as WebCommand, OpenPanel, PageMessage, PanelSource, SendJson,
 };
-use bones_messages::{DecodeMessage, EncodeMessage, Message};
+use bones_engine_messages::{DecodeMessage, Message};
 
 use crate::launch::LaunchData;
 
-use super::core::{BusCommand, CommitsCore};
+use super::core::{BusCommand, CommitsCore, OsCommand};
 
 const OWNER: &str = "commits";
 const PANEL: &str = "main";
@@ -27,6 +32,7 @@ pub struct CommitsModule {
     logger: Logger,
     bus: Option<Bus>,
     registry: Option<Registry>,
+    os_reply_topic: String,
     opened: bool,
     handoff_sequence: u32,
 }
@@ -39,6 +45,7 @@ impl CommitsModule {
             logger,
             bus: None,
             registry: None,
+            os_reply_topic: os::reply_topic(OWNER),
             opened: false,
             handoff_sequence: 0,
         }
@@ -73,44 +80,72 @@ impl CommitsModule {
                 request_id,
                 action,
                 value,
-            } => {
-                let payload = OsRequest {
-                    request_id,
-                    action,
-                    value: &value,
+            } => match action {
+                OsCommand::WriteClipboard => {
+                    bus.publish_message(
+                        OWNER,
+                        &ClipboardRequest {
+                            request_id,
+                            action: ClipboardAction::Write,
+                            value: &value,
+                        },
+                    );
                 }
-                .encode();
-                bus.publish(Envelope {
-                    topic: OsRequest::TOPIC.into(),
-                    sender: OWNER.into(),
-                    correlation: Some(u64::from(request_id)),
-                    payload,
-                });
-            }
+                OsCommand::OpenUrl => {
+                    bus.publish_message(
+                        OWNER,
+                        &OpenRequest {
+                            request_id,
+                            action: OpenAction::Url,
+                            value: &value,
+                        },
+                    );
+                }
+                OsCommand::OpenDirectory => {
+                    bus.publish_message(
+                        OWNER,
+                        &OpenRequest {
+                            request_id,
+                            action: OpenAction::Directory,
+                            value: &value,
+                        },
+                    );
+                }
+                OsCommand::PickFolder => {
+                    bus.publish_message(
+                        OWNER,
+                        &DialogRequest {
+                            request_id,
+                            action: DialogAction::PickFolder,
+                            value: &value,
+                        },
+                    );
+                }
+                OsCommand::FetchUrl => {
+                    bus.publish_message(
+                        OWNER,
+                        &FetchRequest {
+                            request_id,
+                            action: FetchAction::Url,
+                            value: &value,
+                        },
+                    );
+                }
+            },
             BusCommand::Ai {
                 request_id,
                 request,
             } => {
-                let payload = AiRequest {
-                    request_id,
-                    request: &request,
-                }
-                .encode();
-                bus.publish(Envelope {
-                    topic: AiRequest::TOPIC.into(),
-                    sender: OWNER.into(),
-                    correlation: Some(u64::from(request_id)),
-                    payload,
-                });
+                bus.publish_message(
+                    OWNER,
+                    &AiRequest {
+                        request_id,
+                        request: &request,
+                    },
+                );
             }
-            BusCommand::Install { request_id, action } => {
-                let payload = InstallRequest { request_id, action }.encode();
-                bus.publish(Envelope {
-                    topic: InstallRequest::TOPIC.into(),
-                    sender: OWNER.into(),
-                    correlation: Some(u64::from(request_id)),
-                    payload,
-                });
+            BusCommand::Deployment { request_id, action } => {
+                bus.publish_message(OWNER, &DeploymentRequest { request_id, action });
             }
         }
     }
@@ -139,14 +174,14 @@ impl Handler for CommitsModule {
                     }
                 }
             }
-            OsResult::TOPIC => {
-                if let Ok(res) = OsResult::decode(&envelope.payload) {
+            topic if topic == self.os_reply_topic => {
+                if let Ok(res) = OsReply::decode(&envelope.payload) {
                     self.core
                         .receive_os_result(res.request_id, res.accepted, res.value, res.error);
                 }
             }
-            InstallResult::TOPIC => {
-                if let Ok(res) = InstallResult::decode(&envelope.payload) {
+            DeploymentResult::TOPIC => {
+                if let Ok(res) = DeploymentResult::decode(&envelope.payload) {
                     self.core
                         .receive_install_result(res.request_id, res.outcome);
                 }
@@ -183,8 +218,8 @@ impl Module for CommitsModule {
     fn init(&mut self, context: &mut ModuleContext) -> Result<(), String> {
         context.subscribe(Tick::TOPIC);
         context.subscribe(PageMessage::TOPIC);
-        context.subscribe(OsResult::TOPIC);
-        context.subscribe(InstallResult::TOPIC);
+        context.subscribe(&self.os_reply_topic);
+        context.subscribe(DeploymentResult::TOPIC);
         context.subscribe(AiResult::TOPIC);
         context.subscribe(Launched::TOPIC);
         self.bus = context.get_service::<Bus>().cloned();
@@ -198,5 +233,15 @@ impl Module for CommitsModule {
 
     fn shutdown(&mut self) {
         self.core.shutdown();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn subscribes_to_caller_private_os_reply_topic() {
+        assert_eq!(os::reply_topic(OWNER), "os/commits/reply");
     }
 }

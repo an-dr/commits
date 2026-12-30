@@ -70,13 +70,13 @@ mod tests {
         fs::create_dir_all(&workspace).unwrap();
         for (name, _) in PLUGINS {
             let path = version.join("agent-plugins").join(name);
-            let plugin = bones_ai::Plugin::read(&path).unwrap();
+            let plugin = bones_engine_lib_ai::Plugin::read(&path).unwrap();
             assert_eq!(plugin.name, name);
             assert!(!plugin.skills.is_empty());
             // The line without which an agent may never report its progress.
             assert_eq!(plugin.instructions.is_some(), name == "transparent-agent");
-            bones_ai::install_in_workspace(&plugin, &workspace, false).unwrap();
+            bones_engine_lib_ai::install_in_workspace(&plugin, &workspace, false).unwrap();
         }
-        assert_eq!(bones_ai::check_workspace(&workspace), []);
+        assert_eq!(bones_engine_lib_ai::check_workspace(&workspace), []);
     }
 }

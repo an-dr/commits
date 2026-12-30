@@ -41,14 +41,14 @@ pub fn run_tool(run: &ToolRun) -> Result<(), String> {
         return Err(String::from("a tool run names no program"));
     }
     let args = materialize_tool_args(run, &std::env::temp_dir())?;
-    match bones_kernel::launch::launch(&bones_kernel::launch::Program {
+    match bones_engine::launch::launch(&bones_engine::launch::Program {
         program: run.program.clone(),
         args,
         cwd: std::env::current_dir().map_err(|error| error.to_string())?,
         env: Vec::new(),
     })? {
-        bones_kernel::launch::Launched::Started => Ok(()),
-        bones_kernel::launch::Launched::NotFound { searched } => {
+        bones_engine::launch::Launched::Started => Ok(()),
+        bones_engine::launch::Launched::NotFound { searched } => {
             Err(format!("could not find {searched}"))
         }
     }

@@ -7,7 +7,7 @@ license = "MIT"
 [dependencies]
 # Process launching comes through the engine facade (bones ADR-030); default
 # features off so this crate never drags in the presentation stack.
-bones-kernel = { path = "../../vendor/bones/crates/bones-kernel", default-features = false, features = ["launch"] }
+bones-engine = { workspace = true, features = ["launch"] }
 serde_json = "1.0"
 # "tls" (rustls + bundled webpki-roots), not "native-tls": ureq's own docs
 # say native-tls "must be configured via the AgentBuilder... never used by

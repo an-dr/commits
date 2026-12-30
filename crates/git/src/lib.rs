@@ -1,7 +1,7 @@
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
-use bones_kernel::logging::Logger;
+use bones_engine::logging::Logger;
 
 mod limiter;
 pub mod process_runner;

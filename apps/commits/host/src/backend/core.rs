@@ -11,10 +11,9 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Arc;
 use std::thread;
 
-use bones_kernel::ai::Workspace;
-use bones_kernel::logging::Logger;
-use bones_messages::install::{Action as InstallAction, Outcome as InstallOutcome};
-use bones_messages::os::Action as OsAction;
+use bones_engine::ai::Workspace;
+use bones_engine::logging::Logger;
+use bones_engine_messages::deployment::{Action as DeploymentAction, Outcome as DeploymentOutcome};
 use commits_git::GitRunner;
 use commits_os::{PromptPoller, ToolBlob, ToolRun};
 use commits_watcher::{RepoWatcher, WatchEvent, WatchKind};
@@ -42,17 +41,27 @@ use super::working_tree_actions::run_action;
 
 const COMMITS_REPO_URL: &str = "https://github.com/an-dr/commits.git";
 
+/// Desktop OS operations Commits sends over the split `os/*` topics.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OsCommand {
+    WriteClipboard,
+    OpenUrl,
+    OpenDirectory,
+    PickFolder,
+    FetchUrl,
+}
+
 /// Outbound bones bus requests emitted by `CommitsCore` for `CommitsModule` to publish.
 #[derive(Debug, Clone)]
 pub enum BusCommand {
     Os {
         request_id: u32,
-        action: OsAction,
+        action: OsCommand,
         value: String,
     },
-    Install {
+    Deployment {
         request_id: u32,
-        action: InstallAction,
+        action: DeploymentAction,
     },
     /// One operation of the bones ai module, as JSON.
     Ai { request_id: u32, request: String },
@@ -295,8 +304,8 @@ impl CommitsCore {
             self.install_status = String::from("ready");
         }
         self.send_install_status("");
-        self.queue_install(InstallAction::Check, PendingInstallKind::Check);
-        self.queue_install(InstallAction::LastApplied, PendingInstallKind::LastApplied);
+        self.queue_install(DeploymentAction::Check, PendingInstallKind::Check);
+        self.queue_install(DeploymentAction::LastApplied, PendingInstallKind::LastApplied);
 
         // Apply startup launch or restore last active repository.
         if let Some(launch) = self.startup_launch.take() {
@@ -505,7 +514,7 @@ impl CommitsCore {
             }
             "standaloneChooseRepository" => {
                 self.queue_os(
-                    OsAction::PickFolder,
+                    OsCommand::PickFolder,
                     String::from("Open Git Repository"),
                     PendingOsKind::PickFolder,
                 );
@@ -529,7 +538,7 @@ impl CommitsCore {
                 if let Ok(status) = self.commits_repo.status() {
                     if status.exists {
                         self.queue_os(
-                            OsAction::OpenDirectory,
+                            OsCommand::OpenDirectory,
                             status.path,
                             PendingOsKind::RevealCommitsRepo,
                         );
@@ -547,7 +556,7 @@ impl CommitsCore {
                         "ready": false,
                         "message": "Downloading update…",
                     }));
-                    self.queue_install(InstallAction::Stage, PendingInstallKind::Stage);
+                    self.queue_install(DeploymentAction::Stage, PendingInstallKind::Stage);
                 }
             }
             "standaloneInstall" => {
@@ -558,7 +567,7 @@ impl CommitsCore {
                         .unwrap_or(true);
                     self.send_install_status("Installing…");
                     self.queue_install(
-                        InstallAction::Install,
+                        DeploymentAction::Install,
                         PendingInstallKind::Install { register },
                     );
                 }
@@ -574,7 +583,7 @@ impl CommitsCore {
             "standaloneRevealInstallation" => {
                 if let Some(folder) = installation::folder().filter(|folder| folder.is_dir()) {
                     self.queue_os(
-                        OsAction::OpenDirectory,
+                        OsCommand::OpenDirectory,
                         folder.display().to_string(),
                         PendingOsKind::RevealInstallation,
                     );
@@ -583,13 +592,13 @@ impl CommitsCore {
             "standaloneRegister" => {
                 if self.install_registration == "unregistered" {
                     self.send_install_status("Registering…");
-                    self.queue_install(InstallAction::Register, PendingInstallKind::Register);
+                    self.queue_install(DeploymentAction::Register, PendingInstallKind::Register);
                 }
             }
             "standaloneUnregister" => {
                 if self.install_registration == "registered" {
                     self.send_install_status("Unregistering…");
-                    self.queue_install(InstallAction::Unregister, PendingInstallKind::Unregister);
+                    self.queue_install(DeploymentAction::Unregister, PendingInstallKind::Unregister);
                 }
             }
             "credentialResponse" => {
@@ -685,7 +694,7 @@ impl CommitsCore {
                     .unwrap_or("")
                     .to_string();
                 self.queue_os(
-                    OsAction::WriteClipboard,
+                    OsCommand::WriteClipboard,
                     data,
                     PendingOsKind::CopyToClipboard { kind },
                 );
@@ -696,7 +705,7 @@ impl CommitsCore {
                     .and_then(Value::as_str)
                     .unwrap_or("")
                     .to_string();
-                self.queue_os(OsAction::OpenUrl, url, PendingOsKind::OpenExternalUrl);
+                self.queue_os(OsCommand::OpenUrl, url, PendingOsKind::OpenExternalUrl);
             }
             "getRelativeTimeDiff" => {
                 self.send_page(json!({ "command": "getRelativeTimeDiff", "value": "" }));
@@ -706,7 +715,7 @@ impl CommitsCore {
                     if !email.trim().is_empty() {
                         let url = gravatar_url(email, Unknown::NotFound);
                         self.queue_os(
-                            OsAction::FetchUrl,
+                            OsCommand::FetchUrl,
                             url,
                             PendingOsKind::FetchAvatar {
                                 email: email.to_string(),
@@ -779,13 +788,13 @@ impl CommitsCore {
         }
     }
 
-    pub fn receive_install_result(&mut self, request_id: u32, outcome: InstallOutcome<'_>) {
+    pub fn receive_install_result(&mut self, request_id: u32, outcome: DeploymentOutcome<'_>) {
         let Some(kind) = self.pending_install.remove(&request_id) else {
             return;
         };
         match kind {
             PendingInstallKind::Check => match outcome {
-                InstallOutcome::Available { version } => {
+                DeploymentOutcome::Available { version } => {
                     self.update_available_version = Some(version.to_string());
                     self.send_page(json!({
                         "command": "standaloneUpdateStatus",
@@ -795,13 +804,13 @@ impl CommitsCore {
                         "message": "",
                     }));
                 }
-                InstallOutcome::UpToDate | InstallOutcome::Failed { .. } => {}
+                DeploymentOutcome::UpToDate | DeploymentOutcome::Failed { .. } => {}
                 _ => {}
             },
             PendingInstallKind::Stage => {
                 self.staging_update = false;
                 match outcome {
-                    InstallOutcome::Staged { version } => {
+                    DeploymentOutcome::Staged { version } => {
                         self.send_page(json!({
                             "command": "standaloneUpdateStatus",
                             "available": true,
@@ -810,7 +819,7 @@ impl CommitsCore {
                             "message": format!("Update {version} ready. Restart Commits to apply."),
                         }));
                     }
-                    InstallOutcome::Failed { reason } => {
+                    DeploymentOutcome::Failed { reason } => {
                         let version = self.update_available_version.clone().unwrap_or_default();
                         self.send_page(json!({
                             "command": "standaloneUpdateStatus",
@@ -824,7 +833,7 @@ impl CommitsCore {
                 }
             }
             PendingInstallKind::LastApplied => {
-                if let InstallOutcome::LastApplied {
+                if let DeploymentOutcome::LastApplied {
                     previous: Some(prev),
                     current,
                 } = outcome
@@ -835,7 +844,7 @@ impl CommitsCore {
                 }
             }
             PendingInstallKind::Install { register } => match outcome {
-                InstallOutcome::Installed { fresh } => {
+                DeploymentOutcome::Installed { fresh } => {
                     self.install_status = if fresh {
                         String::from("done")
                     } else {
@@ -843,24 +852,24 @@ impl CommitsCore {
                     };
                     if register {
                         self.queue_install(
-                            InstallAction::Register,
+                            DeploymentAction::Register,
                             PendingInstallKind::RegisterAfterInstall { fresh },
                         );
                         return;
                     }
                     self.send_install_status(installed_message(fresh));
                 }
-                InstallOutcome::Failed { reason } => {
+                DeploymentOutcome::Failed { reason } => {
                     self.send_install_status(reason);
                 }
                 _ => {}
             },
             PendingInstallKind::RegisterAfterInstall { fresh } => match outcome {
-                InstallOutcome::Registered { registered } => {
+                DeploymentOutcome::Registered { registered } => {
                     self.set_registered(registered);
                     self.send_install_status(installed_message(fresh));
                 }
-                InstallOutcome::Failed { reason } => {
+                DeploymentOutcome::Failed { reason } => {
                     self.send_install_status(&format!(
                         "Installed, but registration failed: {reason}"
                     ));
@@ -868,21 +877,21 @@ impl CommitsCore {
                 _ => {}
             },
             PendingInstallKind::Register => match outcome {
-                InstallOutcome::Registered { registered } => {
+                DeploymentOutcome::Registered { registered } => {
                     self.set_registered(registered);
                     self.send_install_status("Registered with desktop.");
                 }
-                InstallOutcome::Failed { reason } => {
+                DeploymentOutcome::Failed { reason } => {
                     self.send_install_status(reason);
                 }
                 _ => {}
             },
             PendingInstallKind::Unregister => match outcome {
-                InstallOutcome::Registered { registered } => {
+                DeploymentOutcome::Registered { registered } => {
                     self.set_registered(registered);
                     self.send_install_status("Unregistered from desktop.");
                 }
-                InstallOutcome::Failed { reason } => {
+                DeploymentOutcome::Failed { reason } => {
                     self.send_install_status(reason);
                 }
                 _ => {}
@@ -1583,7 +1592,7 @@ impl CommitsCore {
         id
     }
 
-    fn queue_os(&mut self, action: OsAction, value: String, kind: PendingOsKind) {
+    fn queue_os(&mut self, action: OsCommand, value: String, kind: PendingOsKind) {
         let request_id = self.next_bus_id();
         self.pending_os.insert(request_id, kind);
         self.outbound_bus.push(BusCommand::Os {
@@ -1593,11 +1602,11 @@ impl CommitsCore {
         });
     }
 
-    fn queue_install(&mut self, action: InstallAction, kind: PendingInstallKind) {
+    fn queue_install(&mut self, action: DeploymentAction, kind: PendingInstallKind) {
         let request_id = self.next_bus_id();
         self.pending_install.insert(request_id, kind);
         self.outbound_bus
-            .push(BusCommand::Install { request_id, action });
+            .push(BusCommand::Deployment { request_id, action });
     }
 
     fn queue_ai(&mut self, request: String, kind: PendingAiKind) {

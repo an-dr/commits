@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use bones_kernel::ai::Setup;
+use bones_engine::ai::Setup;
 
 /// Folder beside the executable, staged by `xtask/src/dist.rs`.
 const FOLDER: &str = "agent-plugins";
@@ -38,7 +38,7 @@ fn offered(folder: &Path) -> Setup {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bones_kernel::ai::{Request, Response};
+    use bones_engine::ai::{Request, Response};
 
     #[test]
     fn offers_what_was_staged() {

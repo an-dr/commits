@@ -7,7 +7,7 @@ license = "MIT"
 [dependencies]
 # Logging comes through the engine facade (bones ADR-030); default features off
 # so this crate never drags in the presentation stack.
-bones-kernel = { path = "../../vendor/bones/crates/bones-kernel", default-features = false }
+bones-engine = { workspace = true }
 
 
 [dev-dependencies]
