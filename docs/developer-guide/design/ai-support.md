@@ -13,9 +13,9 @@ Installs skills into the user's AI coding tools, and shows the progress an agent
 ```mermaid
 flowchart TB
   app["Desktop app"] --> module["bones ai module"]
-  ext["VS Code extension"] --> command["bones-ai command"]
-  module --> library["bones-ai library"]
-  command --> library
+  ext["VS Code extension"] --> wasm["@bones-engine/lib-ai (WASM)"]
+  module --> library["bones-engine-lib-ai"]
+  wasm --> library
   library --> files[("skills, AGENTS.md")]
 ```
 
@@ -38,12 +38,12 @@ Each host passes on the text of the report files, and one reader in the shared T
 
 ## Interfaces
 
-| Part                          | Responsibility                                                                                                                                | Lives in                                                  |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Skills                        | What an agent is told about Commits, as Agent Plugins packages                                                                                | `assets/agent-plugins/`                                   |
-| Setup                         | Placing, updating, checking, and removing skills                                                                                              | `vendor/bones/crates/bones-ai`                            |
-| Transparent Agent             | The standard an agent follows to report its work, and the plugin that teaches it                                                              | `vendor/transparent-agent/`                               |
-| Report reader                 | What the progress files say, and whether the agent went silent                                                                                | `packages/core-protocol`                                  |
-| Install window                | Asking what to install where                                                                                                                  | `apps/commits`                                            |
-| Status and progress view      | In the status pill of the main bar and the sidebar, what an agent reports; over the graph, its whole plan and decisions                       | `packages/core-ui-widgets`, `packages/core-ui-graph-view` |
-| Workspace command, status bar | Installing for one workspace, through the command the extension ships; the same status in VS Code's status bar, which opens the progress view | `apps/vscode`                                             |
+| Part                          | Responsibility                                                                                                                  | Lives in                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Skills                        | What an agent is told about Commits, as Agent Plugins packages                                                                  | `assets/agent-plugins/`                                   |
+| Setup                         | Placing, updating, checking, and removing skills                                                                                | `bones-engine-lib-ai`, `@bones-engine/lib-ai`             |
+| Transparent Agent             | The standard an agent follows to report its work, and the plugin that teaches it                                                | `vendor/transparent-agent/`                               |
+| Report reader                 | What the progress files say, and whether the agent went silent                                                                  | `packages/core-protocol`                                  |
+| Install window                | Asking what to install where                                                                                                    | `apps/commits`                                            |
+| Status and progress view      | In the status pill of the main bar and the sidebar, what an agent reports; over the graph, its whole plan and decisions         | `packages/core-ui-widgets`, `packages/core-ui-graph-view` |
+| Workspace command, status bar | Installing for one workspace via `@bones-engine/lib-ai`; the same status in VS Code's status bar, which opens the progress view | `apps/vscode`                                             |

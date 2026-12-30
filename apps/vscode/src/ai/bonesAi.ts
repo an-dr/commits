@@ -1,32 +1,45 @@
-import { execFile } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import type { AiAnswer } from "@an-dr/commits-core-protocol/aiSetup";
+import type { LibAi } from "@bones-engine/lib-ai";
 
-const TIMEOUT_MS = 60_000;
+export interface AiRequest {
+  readonly action: "inspect" | "install" | "uninstall";
+  readonly plugins: readonly string[];
+  readonly targets: readonly ["workspace"];
+  readonly method?: "copy";
+  readonly overwriteEdited?: boolean;
+  readonly removeEdited?: boolean;
+}
+
+type LibAiModule = {
+  createLibAi: () => Promise<LibAi>;
+};
 
 /**
- * The `bones-ai` command this extension ships: the only thing here that reads
- * or writes `AGENTS.md` and skills. Staged into `ai/` by
- * `cargo xtask dist --part vscode`, for the platforms named there.
+ * Loads `@bones-engine/lib-ai` (WebAssembly) lazily to inspect, install, and
+ * remove AI skills and `AGENTS.md` sections inside a workspace. The packaged
+ * extension loads `out/lib-ai/index.mjs`; source-level tests fall back to
+ * `node_modules/@bones-engine/lib-ai/dist/index.mjs`.
  */
 export class BonesAi {
-  private readonly command: string;
   private readonly pluginsFolder: string;
+  private readonly moduleUrl: string;
+  private instance: Promise<LibAi> | null = null;
 
-  constructor(
-    extensionPath: string,
-    private readonly platform = `${process.platform}-${process.arch}`
-  ) {
-    const name = platform.startsWith("win32-") ? "bones-ai.exe" : "bones-ai";
-    this.command = path.join(extensionPath, "ai", "bin", platform, name);
+  constructor(extensionPath: string, moduleUrl?: string) {
     this.pluginsFolder = path.join(extensionPath, "ai", "agent-plugins");
-  }
-
-  /** Why there are no AI features here, or `null` when there are. */
-  public unavailable(): string | null {
-    return fs.existsSync(this.command) ? null : this.platform;
+    if (moduleUrl !== undefined) {
+      this.moduleUrl = moduleUrl;
+    } else {
+      const packaged = path.join(extensionPath, "out", "lib-ai", "index.mjs");
+      const entry = fs.existsSync(packaged)
+        ? packaged
+        : path.join(extensionPath, "node_modules", "@bones-engine", "lib-ai", "dist", "index.mjs");
+      this.moduleUrl = pathToFileURL(entry).href;
+    }
   }
 
   /** The folders of the plugins this extension offers, by name. */
@@ -35,39 +48,32 @@ export class BonesAi {
     return new Map(names.map((name) => [name, path.join(this.pluginsFolder, name)]));
   }
 
-  /** Runs one operation. A failure is an answer with an `error`, not a throw. */
-  public run(args: readonly string[]): Promise<AiAnswer> {
-    this.makeExecutable();
-    return new Promise((resolve) => {
-      execFile(
-        this.command,
-        [...args],
-        { timeout: TIMEOUT_MS, windowsHide: true },
-        (error, stdout, stderr) => {
-          try {
-            // It prints an answer also when it exits with a failure.
-            resolve(JSON.parse(stdout));
-          } catch {
-            resolve({ error: stderr.trim() || error?.message || "bones-ai gave no answer" });
-          }
-        }
-      );
-    });
+  /** Runs one operation in the given workspace. A failure is an answer with an `error`, not a throw. */
+  public async perform(request: AiRequest, workspace: string): Promise<AiAnswer> {
+    try {
+      const libAi = await this.load();
+      const setup = {
+        plugins: [...this.plugins().values()],
+        workspace
+      };
+      return JSON.parse(libAi.performJson(setup, JSON.stringify(request))) as AiAnswer;
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
   }
 
-  /** A package built or unpacked on Windows has lost the permission. */
-  private makeExecutable() {
-    if (process.platform === "win32") {
-      return;
+  private load(): Promise<LibAi> {
+    if (this.instance === null) {
+      // Dynamic import with a runtime file:// URL preserves ESM resolution of
+      // the sibling WASM modules inside `out/lib-ai/wasm/`.
+      const loaded = (import(this.moduleUrl) as Promise<LibAiModule>).then((mod) =>
+        mod.createLibAi()
+      );
+      this.instance = loaded.catch((error: unknown) => {
+        this.instance = null;
+        throw error;
+      });
     }
-    try {
-      fs.accessSync(this.command, fs.constants.X_OK);
-    } catch {
-      try {
-        fs.chmodSync(this.command, 0o755);
-      } catch {
-        // Running it then says what is wrong.
-      }
-    }
+    return this.instance;
   }
 }

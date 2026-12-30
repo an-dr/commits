@@ -1,10 +1,10 @@
 import { isPlaced, type AiAnswer, type ChangedPlugin } from "@an-dr/commits-core-protocol/aiSetup";
 import * as vscode from "vscode";
 
-import type { BonesAi } from "@/ai/bonesAi";
+import type { AiRequest, BonesAi } from "@/ai/bonesAi";
 import { showErrorMessage } from "@/utils";
 
-type Runner = Pick<BonesAi, "run" | "plugins" | "unavailable">;
+type Runner = Pick<BonesAi, "perform" | "plugins">;
 
 /**
  * The commands that put skills for AI agents into one workspace and take them
@@ -13,16 +13,19 @@ type Runner = Pick<BonesAi, "run" | "plugins" | "unavailable">;
 export function createAiCommands(bonesAi: Runner) {
   return {
     addAiSupport: async () => {
-      const root = await pickWorkspace(bonesAi);
+      const root = await pickWorkspace();
       if (root === null) {
         return;
       }
-      const args = (edited: boolean) => [
-        "install",
-        ...operands(bonesAi, root),
-        ...(edited ? ["--overwrite-edited"] : [])
-      ];
-      const done = await runWithEdited(bonesAi, args, vscode.l10n.t("Replace Them"));
+      const plugins = [...bonesAi.plugins().keys()];
+      const request = (edited: boolean): AiRequest => ({
+        action: "install",
+        plugins,
+        targets: ["workspace"],
+        method: "copy",
+        overwriteEdited: edited
+      });
+      const done = await runWithEdited(bonesAi, root, request, vscode.l10n.t("Replace Them"));
       if (!done) {
         return;
       }
@@ -38,11 +41,15 @@ export function createAiCommands(bonesAi: Runner) {
     },
 
     removeAiSupport: async () => {
-      const root = await pickWorkspace(bonesAi);
+      const root = await pickWorkspace();
       if (root === null) {
         return;
       }
-      const found = await bonesAi.run(["inspect", ...operands(bonesAi, root)]);
+      const plugins = [...bonesAi.plugins().keys()];
+      const found = await bonesAi.perform(
+        { action: "inspect", plugins, targets: ["workspace"] },
+        root
+      );
       const error = errorOf(found);
       if (error !== null) {
         await showErrorMessage(vscode.l10n.t("AI support is not available: {0}", error));
@@ -54,12 +61,13 @@ export function createAiCommands(bonesAi: Runner) {
         );
         return;
       }
-      const args = (edited: boolean) => [
-        "uninstall",
-        ...operands(bonesAi, root),
-        ...(edited ? ["--remove-edited"] : [])
-      ];
-      const done = await runWithEdited(bonesAi, args, vscode.l10n.t("Remove Them"));
+      const request = (edited: boolean): AiRequest => ({
+        action: "uninstall",
+        plugins,
+        targets: ["workspace"],
+        removeEdited: edited
+      });
+      const done = await runWithEdited(bonesAi, root, request, vscode.l10n.t("Remove Them"));
       if (done) {
         await vscode.window.showInformationMessage(
           vscode.l10n.t("The AI support was removed from this workspace.")
@@ -69,17 +77,7 @@ export function createAiCommands(bonesAi: Runner) {
   };
 }
 
-async function pickWorkspace(bonesAi: Runner): Promise<string | null> {
-  const platform = bonesAi.unavailable();
-  if (platform !== null) {
-    await showErrorMessage(
-      vscode.l10n.t(
-        "AI support is available on Windows (x64, ARM64) and Linux (x64), not on {0}.",
-        platform
-      )
-    );
-    return null;
-  }
+async function pickWorkspace(): Promise<string | null> {
   const folders = vscode.workspace.workspaceFolders ?? [];
   if (folders.length === 0) {
     await showErrorMessage(vscode.l10n.t("Open a folder first: AI support is added to it."));
@@ -89,22 +87,17 @@ async function pickWorkspace(bonesAi: Runner): Promise<string | null> {
   return folder?.uri.fsPath ?? null;
 }
 
-/** Every skill in one go: they are one set, so there is nothing to pick. */
-function operands(bonesAi: Runner, root: string): string[] {
-  const plugins = [...bonesAi.plugins().values()].flatMap((folder) => ["--plugin", folder]);
-  return [...plugins, "--target", "workspace", "--workspace", root];
-}
-
 /**
- * Runs `args(false)`, and `args(true)` too if the user gives up the edits that
+ * Runs `request(false)`, and `request(true)` too if the user gives up the edits that
  * kept skills from changing. Says what failed; resolves to whether nothing did.
  */
 async function runWithEdited(
   bonesAi: Runner,
-  args: (edited: boolean) => string[],
+  root: string,
+  request: (edited: boolean) => AiRequest,
   proceed: string
 ): Promise<boolean> {
-  let answer = await bonesAi.run(args(false));
+  let answer = await bonesAi.perform(request(false), root);
   const kept = keptEdited(answer.changed ?? []);
   if (errorOf(answer) === null && kept.length > 0) {
     const choice = await vscode.window.showWarningMessage(
@@ -112,7 +105,7 @@ async function runWithEdited(
       proceed
     );
     if (choice === proceed) {
-      answer = await bonesAi.run(args(true));
+      answer = await bonesAi.perform(request(true), root);
     }
   }
   const error = errorOf(answer);

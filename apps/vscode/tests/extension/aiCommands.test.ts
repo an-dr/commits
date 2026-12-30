@@ -25,18 +25,17 @@ vi.mock("vscode", () => ({
 }));
 vi.mock("@/utils", () => ({ showErrorMessage: mock.showError }));
 
+import type { AiRequest } from "@/ai/bonesAi";
 import { createAiCommands } from "@/ai/workspaceCommands";
 
 const NAMES = ["commits", "transparent-agent"];
-const SKILLS = NAMES.flatMap((name) => ["--plugin", `/ext/${name}`]);
-const ALL = [...SKILLS, "--target", "workspace", "--workspace", "/work"];
 
-/** A `bones-ai` whose workspace has `placed`, and which keeps edited skills. */
+/** A fake `BonesAi` whose workspace has `placed`, and which keeps edited skills. */
 function fakeBonesAi(placed: string[], options: { edited?: boolean; error?: string } = {}) {
-  const calls: string[][] = [];
-  const run = (args: readonly string[]): Promise<AiAnswer> => {
+  const calls: Array<{ request: AiRequest; workspace: string }> = [];
+  const perform = (request: AiRequest, workspace: string): Promise<AiAnswer> => {
     const entry = { target: "workspace", servers: [] };
-    if (args[0] === "inspect") {
+    if (request.action === "inspect") {
       const installed = NAMES.map((plugin) => ({
         ...entry,
         plugin,
@@ -44,16 +43,15 @@ function fakeBonesAi(placed: string[], options: { edited?: boolean; error?: stri
       }));
       return Promise.resolve({ installed });
     }
-    calls.push([...args]);
-    const keeps = options.edited === true && !args.some((arg) => arg.endsWith("-edited"));
+    calls.push({ request, workspace });
+    const keeps = options.edited === true && !request.overwriteEdited && !request.removeEdited;
     const skills = [{ name: "commits-app", action: keeps ? "kept-edited" : "updated" }];
     const changed = [{ ...entry, plugin: "commits", skills, error: options.error }];
     return Promise.resolve({ changed });
   };
   const commands = createAiCommands({
-    run,
-    plugins: () => new Map(NAMES.map((name) => [name, `/ext/${name}`])),
-    unavailable: () => null
+    perform,
+    plugins: () => new Map(NAMES.map((name) => [name, `/ext/${name}`]))
   });
   return { calls, commands };
 }
@@ -69,7 +67,18 @@ describe("AI support commands", () => {
 
     await commands.addAiSupport();
 
-    expect(calls).toEqual([["install", ...ALL]]);
+    expect(calls).toEqual([
+      {
+        request: {
+          action: "install",
+          plugins: NAMES,
+          targets: ["workspace"],
+          method: "copy",
+          overwriteEdited: false
+        },
+        workspace: "/work"
+      }
+    ]);
     expect(mock.showError).not.toHaveBeenCalled();
   });
 
@@ -82,13 +91,32 @@ describe("AI support commands", () => {
     const replaced = fakeBonesAi([], { edited: true });
     mock.showWarningMessage.mockResolvedValueOnce("Replace Them");
     await replaced.commands.addAiSupport();
-    expect(replaced.calls[1]).toEqual(["install", ...ALL, "--overwrite-edited"]);
+    expect(replaced.calls[1]).toEqual({
+      request: {
+        action: "install",
+        plugins: NAMES,
+        targets: ["workspace"],
+        method: "copy",
+        overwriteEdited: true
+      },
+      workspace: "/work"
+    });
   });
 
   it("removes every skill, and does nothing in a workspace without any", async () => {
     const some = fakeBonesAi(["commits"]);
     await some.commands.removeAiSupport();
-    expect(some.calls).toEqual([["uninstall", ...ALL]]);
+    expect(some.calls).toEqual([
+      {
+        request: {
+          action: "uninstall",
+          plugins: NAMES,
+          targets: ["workspace"],
+          removeEdited: false
+        },
+        workspace: "/work"
+      }
+    ]);
 
     const none = fakeBonesAi([]);
     await none.commands.removeAiSupport();

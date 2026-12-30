@@ -17,7 +17,7 @@ Let the AI agents you already use work with your code reviews, and see what they
 
 In a workspace that has a `CLAUDE.md`, Claude Code reads that file instead; add the line `@AGENTS.md` to it.
 
-Available on Windows (x64, ARM64) and Linux (x64), also in WSL, SSH, and dev containers there. To give the skills to every AI tool on the computer instead, install the [desktop app](#desktop-app).
+Requires VS Code 1.100 or newer (Node 22+) and works on Windows, macOS, and Linux, including WSL, SSH, and dev containers. To give the skills to every AI tool on the computer instead, install the [desktop app](#desktop-app).
 
 ## Features
 

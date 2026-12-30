@@ -61,6 +61,7 @@
     "@an-dr/commits-core-ui-graph-view": "file:../../packages/core-ui-graph-view",
     "@an-dr/commits-core-ui-widgets": "file:../../packages/core-ui-widgets",
     "@an-dr/commits-webview-shell": "file:../../packages/webview-shell",
+    "@bones-engine/lib-ai": "^1.0.0",
     "highlight.js": "^11.12.0",
     "simple-git": "^3.36.0"
   },
@@ -599,7 +600,7 @@
   ],
   "icon": "resources/icon.png",
   "engines": {
-    "vscode": "^1.98.0"
+    "vscode": "^1.100.0"
   },
   "packageManager": "npm@11.6.2"
 }

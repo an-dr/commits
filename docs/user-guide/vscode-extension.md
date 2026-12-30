@@ -1,6 +1,6 @@
 # VS Code extension
 
-What the extension adds around the graph. The graph itself, [commit details](commit-details.md), and reviews are the same as in the desktop app. To install it, see [its README](../../apps/vscode/README.md#installation).
+What the extension adds around the graph. Requires VS Code 1.100 or newer (Node 22+). The graph itself, [commit details](commit-details.md), and reviews are the same as in the desktop app. To install it, see [its README](../../apps/vscode/README.md#installation).
 
 ## Where to find it
 
