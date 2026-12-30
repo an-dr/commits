@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [6.0.0] - 2026-12-31
+
 ### Changed
 
 - **Breaking:** minimum VS Code version is now `1.100.0` (Node 22+) to match `@bones-engine/lib-ai`.
@@ -299,7 +301,8 @@ panels, full-diff view modes, and 29 of the 34 retained settings.
 
 Initial release
 
-[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v5.1.0...HEAD
+[Unreleased]: https://github.com/an-dr/commits/compare/vscode-v6.0.0...HEAD
+[6.0.0]: https://github.com/an-dr/commits/releases/tag/vscode-v6.0.0
 [5.1.0]: https://github.com/an-dr/commits/releases/tag/vscode-v5.1.0
 [5.0.0]: https://github.com/an-dr/commits/releases/tag/vscode-v5.0.0
 [4.4.0]: https://github.com/an-dr/commits/releases/tag/vscode-v4.4.0
