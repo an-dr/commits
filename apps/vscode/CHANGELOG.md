@@ -4,6 +4,8 @@
 
 ### Changed
 
+- **Breaking:** minimum VS Code version is now `1.100.0` (Node 22+) to match `@bones-engine/lib-ai`.
+- Replaced the per-platform native `bones-ai` CLI executables with the portable WebAssembly package `@bones-engine/lib-ai` (`1.0.0`), enabling workspace AI setup on macOS and Linux ARM64 alongside Windows and Linux x64 with zero native binaries in the `.vsix`.
 - `commits.vsc.dateType` and `commits.vsc.showUncommittedChanges` are now `commits.dateType` and `commits.showUncommittedChanges`, because the desktop app has them too; values under the old names are still read
 - Review files are read and written only inside the repository: a `.commits` folder that is a link to another place is refused
 - The diff panel no longer loads the text of an uncommitted file over 4 MB

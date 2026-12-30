@@ -56,7 +56,6 @@
   "Commits has added no AI support to this workspace.": "Commits has added no AI support to this workspace.",
   "Remove Them": "Remove Them",
   "The AI support was removed from this workspace.": "The AI support was removed from this workspace.",
-  "AI support is available on Windows (x64, ARM64) and Linux (x64), not on {0}.": "AI support is available on Windows (x64, ARM64) and Linux (x64), not on {0}.",
   "Open a folder first: AI support is added to it.": "Open a folder first: AI support is added to it.",
   "These skills were edited and are kept as they are: {0}": "These skills were edited and are kept as they are: {0}",
   "The AI support was not changed completely: {0}": "The AI support was not changed completely: {0}",

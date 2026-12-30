@@ -5,9 +5,9 @@ use std::path::Path;
 use crate::{agent_plugins, native, parse_options, process, vscode, App, Result};
 
 pub fn run(args: &[String]) -> Result {
-    let options = parse_options(args, &["--part", "--target", "--commands"])?;
+    let options = parse_options(args, &["--part", "--target"])?;
     let part = options.get("--part").copied().unwrap_or("all");
-    if !["all", "web", "host", "core", "vscode", "vscode-ai"].contains(&part) {
+    if !["all", "web", "host", "core", "vscode"].contains(&part) {
         return Err(format!("unknown build part: {part}").into());
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
@@ -16,22 +16,10 @@ pub fn run(args: &[String]) -> Result {
         if options.contains_key("--target") {
             return Err("--target does not apply to --part vscode".into());
         }
-        let commands = match options.get("--commands") {
-            None => vscode::Commands::ThisPlatform,
-            Some(&"prebuilt") => vscode::Commands::Prebuilt,
-            Some(other) => return Err(format!("unknown --commands: {other}").into()),
-        };
-        return vscode::dist(root, commands);
-    }
-    if options.contains_key("--commands") {
-        return Err("--commands applies only to --part vscode".into());
+        return vscode::dist(root);
     }
     if part == "core" {
         return crate::core::build();
-    }
-    if part == "vscode-ai" {
-        let target = options.get("--target").ok_or("--target is required")?;
-        return vscode::build_command(root, Some(target));
     }
     let target = options.get("--target").copied();
     let windows = target.map_or(cfg!(windows), |triple| triple.contains("-windows-"));
@@ -173,8 +161,8 @@ mod tests {
             vec!["--target", "--part"],
             vec!["--unknown", "x"],
             vec!["--part", "web", "--commands", "prebuilt"],
-            vec!["--part", "vscode", "--commands", "typo"],
-            vec!["--part", "vscode-ai", "--target", "riscv64gc-unknown-linux-gnu"],
+            vec!["--part", "vscode", "--target", "riscv64gc-unknown-linux-gnu"],
+            vec!["--part", "vscode-ai", "--target", "x86_64-unknown-linux-musl"],
         ] {
             assert!(run(&args.into_iter().map(String::from).collect::<Vec<_>>()).is_err());
         }

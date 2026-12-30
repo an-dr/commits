@@ -26,6 +26,17 @@ function copyCore() {
   );
 }
 
+/**
+ * Ships `@bones-engine/lib-ai`'s ESM bundle and WASM core modules beside
+ * `out/extension.js`, keeping `import.meta.dirname` relative WASM resolution intact.
+ */
+function copyLibAi() {
+  const source = path.join(NODE_MODULES, "@bones-engine", "lib-ai", "dist");
+  const target = path.join(__dirname, "out", "lib-ai");
+  fs.rmSync(target, { recursive: true, force: true });
+  fs.cpSync(source, target, { recursive: true });
+}
+
 const esbuildProblemMatcherPlugin = {
   name: "esbuild-problem-matcher",
   setup(build) {
@@ -139,7 +150,7 @@ async function main() {
     sourcemap: !production,
     sourcesContent: false,
     platform: "node",
-    target: "es6",
+    target: "node22",
     outfile: "out/extension.js",
     external: ["vscode"],
     logLevel: "silent",
@@ -193,6 +204,7 @@ async function main() {
 
   copyAskpassShellWrapper();
   copyCore();
+  copyLibAi();
   copyWebviewStyles();
   writeTablerIconsCss();
   copySidebarStyles();
