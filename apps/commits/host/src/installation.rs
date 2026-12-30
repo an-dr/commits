@@ -1,7 +1,7 @@
 //! Commits' installation identity and read-only status; update work belongs to Bones.
 use std::sync::OnceLock;
 
-use bones_kernel::install::{AppIdentity, InstallConfig, InstallModule, ReleaseSource};
+use bones_engine::deployment::{AppIdentity, InstallConfig, Installation, ReleaseSource};
 
 pub fn identity() -> AppIdentity {
     AppIdentity {
@@ -29,13 +29,13 @@ pub struct InstallStatus {
 
 /// The folder Commits is, or would be, installed in.
 pub fn folder() -> Option<std::path::PathBuf> {
-    InstallModule::new(config()).install_dir()
+    Installation::new(config()).install_dir()
 }
 
 /// Reports whether this running build is installed at the canonical location,
 /// whether desktop integration is registered, and the app version.
 pub fn status() -> InstallStatus {
-    let upgrade = InstallModule::new(config());
+    let upgrade = Installation::new(config());
     let installed = std::env::current_exe()
         .ok()
         .and_then(|path| path.parent().map(std::path::Path::to_path_buf))
@@ -45,7 +45,7 @@ pub fn status() -> InstallStatus {
                 && running
                     .file_name()
                     .and_then(|name| name.to_str())
-                    .and_then(bones_versioning::parse_folder_name)
+                    .and_then(bones_engine_lib_deployment::versions::parse_folder_name)
                     .is_some()
         });
     InstallStatus {

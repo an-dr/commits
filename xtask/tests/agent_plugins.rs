@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use bones_ai::{check_workspace, install_in_workspace, Plugin};
+use bones_engine_lib_ai::{check_workspace, install_in_workspace, Plugin};
 
 fn plugins() -> Vec<PathBuf> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))

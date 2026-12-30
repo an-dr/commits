@@ -1,11 +1,10 @@
 //! This application's launcher: the permanent entry point installed at the
 //! install root as `commits.exe`, and the name users type.
 //!
-//! Everything it does lives in `bones_launcher`. Declaring the
-//! binary here rather than taking the engine's reference `bones-launcher` is
-//! the expected shape: the entry point carries the application's name, not
-//! the engine's, because it is what users see in Explorer and the taskbar.
-//! The layout it walks is in Docs: Self-updating the standalone app
+//! Everything it does lives in `bones_engine_lib_deployment::launcher`.
+//! Declaring the binary here keeps archive and network dependencies out of the
+//! entry point and carries the application's name in Explorer and the taskbar.
+//! The layout it walks is in Docs: Self-updating the standalone app.
 
 // Same reasoning as the app: a release build is a desktop entry point, not
 // a console tool, so Windows must not open a terminal behind it. Debug
@@ -14,7 +13,8 @@
 
 use std::path::Path;
 
-use bones_execs::launcher::report_error;
+use bones_engine_lib_deployment::launcher::report_error;
+use bones_engine_lib_deployment::versions;
 
 fn main() {
     let Some(install_dir) = std::env::current_exe()
@@ -36,7 +36,7 @@ fn main() {
     {
         let text = if args[0] == "--help" {
             // One usage text for the launcher, the parser's tests and the docs.
-            include_str!("../usage.txt").to_string()
+            include_str!("../../host/src/usage.txt").to_string()
         } else {
             let folders = std::fs::read_dir(&install_dir)
                 .into_iter()
@@ -48,12 +48,12 @@ fn main() {
                     }
                     Some((entry.path(), entry.metadata().ok()?.modified().ok()?))
                 });
-            let version = bones_versioning::order_version_folders(folders)
+            let version = versions::order_version_folders(folders)
                 .first()
                 .and_then(|path| {
                     path.file_name()?
                         .to_str()
-                        .and_then(bones_versioning::parse_folder_name)
+                        .and_then(versions::parse_folder_name)
                 })
                 .map(|version| version.to_string())
                 .unwrap_or_else(|| "unknown".into());
@@ -65,7 +65,7 @@ fn main() {
         print_response(&text);
         return;
     }
-    if let Err(error) = bones_execs::launcher::run(
+    if let Err(error) = bones_engine_lib_deployment::launcher::run(
         if cfg!(windows) {
             "commits-app.exe"
         } else {

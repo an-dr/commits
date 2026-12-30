@@ -52,15 +52,17 @@ pub fn run(args: &[String]) -> Result {
                 );
             }
         }
-        let mut command = process::cargo(&app.root);
-        if cross_windows {
-            command.arg("xwin");
+        for package in ["commits-app", "commits-launcher"] {
+            let mut command = process::cargo(&app.root);
+            if cross_windows {
+                command.arg("xwin");
+            }
+            command.args(["build", "--release", "-p", package]);
+            if let Some(target) = target {
+                command.args(["--target", target]);
+            }
+            process::run(&format!("Build {package}"), &mut command)?;
         }
-        command.args(["build", "--release", "-p", "commits-app"]);
-        if let Some(target) = target {
-            command.args(["--target", target]);
-        }
-        process::run("Build native app", &mut command)?;
         let bin_dir = target
             .map_or_else(
                 || app.target_dir.clone(),

@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use bones_kernel::logging::Logger;
-use bones_kernel::watch::Watcher as RecommendedWatcher;
+use bones_engine::logging::Logger;
+use bones_engine::watch::Watcher as RecommendedWatcher;
 
 /// How long the tree must be quiet before a burst is reported as one event.
 /// One `git commit` writes the index, several refs, a reflog and its objects;

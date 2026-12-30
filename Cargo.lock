@@ -346,8 +346,46 @@ dependencies = [
 ]
 
 [[package]]
-name = "bones-ai"
-version = "6.3.0"
+name = "bones-engine"
+version = "7.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0da8c07341af68b2bb1f4f56a4936dfce3df20842722c608f21909447f6bedc4"
+dependencies = [
+ "ab_glyph",
+ "anyhow",
+ "arboard",
+ "base64",
+ "bones-engine-lib-ai",
+ "bones-engine-lib-deployment",
+ "bones-engine-messages",
+ "dirs",
+ "egui",
+ "epaint_default_fonts",
+ "gtk",
+ "libc",
+ "native-tls",
+ "notify",
+ "open",
+ "png",
+ "pubsub-bus",
+ "raw-window-handle",
+ "rfd",
+ "sdl3",
+ "send_wrapper",
+ "serde_json",
+ "ureq",
+ "windows",
+ "windows-sys 0.61.2",
+ "winreg",
+ "wry",
+ "x11rb",
+]
+
+[[package]]
+name = "bones-engine-lib-ai"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85e6359b0cf954a7b777e6d6e776a0b92467bc7bb95cfd78152663ff72c1acd9"
 dependencies = [
  "dirs",
  "junction",
@@ -358,87 +396,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "bones-execs"
-version = "6.3.0"
-dependencies = [
- "bones-versioning",
-]
-
-[[package]]
-name = "bones-kernel"
-version = "6.3.0"
-dependencies = [
- "anyhow",
- "bones-ai",
- "bones-kernel-infra",
- "bones-kernel-launch",
- "bones-kernel-watch",
- "bones-messages",
- "bones-module-ai",
- "bones-module-devtools",
- "bones-module-install",
- "bones-module-os",
- "bones-module-renderer",
- "bones-module-single-instance",
- "bones-module-ui",
- "bones-module-web",
-]
-
-[[package]]
-name = "bones-kernel-infra"
-version = "6.3.0"
-dependencies = [
- "bones-messages",
- "pubsub-bus",
- "sdl3",
-]
-
-[[package]]
-name = "bones-kernel-launch"
-version = "6.3.0"
-dependencies = [
- "dirs",
-]
-
-[[package]]
-name = "bones-kernel-watch"
-version = "6.3.0"
-dependencies = [
- "notify",
-]
-
-[[package]]
-name = "bones-messages"
-version = "3.0.0"
-
-[[package]]
-name = "bones-module-ai"
-version = "6.3.0"
-dependencies = [
- "bones-ai",
- "bones-kernel-infra",
- "bones-messages",
-]
-
-[[package]]
-name = "bones-module-devtools"
-version = "6.3.0"
-dependencies = [
- "bones-kernel-infra",
- "bones-messages",
- "serde_json",
-]
-
-[[package]]
-name = "bones-module-install"
-version = "6.3.0"
+name = "bones-engine-lib-deployment"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "57b74ae5ab9d80661fbca8f43e311e2fcf51dff3fb69ef1cb659cb5ab61f9845"
 dependencies = [
  "base64",
- "bones-kernel-infra",
- "bones-messages",
- "bones-versioning",
  "dirs",
  "native-tls",
+ "semver",
  "serde_json",
  "sha2",
  "ureq",
@@ -447,79 +413,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "bones-module-os"
-version = "6.3.0"
-dependencies = [
- "arboard",
- "base64",
- "bones-kernel-infra",
- "bones-messages",
- "native-tls",
- "open",
- "rfd",
- "ureq",
-]
-
-[[package]]
-name = "bones-module-renderer"
-version = "6.3.0"
-dependencies = [
- "ab_glyph",
- "bones-kernel-infra",
- "bones-messages",
- "epaint_default_fonts",
- "png",
- "raw-window-handle",
- "sdl3",
- "send_wrapper",
- "windows-sys 0.61.2",
- "x11rb",
-]
-
-[[package]]
-name = "bones-module-single-instance"
-version = "6.3.0"
-dependencies = [
- "bones-kernel-infra",
- "bones-messages",
- "libc",
- "windows",
-]
-
-[[package]]
-name = "bones-module-ui"
-version = "6.3.0"
-dependencies = [
- "arboard",
- "bones-kernel-infra",
- "bones-messages",
- "dirs",
- "egui",
- "open",
- "sdl3",
- "winreg",
-]
-
-[[package]]
-name = "bones-module-web"
-version = "6.3.0"
-dependencies = [
- "bones-kernel-infra",
- "bones-messages",
- "gtk",
- "raw-window-handle",
- "sdl3",
- "send_wrapper",
- "serde_json",
- "wry",
-]
-
-[[package]]
-name = "bones-versioning"
-version = "6.3.0"
-dependencies = [
- "semver",
-]
+name = "bones-engine-messages"
+version = "4.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2bb82b7db0afe14c49b2ee405cb0c0a49d9c3d621acffe639a9d24649a58cfaa"
 
 [[package]]
 name = "bumpalo"
@@ -640,10 +537,9 @@ dependencies = [
 name = "commits-app"
 version = "3.1.0"
 dependencies = [
- "bones-execs",
- "bones-kernel",
- "bones-messages",
- "bones-versioning",
+ "bones-engine",
+ "bones-engine-lib-deployment",
+ "bones-engine-messages",
  "commits-core",
  "commits-git",
  "commits-os",
@@ -677,15 +573,23 @@ dependencies = [
 name = "commits-git"
 version = "0.1.0"
 dependencies = [
- "bones-kernel",
+ "bones-engine",
  "tempfile",
+]
+
+[[package]]
+name = "commits-launcher"
+version = "3.1.0"
+dependencies = [
+ "bones-engine-lib-deployment",
+ "winresource",
 ]
 
 [[package]]
 name = "commits-os"
 version = "0.1.0"
 dependencies = [
- "bones-kernel",
+ "bones-engine",
  "keyring",
  "serde_json",
  "tempfile",
@@ -696,7 +600,7 @@ dependencies = [
 name = "commits-watcher"
 version = "0.1.0"
 dependencies = [
- "bones-kernel",
+ "bones-engine",
  "tempfile",
 ]
 
@@ -2610,6 +2514,8 @@ checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 [[package]]
 name = "pubsub-bus"
 version = "3.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "343d4c147c366271c5cc71d00a2c2da1b685257487a90bca9b9312e4b4056aea"
 
 [[package]]
 name = "pxfm"
@@ -4429,7 +4335,7 @@ checksum = "ea6fc2961e4ef194dcbfe56bb845534d0dc8098940c7e5c012a258bfec6701bd"
 name = "xtask"
 version = "0.1.0"
 dependencies = [
- "bones-ai",
+ "bones-engine-lib-ai",
  "serde_json",
  "sha2",
  "tempfile",

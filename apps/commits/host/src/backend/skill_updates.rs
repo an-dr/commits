@@ -60,7 +60,7 @@ fn outcomes(answer: &Value) -> &[Value] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bones_kernel::ai::Setup;
+    use bones_engine::ai::Setup;
     use std::path::Path;
 
     fn write_plugin(root: &Path, text: &str) {

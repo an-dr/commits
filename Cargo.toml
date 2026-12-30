@@ -3,16 +3,19 @@ resolver = "2"
 members = [
     "xtask",
     "apps/commits/host",
+    "apps/commits/launcher",
     "crates/core",
     "crates/core-wasm",
     "crates/git",
     "crates/os",
     "crates/watcher",
 ]
-exclude = [
-    "vendor/bones",
-    "vendor/bones/crates/bones-messages",
-]
+
+[workspace.dependencies]
+bones-engine = { version = "7.0.0", default-features = false }
+bones-engine-messages = "4.0.0"
+bones-engine-lib-deployment = "1.0.0"
+bones-engine-lib-ai = "1.0.0"
 
 # Wasmtime + WebView2 exhaust the Windows ARM64 linker PDB limit with full
 # dependency debug information. Keep local builds debuggable at line level
@@ -38,10 +41,6 @@ strip = "debuginfo"
 # debug CRT (/MDd) while rustc links the release one in every profile -- the
 # mismatch behind `LNK4098: defaultlib 'MSVCRTD' conflicts`. Two CRTs in one
 # process have separate heaps, so this is worth removing rather than silencing.
-#
-# bones carries the same stanzas in its own workspace root, but `vendor/bones`
-# is excluded from this workspace (see `exclude` above), so those settings never
-# apply to our builds: the profile that governs sdl3-sys here is this one.
 [profile.dev.package.sdl3-sys]
 opt-level = 2
 debug = false

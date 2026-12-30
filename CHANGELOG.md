@@ -10,6 +10,7 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ### Changed
 
+- Transitioned the desktop app and native crates from the vendored `bones` 6.3.0 submodule to published `bones` 7 crates (`bones-engine 7.0.0`, `bones-engine-messages 4.0.0`, `bones-engine-lib-deployment 1.0.0`, `bones-engine-lib-ai 1.0.0`), and split `commits-launcher` into its own `apps/commits/launcher` package.
 - Review files are read and written only inside the repository: a `.commits` folder that is a link to another place is refused.
 
 ### Fixed

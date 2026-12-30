@@ -29,28 +29,28 @@ fn main() {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     satisfy_legacy_launcher();
     // A secondary launch must not rotate the primary process' diagnostic log.
-    let primary = match bones_kernel::instance::claim(
+    let primary = match bones_engine::instance::claim(
         installation::identity().app_stem,
-        bones_kernel::instance::Handoff {
+        bones_engine::instance::Handoff {
             args: std::env::args().skip(1).collect(),
             cwd: std::env::current_dir()?,
         },
         std::time::Duration::from_secs(2),
     )? {
-        bones_kernel::instance::Claim::HandedOff => return Ok(()),
-        bones_kernel::instance::Claim::Primary(primary) => primary,
+        bones_engine::instance::Claim::HandedOff => return Ok(()),
+        bones_engine::instance::Claim::Primary(primary) => primary,
     };
     let logger = diagnostics::install();
     // Teed before any module takes a copy, so the control channel's `/logs`
     // sees every line `commits.log` does. Without the port nothing is kept.
-    let control_logs = bones_kernel::devtools::Devtools::requested(CONTROL_PORT_VARIABLE)
-        .then(bones_kernel::devtools::LogHistory::new);
+    let control_logs = bones_engine::devtools::Devtools::requested(CONTROL_PORT_VARIABLE)
+        .then(bones_engine::devtools::LogHistory::new);
     let logger = match &control_logs {
         Some(history) => logger.tee(std::sync::Arc::new(history.clone())),
         None => logger,
     };
     refresh_launcher(&logger);
-    let mut control = bones_kernel::devtools::Devtools::from_env(CONTROL_PORT_VARIABLE)
+    let mut control = bones_engine::devtools::Devtools::from_env(CONTROL_PORT_VARIABLE)
         .logger(logger.clone())
         // Page messages can carry credentials, so record only their topic.
         .redacting(|envelope| envelope.topic == "web/page-message");
@@ -63,7 +63,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let watcher = commits_watcher::RepoWatcher::default().with_logger(logger.clone());
     let state_dir = shared_data_dir("state");
     let startup_launch = launch::LaunchData::from_env();
-    let ai_module = bones_kernel::ai::AiModule::new(agent_plugins::setup());
+    let ai_module = bones_engine::ai::AiModule::new(agent_plugins::setup());
     let core = backend::core::CommitsCore::new(
         runner,
         watcher,
@@ -74,7 +74,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     );
     let commits_module = backend::module::CommitsModule::new(core, page_html, logger.clone());
 
-    bones_kernel::Kernel::new()
+    bones_engine::Kernel::new()
         .logger(logger)
         .saves_dir(state_dir)
         .window("commits", 1440, 960)
@@ -83,7 +83,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .web()
         .os()
         .single_instance(primary)
-        .install(installation::config().integration(desktop::integration()?))
+        .deployment(installation::config().integration(desktop::integration()?))
         .module(ai_module)
         .module(commits_module)
         .module(control)
@@ -94,7 +94,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 /// Resolves `name` for the install-wide shared state directory so user state
 /// survives self-updates instead of being siloed inside a version folder.
 fn shared_data_dir(name: &str) -> std::path::PathBuf {
-    bones_kernel::install::InstallModule::new(installation::config())
+    bones_engine::deployment::Installation::new(installation::config())
         .shared_path(name)
         .unwrap_or_else(|| std::path::PathBuf::from(name))
 }
@@ -111,16 +111,16 @@ fn satisfy_legacy_launcher() {
 
 /// Installs the launcher that shipped with this version as the entry point,
 /// when it differs from the one already there.
-fn refresh_launcher(logger: &bones_kernel::logging::Logger) {
-    match bones_kernel::install::InstallModule::new(installation::config()).refresh_launcher() {
+fn refresh_launcher(logger: &bones_engine::logging::Logger) {
+    match bones_engine::deployment::Installation::new(installation::config()).refresh_launcher() {
         Ok(true) => logger.log(
-            bones_kernel::logging::Level::Info,
+            bones_engine::logging::Level::Info,
             "updater",
             "installed this version's launcher as the entry point",
         ),
         Ok(false) => {}
         Err(error) => logger.log(
-            bones_kernel::logging::Level::Warn,
+            bones_engine::logging::Level::Warn,
             "updater",
             &format!("could not refresh the entry point: {error}"),
         ),
