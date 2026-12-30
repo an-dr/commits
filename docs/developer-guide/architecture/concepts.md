@@ -12,7 +12,7 @@ A *host* is the process behind the page: the native host in the desktop app, the
 ## Dependencies point one way
 
 - A shared package imports only from the layers before it, and only what the other package exports ([ADR-029](adr/ADR-029-keep-the-shared-page-in-layered-packages.md)). `npm run check` fails otherwise.
-- `vendor/bones` is never edited here ([ADR-003](adr/ADR-003-treat-vendored-bones-as-read-only-upstream.md)). A capability any application could use belongs in bones ([ADR-012](adr/ADR-012-generic-capabilities-belong-upstream.md)).
+- Commits does not fork or patch `bones` locally; it consumes published `bones` packages ([ADR-030](adr/ADR-030-consume-bones-v7-packages-and-portable-ai.md)). A capability any application could use belongs in `bones` ([ADR-012](adr/ADR-012-generic-capabilities-belong-upstream.md)).
 
 ## Git is a command
 

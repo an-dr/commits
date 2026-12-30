@@ -12,7 +12,7 @@ The Git logic both products share, and native modules the desktop app needs and 
 
 The rule that decides what belongs here is the opposite of what it used to be. A crate that could serve another host unchanged does not belong here at all: it belongs in `bones`, where every host gets it. What is left in this directory is what only a git client could want -- spawning `git`, classifying changes from Bones’ folder watcher, and the OS actions that need a repository to mean anything.
 
-Anything genuinely generic is upstream. Clipboard, browser, file pickers and HTTPS fetch are the engine's `os` module; self-update is Bones’ `upgrade` module, desktop registration is its `desktop` module; the wire codec is `bones-messages`. When something here turns out to be reusable, the move is a contribution to bones and a submodule bump, never a copy (ADR-003).
+Anything genuinely generic is upstream. Clipboard, browser, file pickers and HTTPS fetch are the engine's `os` module; self-update and desktop registration are `bones-engine-lib-deployment`; the wire codec is `bones-engine-messages`. When something here turns out to be reusable, the move is a contribution to bones and a package bump, never a copy ([ADR-030](../docs/developer-guide/architecture/adr/ADR-030-consume-bones-v7-packages-and-portable-ai.md)).
 
 Code that only makes sense for the standalone client -- its window, layout or lifecycle -- belongs in `apps/commits/host` instead.
 

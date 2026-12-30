@@ -1,5 +1,7 @@
 # ADR-003: Treat vendored bones as read-only upstream
 
+Superseded by [ADR-030](../ADR-030-consume-bones-v7-packages-and-portable-ai.md).
+
 ## Problem
 
 Product needs can tempt local changes to the engine or WIT world. Such changes

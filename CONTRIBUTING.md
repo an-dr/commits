@@ -97,6 +97,7 @@ The repository holds two products, the desktop app and the VS Code extension, ov
 | Area                                                      | Language   | Built by      | What belongs there                                                                          |
 | --------------------------------------------------------- | ---------- | ------------- | ------------------------------------------------------------------------------------------- |
 | [`apps/commits/host`](apps/commits/host/README.md)        | Rust       | Cargo         | Desktop app: native process, backend module, operating system integration, and app lifetime |
+| [`apps/commits/launcher`](apps/commits/launcher)          | Rust       | Cargo         | Desktop app: standalone entry-point launcher linking only `bones-engine-lib-deployment`     |
 | [`apps/commits/web`](apps/commits/web/README.md)          | TypeScript | npm (root)    | Desktop app: page and styles around the shared view                                         |
 | [`apps/vscode`](apps/vscode/README.md)                    | TypeScript | npm (its own) | VS Code extension, a self-contained npm project                                             |
 | [`packages/`](packages/README.md)                         | TypeScript | npm           | Shared core and webview shell, used by both products                                        |
@@ -107,7 +108,7 @@ The repository holds two products, the desktop app and the VS Code extension, ov
 
 `cargo xtask` is the entry point for both products; npm and esbuild do the TypeScript work underneath. Inside `apps/vscode`, plain `npm ci` and `npm test` work too, once the tools in [The VS Code extension](#the-vs-code-extension) are installed.
 
-The [roadmap](docs/developer-guide/roadmap.md) gives product direction. Please treat [`vendor/bones`](vendor/bones/README.md) as upstream code: changes to general engine behavior belong in the bones project, as described in [ADR-003](docs/developer-guide/architecture/adr/ADR-003-treat-vendored-bones-as-read-only-upstream.md).
+The [roadmap](docs/developer-guide/roadmap.md) gives product direction. Commits consumes `bones` as published crates and npm packages without forking it locally: changes to general engine behavior belong in the [bones project](https://github.com/an-dr/bones), as described in [ADR-030](docs/developer-guide/architecture/adr/ADR-030-consume-bones-v7-packages-and-portable-ai.md).
 
 ## Check your change
 
@@ -125,10 +126,10 @@ For a full local build and verification, run `npm run verify`. On Linux, `script
 
 ## Debugging with an agent
 
-The [control channel](docs/developer-guide/contributing/control-channel.md) lets an AI agent inspect the running app over MCP. The repository's [`.mcp.json`](.mcp.json) registers `commits-control`, the MCP server of bones' `bones-user` agent plugin, pointed at port 8643. It runs `bones-develop` from `vendor/bones` through Cargo, so there is nothing to install and the server always matches the pinned engine. The first start, and the first after a bones update, compiles it for minutes, longer than an AI tool may wait. Build it beforehand:
+The [control channel](docs/developer-guide/contributing/control-channel.md) lets an AI agent inspect the running app over MCP. The repository's [`.mcp.json`](.mcp.json) registers `commits-control`, the MCP server of `bones-develop`, pointed at port 8643. Install it once with Cargo:
 
 ```sh
-cargo build --locked --manifest-path vendor/bones/Cargo.toml -p bones-develop
+cargo install bones-engine-develop
 ```
 
 Start the app with `COMMITS_CONTROL_PORT=8643`, then use the server's tools:
