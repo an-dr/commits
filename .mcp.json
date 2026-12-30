@@ -2,12 +2,8 @@
   "mcpServers": {
     "commits-control": {
       "type": "stdio",
-      "command": "cargo",
-      "args": [
-        "run", "--quiet", "--locked",
-        "--manifest-path", "vendor/bones/Cargo.toml",
-        "-p", "bones-develop", "--", "mcp"
-      ],
+      "command": "bones-develop",
+      "args": ["mcp"],
       "env": {
         "BONES_DEVTOOLS_PORT": "8643"
       }

@@ -13,7 +13,7 @@ Only the installed entry point is ever registered: `~/.commits/app/commits.exe` 
 | Windows          | "Open in Commits" on a folder and on a folder's background, a Start Menu shortcut, and a desktop shortcut |
 | Linux            | An application-list entry that is also the "Open With" choice for folders, and its icon                   |
 
-On Windows the folder actions are classic shell verbs under `HKEY_CURRENT_USER`, so no administrator rights are needed; Windows 11 lists them under "Show more options". On Linux the application-list entry declares folders as a type it opens, which is how GNOME Files (Ubuntu, Pop!_OS 22.04) and COSMIC Files (Pop!_OS 24.04) offer it under "Open With". The exact keys and files are listed in [bones’ registration code](../../vendor/bones/crates/bones-kernel/bones-module-install/src/registration/locations.rs), which does the work.
+On Windows the folder actions are classic shell verbs under `HKEY_CURRENT_USER`, so no administrator rights are needed; Windows 11 lists them under "Show more options". On Linux the application-list entry declares folders as a type it opens, which is how GNOME Files (Ubuntu, Pop!_OS 22.04) and COSMIC Files (Pop!_OS 24.04) offer it under "Open With". The exact keys and files are listed in [bones' registration code](https://github.com/an-dr/bones/blob/main/crates/bones-engine-lib-deployment/src/install/registration/locations.rs), which does the work.
 
 Most application lists pick up a new or removed registration immediately. A file manager's "Open With" list is read when the file manager starts, so one that was already running when Commits was registered offers it only after it is restarted; on COSMIC this includes `cosmic-files-applet`, which serves the desktop's own context menu.
 
@@ -36,4 +36,4 @@ The parts do not wait for each other. When an install succeeds but its registrat
 
 ## The wire
 
-Registration uses Bones’ `desktop/request` and `desktop/result` topics, with correlated request ids: action 0 registers, 1 unregisters and 2 queries registration. Update and install actions use the separate `upgrader/request` and `upgrader/result` vocabulary. The app registers after installation succeeds, keeping installed files if registration fails.
+Registration, updates, and installation use bones' `deployment/request` and `deployment/result` topics with request ids. The app registers after installation succeeds, keeping installed files if registration fails.

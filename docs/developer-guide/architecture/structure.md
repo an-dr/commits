@@ -28,18 +28,18 @@ flowchart TB
   page["Shared page<br/>packages/"]
   page <-->|"JSON messages"| host["Native host<br/>Rust, bones"]
   page <-->|"same messages"| exthost["Extension host<br/>TypeScript, Node.js"]
-  host --> ai["bones-ai"]
-  exthost --> ai
+  host --> ai["bones-engine-lib-ai"]
+  exthost --> libai["@bones-engine/lib-ai"]
   host --> git["git"]
   exthost --> git
 ```
 
-| Container      | Runs in                                                      | Technology                                                                                                                              |
-| -------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Page           | A web panel of the desktop app, or a webview of VS Code      | TypeScript bundle from `packages/`                                                                                                      |
-| Native host    | The desktop process                                          | Rust on the [bones](../../../vendor/bones/README.md) engine ([ADR-016](adr/ADR-016-replace-wasm-component-with-native-bones-module.md)) |
-| Launcher       | A short-lived process that starts the newest installed build | Rust                                                                                                                                    |
-| Extension host | VS Code's extension process                                  | TypeScript with simple-git, and the shared core as WebAssembly                                                                          |
+| Container      | Runs in                                                      | Technology                                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page           | A web panel of the desktop app, or a webview of VS Code      | TypeScript bundle from `packages/`                                                                                                                                                                          |
+| Native host    | The desktop process                                          | Rust on the [bones](https://github.com/an-dr/bones) engine ([ADR-016](adr/ADR-016-replace-wasm-component-with-native-bones-module.md), [ADR-030](adr/ADR-030-consume-bones-v7-packages-and-portable-ai.md)) |
+| Launcher       | A short-lived process that starts the newest installed build | Rust (`apps/commits/launcher`, linking only `bones-engine-lib-deployment`)                                                                                                                                  |
+| Extension host | VS Code's extension process                                  | TypeScript with simple-git, and the shared core as WebAssembly                                                                                                                                              |
 
 ### What the products share
 
@@ -47,7 +47,7 @@ flowchart TB
 | --------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | User interface                                            | Yes        | One source in `packages/`; [Components of the page](#components-of-the-page) lists what each product adds                                                                                                                    |
 | Messages between page and host                            | The format | Defined in `core-protocol`. The shared core builds most replies for both hosts, and the [shared cases](../contributing/testing.md#shared-cases) check them; TypeScript checks only the page and the extension's own messages |
-| AI setup                                                  | Yes        | `bones-ai` and the same skills. The desktop app links it, the extension runs it as a command                                                                                                                                 |
+| AI setup                                                  | Yes        | `bones-engine-lib-ai` (desktop) and `@bones-engine/lib-ai` (extension), with the same skills                                                                                                                                 |
 | Git queries and actions, review files, agent instructions | Yes        | The Rust crate `crates/core`. The desktop app links it, the extension loads it as WebAssembly ([ADR-028](adr/ADR-028-keep-the-git-logic-in-one-rust-core.md))                                                                |
 | List of settings                                          | Yes        | Names, defaults, and options in `packages/core-protocol/src/settings.json`. The extension's manifest repeats them, and a check compares the two                                                                              |
 | Settings store, file watching, password prompts           | No         | Each host has its own                                                                                                                                                                                                        |
@@ -133,7 +133,8 @@ Each view has its own surface, with its own message handlers. The status monitor
 ## Source tree
 
 ```text
-apps/commits/host/     native host and launcher (Rust)
+apps/commits/host/     native host (Rust)
+apps/commits/launcher/ standalone launcher (Rust)
 apps/commits/web/      the desktop app's part of the page (TypeScript)
 apps/commits/scripts/  page, icon, and compatibility build scripts
 apps/vscode/           VS Code extension, a self-contained npm project
@@ -141,7 +142,7 @@ crates/                shared core, and native git, watcher, and repository OS c
 packages/              TypeScript shared by both products
 xtask/                 build automation for both products
 assets/agent-plugins/  skills for AI agents, as Agent Plugins packages
-vendor/                bones and transparent-agent, read-only submodules
+vendor/                transparent-agent, read-only submodule
 ci/                    the build image
 docs/                  user guide and developer guide
 ```

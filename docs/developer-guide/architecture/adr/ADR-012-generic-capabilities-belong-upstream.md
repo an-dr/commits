@@ -2,7 +2,7 @@
 
 ## Problem
 
-[ADR-003](ADR-003-treat-vendored-bones-as-read-only-upstream.md) settled that engine changes are contributed upstream rather than patched locally. It did not say which capabilities are engine changes, so anything a native module could implement was written here by default, whether or not it had anything to do with git.
+[ADR-003](archived/ADR-003-treat-vendored-bones-as-read-only-upstream.md) settled that engine changes are contributed upstream rather than patched locally. It did not say which capabilities are engine changes, so anything a native module could implement was written here by default, whether or not it had anything to do with git.
 
 Four things had accumulated that way: a wire codec, self-update, the desktop OS surface, and a page server. Each was written against a real need, and none of them knew what a repository was. `crates/README.md` even stated the test out loud -- a crate belongs there when "it could serve another host unchanged" -- while the directory it described was where such crates stayed.
 

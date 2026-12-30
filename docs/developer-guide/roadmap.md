@@ -49,7 +49,7 @@ Rules for both:
 | Reading and saving reviews in `.commits/`                     | Settings, recent repositories, and secrets                       |
 | Merge and rebase state                                        | Updates, installation, windows, and VS Code's own interface      |
 
-Stages 1 to 4 are done; stage 5 is left. Code is not moved unchanged when it opens files itself, and where the products differ, the correct behaviour is taken, not the Rust one.
+Stages 1 to 5 are done. Code is not moved unchanged when it opens files itself, and where the products differ, the correct behaviour is taken, not the Rust one.
 
 ### Stages
 
@@ -120,20 +120,17 @@ If only the asynchronous layer is slow or hard to debug, keep the core and split
 | Done   | 4.5 | Remove what is left of `packages/core-backend`                                                                                                                       | The extension's status bar and blame use the core, and the package is gone               |
 | Done   | 4.6 | Remove the `commits-editor` program from the desktop app: the core tells Git to open no editor                                                                       | The release no longer contains it, and password prompts still work                       |
 
-### Stage 5: AI setup without a command per platform
+### Stage 5: bones 7 and portable AI setup
 
-**Not decided yet.** This stage takes an ADR of its own before its first iteration.
+Decided in [ADR-030](architecture/adr/ADR-030-consume-bones-v7-packages-and-portable-ai.md). Moves Commits from the vendored `vendor/bones` submodule (`6.3.0`) to published `bones` 7 packages (`bones-engine 7.0.0`, `bones-engine-messages 4.0.0`, `bones-engine-lib-deployment 1.0.0`, `bones-engine-lib-ai 1.0.0`, and `@bones-engine/lib-ai ^1.0.0`), splits `commits-launcher` into `apps/commits/launcher`, and replaces the platform-specific `bones-ai` CLI executables inside the VS Code extension with the portable WebAssembly package `@bones-engine/lib-ai` on `engines.vscode ^1.100.0`. `crates/core/src/agent_instructions.rs`, `vendor/transparent-agent`, and new AI capabilities beyond `UC-AI-01..08` stay out of this stage.
 
-The extension ships the `bones-ai` command for three platforms and has no AI setup on the others. `bones-ai` is written once already; what ties it to a platform is that it opens files itself.
-
-| Status | #   | Iteration                                                                                        | Where   | Done when                                                                                    |
-| ------ | --- | ------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------- |
-| Open   | 5.1 | Put file access behind an interface, as the core does, with the present behaviour as its default | bones   | Its tests pass unchanged, and the desktop app and the command behave as before               |
-| Open   | 5.2 | Accept Windows paths when built for WebAssembly, and leave links to the native build             | bones   | The library builds for WebAssembly, and its tests also pass against an in-memory file system |
-| Open   | 5.3 | Move the bones submodule, and add AI setup to the WebAssembly file                               | Commits | Installing, inspecting, updating, and removing skills gives the same files as the command    |
-| Open   | 5.4 | Use it in the extension through Node.js file access, and drop the commands and their CI job      | Commits | AI setup works on macOS and Linux ARM64, and the package holds no executable                 |
-
-The bones iterations land in the bones repository first ([ADR-003](architecture/adr/ADR-003-treat-vendored-bones-as-read-only-upstream.md)). This stage needs only stage 1, so it can move earlier.
+| Status | #   | Iteration                                                                                                                                                              | Done when                                                                                       |
+| ------ | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Done   | 5.1 | Write `ADR-030`, archive `ADR-003`, and update roadmap Stage 5                                                                                                         | `ADR-030` settles published `bones` 7 packages and `@bones-engine/lib-ai`                       |
+| Done   | 5.2 | Replace `bones-ai` CLI in `apps/vscode` with `@bones-engine/lib-ai` (`1.0.0`) on `vscode ^1.100.0`, drop `ai-command` CI job and `vscode-ai` xtask paths               | AI setup works on all platforms and the `.vsix` contains no native executable                   |
+| Done   | 5.3 | Split `apps/commits/launcher`, migrate Rust crates to published `bones` 7 crates, adopt `deployment/*` and split `os/*` with `os/commits/reply`, remove `vendor/bones` | `cargo xtask test` and `cargo xtask dist` pass without `vendor/bones`                           |
+| Done   | 5.4 | Sync remaining guides, READMEs, and `CHANGELOG.md`, mark Stage 5 Done, and verify both products                                                                        | Both products build, pass tests, and docs contain no stale `vendor/bones` or `bones-ai` entries |
+| Done   | 5.5 | Move all `bones` 7 dependencies from pre-release pins to final published crates.io and npm releases                                                                    | Both products build and pass tests on `bones-engine 7.0.0` and `@bones-engine/lib-ai 1.0.0`     |
 
 ## Not built yet
 

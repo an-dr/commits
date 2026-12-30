@@ -19,5 +19,5 @@ How Commits is built, for people who change it. [CONTRIBUTING.md](../../CONTRIBU
 - [Shared packages](../../packages/README.md), [Rust crates](../../crates/README.md), and [xtask](../../xtask/README.md)
 - [Desktop host](../../apps/commits/host/README.md), [desktop page](../../apps/commits/web/README.md), and [VS Code extension](../../apps/vscode/README.md)
 - [Agent plugins](../../assets/agent-plugins/README.md): the skills Commits ships for AI agents.
-- [bones](../../vendor/bones/README.md): the engine under the desktop app, and the authority on its protocols.
+- [bones](https://github.com/an-dr/bones): the engine under the desktop app, and the authority on its protocols.
 - [Third-party notices](../../THIRD_PARTY_NOTICES.md): where imported code came from, and its licenses.

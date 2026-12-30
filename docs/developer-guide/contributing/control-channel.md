@@ -1,6 +1,6 @@
 # Control channel
 
-Commits includes bones' devtools channel: a local HTTP port for driving and inspecting a running app from outside it. It exists for end-to-end checks, debugging, and agents verifying a change against the real app. The [bones devtools README](../../../vendor/bones/crates/bones-kernel/bones-module-devtools/README.md) is the reference for every route and its security model.
+Commits includes bones' devtools channel: a local HTTP port for driving and inspecting a running app from outside it. It exists for end-to-end checks, debugging, and agents verifying a change against the real app. The [bones devtools README](https://github.com/an-dr/bones/blob/main/crates/bones-engine/src/modules/devtools/README.md) is the reference for every route and its security model.
 
 ## Opening it
 
