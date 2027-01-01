@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import * as fs from "node:fs";
 
 import type { SimpleGit } from "simple-git";
 import { simpleGit } from "simple-git";
@@ -163,6 +164,16 @@ function startGit(
     child.stdin.on("error", () => {});
     child.stdin.end(command.input);
   });
+}
+
+/**
+ * Returns `repoPath` when it still exists on disk, otherwise `fallback`.
+ * `simple-git` throws synchronously if initialized with a missing directory,
+ * which happens when a remembered repository (such as a removed submodule)
+ * was deleted before the extension or a view opened.
+ */
+export function existingRepoPath(repoPath: string | null | undefined, fallback = ""): string {
+  return repoPath && fs.existsSync(repoPath) ? repoPath : fallback;
 }
 
 export function gitClientFactory(repoPath: string, gitPath: string, askpass?: AskpassEnvironment) {

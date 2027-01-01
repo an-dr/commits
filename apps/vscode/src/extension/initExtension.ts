@@ -18,7 +18,7 @@ import { createRemoteCommands, runRemoteOperationWithGit } from "@/extension/rem
 import { createRepositoryCommands } from "@/extension/repositoryCommands";
 import { registerStatusBarCommands } from "@/extension/statusBarCommands";
 import { ExtensionState } from "@/extensionState";
-import { gitClientFactory } from "@/git/gitClient";
+import { existingRepoPath, gitClientFactory } from "@/git/gitClient";
 import { findGitRepos } from "@/git/repoSearch";
 import { GitStatusMonitor } from "@/gitStatusMonitor";
 import { logger } from "@/host/logger";
@@ -49,7 +49,10 @@ export function initExtension(
       })
     );
 
-    const gitClient = gitClientFactory(extensionState.getLastActiveRepo() ?? "", config.gitPath());
+    const gitClient = gitClientFactory(
+      existingRepoPath(extensionState.getLastActiveRepo(), repos[0] ?? ""),
+      config.gitPath()
+    );
     const dataSource = new DataSource(config.gitPath);
     ctx.subscriptions.push(
       vscode.workspace.registerTextDocumentContentProvider(
