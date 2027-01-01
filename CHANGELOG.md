@@ -4,6 +4,10 @@ All notable changes to Commits are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Changed
+
+- The progress view heads the choices an agent made without asking "Agent decisions" instead of "Decided on its own".
+
 ## [4.0.0] - 2026-12-31
 
 ### Added

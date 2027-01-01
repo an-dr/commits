@@ -9,7 +9,7 @@ import { ACTIONS, registerMessageHandlers } from "@/extension/messageHandler";
 import { WebviewBridge, webviewBridgeFactory } from "@/extension/webviewBridge";
 import { buildWebviewHtml, type GraphSurfaceKind } from "@/extension/webviewHtml";
 import { ExtensionState } from "@/extensionState";
-import { type AskpassEnvironment, gitClientFactory } from "@/git/gitClient";
+import { type AskpassEnvironment, existingRepoPath, gitClientFactory } from "@/git/gitClient";
 import { GitStatusMonitor } from "@/gitStatusMonitor";
 import { vscodeConfigPort } from "@/host/vscodeConfigPort";
 import { vscodeWatcherPort } from "@/host/vscodeHostPorts";
@@ -91,7 +91,7 @@ export function attachGraphSurface(
   const disposables: vscode.Disposable[] = [];
 
   const gitClient = gitClientFactory(
-    extensionState.getLastActiveRepo() ?? "",
+    existingRepoPath(extensionState.getLastActiveRepo()),
     config.gitPath(),
     services.askpassEnv
   );

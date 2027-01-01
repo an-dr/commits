@@ -1,7 +1,10 @@
+import * as path from "node:path";
+
 import { describe, expect, it, vi } from "vitest";
 
 import { attachGraphSurface, type GraphServices } from "@/extension/graphSurface";
 import { ACTIONS } from "@/extension/messageHandler";
+import { existingRepoPath } from "@/git/gitClient";
 
 import { createWebviewStub } from "@tests/extension/__mocks__/vscode";
 
@@ -14,7 +17,11 @@ let pages = 0;
 const repo = process.cwd();
 
 /** A Commits tab that can be hidden and shown, with the services it reads. */
-function createTab(...page: [kind?: "sidebar", onShowView?: () => void]) {
+function createTab(
+  kind?: "sidebar",
+  onShowView?: () => void,
+  lastActiveRepo: string | null = repo
+) {
   const webview = createWebviewStub();
   let visible = true;
   let onVisibility: (() => void) | undefined;
@@ -22,7 +29,7 @@ function createTab(...page: [kind?: "sidebar", onShowView?: () => void]) {
   const services = {
     config: { gitPath: () => "git" },
     extensionPath: "/ext",
-    extensionState: { getLastActiveRepo: () => repo },
+    extensionState: { getLastActiveRepo: () => lastActiveRepo },
     avatarManager: { registerBridge: () => disposable },
     repoManager: {
       getRepos: () => ({ [repo]: {} }),
@@ -53,7 +60,8 @@ function createTab(...page: [kind?: "sidebar", onShowView?: () => void]) {
       onDidDispose: () => disposable
     },
     services,
-    ...page
+    kind,
+    onShowView
   );
   return {
     surface,
@@ -153,5 +161,21 @@ describe("the sidebar", () => {
     const sidebar = createTab("sidebar", onShowView);
     await sidebar.webview.receiveMessage({ command: "showView", view: "reviews" });
     expect(onShowView).toHaveBeenCalledWith({ view: "reviews" });
+  });
+
+  it("opens when the remembered last active repository no longer exists", () => {
+    const missing = path.join(repo, "does-not-exist-commits-test");
+    const sidebar = createTab("sidebar", undefined, missing);
+    expect(sidebar.webview.html).toContain("page ");
+    sidebar.surface.dispose();
+  });
+});
+
+describe("existingRepoPath", () => {
+  it("returns the path when it exists and falls back otherwise", () => {
+    const missing = path.join(repo, "does-not-exist-commits-test");
+    expect(existingRepoPath(repo, "fallback")).toBe(repo);
+    expect(existingRepoPath(missing, "fallback")).toBe("fallback");
+    expect(existingRepoPath(null, "fallback")).toBe("fallback");
   });
 });

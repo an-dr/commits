@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The extension no longer fails to activate when the last active repository was deleted before VS Code opened
+
 ## [6.0.0] - 2026-12-31
 
 ### Changed

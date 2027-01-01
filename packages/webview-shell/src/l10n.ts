@@ -509,7 +509,7 @@ export function createLocalizedStrings(t: Translate): LocalizedStrings {
     progressPartsDone: t("{0} of {1} done"),
     progressFollow: t("Follow current"),
     progressFollowTitle: t("Keep the current step in view"),
-    progressDecided: t("Decided on its own"),
+    progressDecided: t("Agent decisions"),
     progressUpdated: t("Updated {0}"),
     progressPartDone: t("Done"),
     progressPartCurrent: t("Now"),
