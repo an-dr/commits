@@ -13,7 +13,7 @@ Let the AI agents you already use work with your code reviews, and see what they
 
 - **AI support in one command.** **Commits: Add AI Support to Workspace...** copies skills into the workspace's `.ai/skills/` and lists them in its `AGENTS.md`, which coding agents read by themselves. An agent then knows how to fix the comments of a review, resolve each with a reply, or write a review for you to judge.
 - **Your system stays as it is.** Nothing outside the workspace changes. **Commits: Remove AI Support from Workspace...** takes out everything it added and leaves your own text in `AGENTS.md` alone.
-- **Agent progress in the status bar.** It names the agent and the part of its plan it works on, and stands out when the agent waits for your answer. A click opens the progress view in the Commits tab: what is done, what happens now, what comes next, and what the agent decided on its own. Any agent can report this way, through the open [Transparent Agent](https://github.com/an-dr/transparent-agent) standard; the `transparent-agent` skill teaches it.
+- **Agent progress in the status bar.** It names the agent and the part of its plan it works on, and stands out when the agent waits for your answer. A click opens the progress view in the Commits tab: what is done, what happens now, what comes next, and the agent's decisions. Any agent can report this way, through the open [Transparent Agent](https://github.com/an-dr/transparent-agent) standard; the `transparent-agent` skill teaches it.
 
 In a workspace that has a `CLAUDE.md`, Claude Code reads that file instead; add the line `@AGENTS.md` to it.
 

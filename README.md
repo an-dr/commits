@@ -12,7 +12,7 @@ Commits works with the AI coding tools you already use: Claude Code, Codex, GitH
 
 - **Agents that know your reviews.** Ask your agent to fix a code review, and it resolves each comment with a reply that says what changed. Or have it write the review, and decide on each finding in Commits. The verdict stays yours.
 - **Set up by the installer.** The Install window finds the AI tools on your computer and adds the skills to the ones you tick. Updating Commits updates the skills, and one you edited is kept.
-- **You see what the agent does.** A star in the main bar shows how far the agent is in its plan: blue while it works, amber when it has a question or a problem. A click opens the progress view: what is done, what happens now, what comes next, and what the agent decided on its own. Any agent can report this way, through the open [Transparent Agent](vendor/transparent-agent/README.md) standard.
+- **You see what the agent does.** A star in the main bar shows how far the agent is in its plan: blue while it works, amber when it has a question or a problem. A click opens the progress view: what is done, what happens now, what comes next, and the agent's decisions. Any agent can report this way, through the open [Transparent Agent](vendor/transparent-agent/README.md) standard.
 - **One workspace, nothing else.** The [VS Code extension](apps/vscode/README.md#works-with-ai-agents) puts the skills into the workspace and its `AGENTS.md`, and leaves the rest of the computer alone.
 
 ![The progress view of Commits showing an agent working through a plan with a Follow current toggle, step status badges, dated decisions, and an extension workflow](docs/README/ai-progress-flow.png)
